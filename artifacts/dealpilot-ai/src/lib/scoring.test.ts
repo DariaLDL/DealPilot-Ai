@@ -203,3 +203,119 @@ test('all demo results are deterministic: valid bounded score or explicit reject
     else assert.ok(result.blockingReasons.length > 0);
   }
 });
+
+// Regression snapshot of the diagnosed settings. Never write this fixture to DB.
+const furnitureProfile: CompanyProfile = {
+  companyName: 'Мебельная компания — контроль',
+  industry: 'Мебель и оснащение',
+  homeRegion: 'Санкт-Петербург',
+  productsServices: 'Офисная мебель, школьная мебель, переговорные кабины',
+  keywords: 'мебель, столы, шкафы, кабины',
+  targetRegions: ['Санкт-Петербург', 'Москва', 'Ленинградская область'],
+  minBudgetRub: 100_000,
+  maxBudgetRub: 1_000_000,
+  exclusionKeywords: 'ремонт автомобилей, продукты питания',
+};
+
+test('office furniture: inflected product matches; only the real budget constraint rejects it', () => {
+  const result = scoreOpportunity(procurement('dp-003'), furnitureProfile);
+  assert.deepEqual(result.matchedProducts, ['офисная мебель']);
+  assert.deepEqual(result.matchedKeywords, ['мебель']);
+  assert.deepEqual(result.criteria.filter((item) => item.critical && !item.passed).map((item) => item.id), ['budget']);
+  assert.equal(result.total, null);
+});
+
+test('children furniture: explain region, budget and missing specific product group honestly', () => {
+  const result = scoreOpportunity(procurement('dp-017'), furnitureProfile);
+  assert.deepEqual(result.matchedKeywords, ['мебель', 'столы']);
+  assert.deepEqual(result.matchedProducts, []);
+  assert.deepEqual(result.criteria.filter((item) => item.critical && !item.passed).map((item) => item.id), ['region', 'budget', 'products']);
+  assert.equal(result.total, null);
+});
+
+test('office furniture within the unchanged company limits is no longer falsely rejected', () => {
+  // Synthetic in-range procurement, not an alteration of the demo or saved profile.
+  const record = { ...procurement('dp-003'), budgetMax: 1_000_000 };
+  const result = scoreOpportunity(record, furnitureProfile);
+  assert.equal(result.suitable, true);
+  assert.equal(result.total, 51.7);
+  assert.deepEqual(result.blockingReasons, []);
+});
+
+test('school furniture with inflected adjectives and compliant conditions qualifies', () => {
+  const record = {
+    ...procurement('dp-017'),
+    title: 'Поставка школьной мебели для учебных групп',
+    region: 'Москва',
+    budgetMax: 1_000_000,
+  };
+  const result = scoreOpportunity(record, furnitureProfile);
+  assert.equal(result.suitable, true);
+  assert.deepEqual(result.matchedProducts, ['школьная мебель']);
+});
+
+test('both actual furniture demo subjects qualify for a company supplying general furniture when conditions are met', () => {
+  // An independent broad test profile, not the diagnosed saved workspace.
+  const profile = { ...furnitureProfile, companyName: 'Тест общего мебельного профиля', productsServices: 'мебель', maxBudgetRub: 2_000_000, targetRegions: ['Москва', 'Свердловская область'] };
+  for (const id of ['dp-003', 'dp-017']) {
+    assert.equal(scoreOpportunity(procurement(id), profile).suitable, true);
+  }
+});
+
+for (const id of ['dp-001', 'dp-004']) {
+  test(`${id}: furniture company rejects IT/medical subjects independently of their budget`, () => {
+    const actual = scoreOpportunity(procurement(id), furnitureProfile);
+    assert.equal(actual.suitable, false);
+    assert.deepEqual(actual.matchedProducts, []);
+    assert.deepEqual(actual.matchedKeywords, []);
+    // Remove ONLY the procurement's budget blocker in a synthetic fixture:
+    // its unrelated subject must remain rejected under unchanged company limits.
+    const inRange = { ...procurement(id), budgetMin: 200_000, budgetMax: 900_000 };
+    const result = scoreOpportunity(inRange, furnitureProfile);
+    assert.equal(result.hardConstraintsPassed, true);
+    assert.equal(result.suitable, false);
+    assert.equal(result.total, null);
+    assert.ok(result.criteria.some((item) => item.id === 'industry' && !item.passed));
+    assert.ok(result.criteria.some((item) => item.id === 'products' && !item.passed));
+  });
+}
+
+test('word forms are recognized even without exact keyword tags', () => {
+  const profile = { ...furnitureProfile, productsServices: '', keywords: 'мебель' };
+  const record = { ...procurement('dp-003'), title: 'Поставка мебели', description: 'Оснащение рабочих мест', keywords: [], budgetMax: 1_000_000 };
+  assert.equal(scoreOpportunity(record, profile).total, 100);
+});
+
+test('a morphological exclusion still blocks relevant in-range furniture', () => {
+  const record = { ...procurement('dp-003'), description: 'Офисная мебель для компании по ремонту автомобиля', budgetMax: 1_000_000 };
+  const result = scoreOpportunity(record, furnitureProfile);
+  assert.deepEqual(result.matchedProducts, ['офисная мебель']);
+  assert.deepEqual(result.matchedExclusions, ['ремонт автомобилей']);
+  assert.equal(result.total, null);
+});
+
+test('inflected generic terms cannot become evidence of product relevance', () => {
+  const profile = { ...furnitureProfile, industry: 'ИТ и телеком', productsServices: 'оборудования', keywords: 'поставками' };
+  const record = { ...procurement('dp-001'), budgetMin: 200_000, budgetMax: 900_000 };
+  const result = scoreOpportunity(record, profile);
+  assert.deepEqual(result.profileProducts, []);
+  assert.deepEqual(result.profileKeywords, []);
+  assert.equal(result.total, null);
+});
+
+test('inflection duplicates do not inflate keyword weights or product denominators', () => {
+  const profile = { ...furnitureProfile, productsServices: 'офисная мебель, офисной мебели', keywords: 'мебель, мебели, шкафы' };
+  const result = scoreOpportunity({ ...procurement('dp-003'), budgetMax: 1_000_000 }, profile);
+  assert.deepEqual(result.profileProducts, ['офисная мебель']);
+  assert.deepEqual(result.profileKeywords, ['мебель', 'шкафы']);
+  assert.equal(result.products, 50);
+  assert.equal(result.keywords, 10);
+});
+
+test('diagnostics never mutate the profile limits or demo records', () => {
+  const beforeProfile = JSON.stringify(furnitureProfile);
+  const beforeRecords = JSON.stringify(opportunities);
+  for (const record of opportunities) scoreOpportunity(record, furnitureProfile);
+  assert.equal(JSON.stringify(furnitureProfile), beforeProfile);
+  assert.equal(JSON.stringify(opportunities), beforeRecords);
+});

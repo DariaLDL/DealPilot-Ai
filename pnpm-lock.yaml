@@ -222,6 +222,10 @@ importers:
         version: 3.1.0
 
   artifacts/dealpilot-ai:
+    dependencies:
+      '@orama/stemmers':
+        specifier: 3.1.18
+        version: 3.1.18
     devDependencies:
       '@hookform/resolvers':
         specifier: ^3.10.0
@@ -811,6 +815,10 @@ packages:
   '@nodelib/fs.walk@1.2.8':
     resolution: {integrity: sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg==}
     engines: {node: '>= 8'}
+
+  '@orama/stemmers@3.1.18':
+    resolution: {integrity: sha512-xXs5fpiUvBs4jJZtnayJmUSomdxxiwwwvTbAzPHSyI6geLM7bxXHgpVlYz4JeMBycHX8bHF7j9m7F35BxhuZ8g==}
+    engines: {node: '>= 20.0.0'}
 
   '@orval/angular@8.30.0':
     resolution: {integrity: sha512-jivzIagB/4cmsKjO6DeSeiWbxryY5gBGYo+DxpJfvJMrmKAIIEzQPmDePO5nn7whORFG9+9S4orhc+CW9Uaf4A==}
@@ -3303,6 +3311,8 @@ snapshots:
     dependencies:
       '@nodelib/fs.scandir': 2.1.5
       fastq: 1.20.3
+
+  '@orama/stemmers@3.1.18': {}
 
   '@orval/angular@8.30.0(typescript@5.9.3)':
     dependencies:

@@ -1,2 +1,3 @@
 - [Anonymous company workspaces](anonymous-workspaces.md) — why persisted company settings must stay isolated by browser until accounts are requested.
 - [Procurement fit policy](procurement-fit-policy.md) — hard failures and missing product relevance must never appear as a synthetic percentage.
+- [Browser library compatibility](browser-library-compatibility.md) — passing Node tests and a production build does not prove a new library works in Vite preview.

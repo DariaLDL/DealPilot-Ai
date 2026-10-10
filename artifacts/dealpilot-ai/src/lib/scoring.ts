@@ -1,5 +1,6 @@
 import type { CompanyProfileInput } from '@workspace/api-client-react';
 import type { Opportunity } from '../data/opportunities.ts';
+import { canonicalPhrase, findTermMatches as matchingTerms } from './text-matching.ts';
 
 export type CompanyProfile = CompanyProfileInput;
 
@@ -37,19 +38,18 @@ export function normalize(value: string): string {
 }
 
 function terms(value: string): string[] {
-  return [...new Set(value.split(/[,\n;]/).map(normalize).filter(Boolean))];
-}
-
-function matchingTerms(sourceTerms: string[], searchable: string): string[] {
-  return sourceTerms.filter((term) => {
-    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}(?=$|[^\\p{L}\\p{N}])`, 'u').test(searchable);
-  });
+  const unique = new Map<string, string>();
+  for (const term of value.split(/[,\n;]/).map(normalize).filter(Boolean)) {
+    const key = canonicalPhrase(term);
+    if (key && !unique.has(key)) unique.set(key, term);
+  }
+  return [...unique.values()];
 }
 
 // General transaction words cannot establish what a company actually supplies.
 const genericTerms = new Set(['поставка', 'поставки', 'оборудование', 'услуги', 'работы', 'товары', 'монтаж', 'обслуживание', 'ремонт', 'разработка', 'проектирование', 'комплектующие', 'производство', 'настройка', 'поддержка', 'обучение']);
-const specificTerms = (value: string) => terms(value).filter((term) => term.length > 1 && !genericTerms.has(term));
+const genericTermStems = new Set([...genericTerms].map(canonicalPhrase));
+const specificTerms = (value: string) => terms(value).filter((term) => term.length > 1 && !genericTermStems.has(canonicalPhrase(term)));
 const budgetText = (value: number) => new Intl.NumberFormat('ru-RU').format(value);
 
 export function scoreOpportunity(opportunity: Opportunity, profile: CompanyProfile): ScoreBreakdown {
