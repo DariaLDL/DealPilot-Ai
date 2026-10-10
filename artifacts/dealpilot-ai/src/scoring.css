@@ -1,0 +1,16 @@
+.filter-bar { flex-wrap: wrap; }
+.suitable-filter { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 9px; border: 1px solid hsl(var(--input)); border-radius: 5px; background: hsl(var(--card)); font-size: 10px; white-space: nowrap; cursor: pointer; }
+.suitable-filter input { accent-color: hsl(var(--primary)); }
+.score-rejected { font-family: inherit; font-size: 9px; letter-spacing: 0; white-space: nowrap; }
+.score-rejected.score-pill-large { min-width: 105px; font-size: 13px; }
+.opportunity-table .score-col { min-width: 100px; }
+.fit-verdict { margin-bottom: 15px; color: hsl(var(--foreground)); font-size: 12px; line-height: 1.6; }
+.fit-criteria { margin-block: 15px; }
+.fit-criteria h3 { margin-bottom: 10px; font-size: 12px; font-weight: 700; }
+.fit-criterion { padding: 10px 0; border-top: 1px solid hsl(var(--border)); }
+.fit-criterion > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 11px; }
+.fit-criterion > div > span { font-size: 10px; }
+.criterion-pass > div > span { color: #236950; }
+.criterion-fail > div > span { color: #965137; }
+.fit-criterion p { margin-top: 5px; color: hsl(var(--muted-foreground)); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+.formula-labels { grid-template-columns: repeat(3, 1fr); }

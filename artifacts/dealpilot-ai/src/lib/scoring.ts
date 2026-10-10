@@ -4,12 +4,14 @@ import type { Opportunity } from '../data/opportunities.ts';
 export type CompanyProfile = CompanyProfileInput;
 
 export type ScoreBreakdown = {
-  total: number;
+  total: number | null;
+  suitable: boolean;
+  hardConstraintsPassed: boolean;
+  criteria: { id: string; label: string; passed: boolean; critical: boolean; explanation: string }[];
+  blockingReasons: string[];
   industry: number;
-  region: number;
+  products: number;
   keywords: number;
-  budget: number;
-  exclusionPenalty: number;
   matchedKeywords: string[];
   profileKeywords: string[];
   matchedProducts: string[];
@@ -31,7 +33,7 @@ export const defaultProfile: CompanyProfile = {
 };
 
 export function normalize(value: string): string {
-  return value.toLocaleLowerCase('ru').replace(/\s+/g, ' ').trim();
+  return value.toLocaleLowerCase('ru').replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
 }
 
 function terms(value: string): string[] {
@@ -39,40 +41,65 @@ function terms(value: string): string[] {
 }
 
 function matchingTerms(sourceTerms: string[], searchable: string): string[] {
-  return sourceTerms.filter((term) => searchable.includes(term));
+  return sourceTerms.filter((term) => {
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}(?=$|[^\\p{L}\\p{N}])`, 'u').test(searchable);
+  });
 }
 
+// General transaction words cannot establish what a company actually supplies.
+const genericTerms = new Set(['поставка', 'поставки', 'оборудование', 'услуги', 'работы', 'товары', 'монтаж', 'обслуживание', 'ремонт', 'разработка', 'проектирование', 'комплектующие', 'производство', 'настройка', 'поддержка', 'обучение']);
+const specificTerms = (value: string) => terms(value).filter((term) => term.length > 1 && !genericTerms.has(term));
+const budgetText = (value: number) => new Intl.NumberFormat('ru-RU').format(value);
+
 export function scoreOpportunity(opportunity: Opportunity, profile: CompanyProfile): ScoreBreakdown {
-  const profileKeywords = terms(profile.keywords);
-  const profileProducts = terms(profile.productsServices);
+  const profileKeywords = specificTerms(profile.keywords);
+  const configuredProducts = terms(profile.productsServices);
+  const profileProducts = specificTerms(profile.productsServices);
   const exclusionTerms = terms(profile.exclusionKeywords);
-  const searchable = normalize([
+  const subject = normalize([
     opportunity.title,
-    opportunity.buyer,
     opportunity.description,
-    opportunity.industry,
-    opportunity.region,
     ...opportunity.keywords,
   ].join(' '));
-  const matchedKeywords = matchingTerms(profileKeywords, searchable);
-  const matchedProducts = matchingTerms(profileProducts, searchable);
-  const matchedExclusions = matchingTerms(exclusionTerms, searchable);
-  const positiveTerms = [...new Set([...profileKeywords, ...profileProducts])];
-  const positiveMatches = matchingTerms(positiveTerms, searchable);
-  const industry = opportunity.industry === profile.industry ? 30 : 0;
-  const region = opportunity.region === profile.homeRegion || profile.targetRegions.includes(opportunity.region) ? 25 : 0;
-  const keywords = positiveTerms.length ? (25 * positiveMatches.length) / positiveTerms.length : 0;
-  const budget = opportunity.budgetMin >= profile.minBudgetRub && opportunity.budgetMax <= profile.maxBudgetRub ? 20 : 0;
-  const exclusionPenalty = Math.min(35, matchedExclusions.length * 15);
-  const rawTotal = industry + region + keywords + budget - exclusionPenalty;
-  const total = Math.round(Math.max(0, Math.min(100, rawTotal)) * 10) / 10;
+  // Stage 1: mandatory constraints. No score can compensate for a failure.
+  const matchedExclusions = matchingTerms(exclusionTerms, normalize([subject, opportunity.buyer, opportunity.industry, opportunity.region].join(' ')));
+  const allowedRegions = [...new Set([profile.homeRegion, ...profile.targetRegions].map(normalize).filter(Boolean))];
+  const regionMatch = allowedRegions.includes(normalize(opportunity.region));
+  const budgetValid = Number.isFinite(profile.minBudgetRub) && Number.isFinite(profile.maxBudgetRub) && profile.minBudgetRub >= 0 && profile.maxBudgetRub >= profile.minBudgetRub;
+  const budgetMatch = budgetValid && opportunity.budgetMin >= profile.minBudgetRub && opportunity.budgetMax <= profile.maxBudgetRub;
+  const hardConstraintsPassed = !matchedExclusions.length && regionMatch && budgetMatch;
+  // Stage 2: subject relevance. Diagnose all checks, but score only after admission.
+  const matchedKeywords = matchingTerms(profileKeywords, subject);
+  const matchedProducts = matchingTerms(profileProducts, subject);
+  const categoryMatch = !!normalize(profile.industry) && normalize(opportunity.industry) === normalize(profile.industry);
+  // A populated product field must match: keywords cannot override different products.
+  const productTerms = configuredProducts.length ? profileProducts : profileKeywords;
+  const productMatches = configuredProducts.length ? matchedProducts : matchedKeywords;
+  const productMatch = productMatches.length > 0;
+  const criteria: ScoreBreakdown['criteria'] = [
+    { id: 'exclusions', label: 'Исключающие слова', critical: true, passed: !matchedExclusions.length, explanation: matchedExclusions.length ? `Найдены исключения: ${matchedExclusions.join(', ')}. Это обязательный отказ.` : exclusionTerms.length ? 'Исключающие слова не найдены.' : 'Исключающие слова не заданы.' },
+    { id: 'region', label: 'Допустимый регион', critical: true, passed: regionMatch, explanation: regionMatch ? `${opportunity.region} — домашний или выбранный регион компании.` : `${opportunity.region} не входит в разрешённые регионы компании.` },
+    { id: 'budget', label: 'Допустимый бюджет', critical: true, passed: budgetMatch, explanation: !budgetValid ? 'В профиле указан некорректный диапазон бюджета.' : `${budgetText(opportunity.budgetMin)}–${budgetText(opportunity.budgetMax)} ₽ ${budgetMatch ? 'полностью входит' : 'не входит полностью'} в диапазон компании ${budgetText(profile.minBudgetRub)}–${budgetText(profile.maxBudgetRub)} ₽.` },
+    { id: 'industry', label: 'Отрасль', critical: true, passed: categoryMatch, explanation: categoryMatch ? `Отрасль совпала: ${opportunity.industry}.` : `Отрасль закупки «${opportunity.industry}» не совпадает с отраслью компании «${profile.industry}».` },
+    { id: 'products', label: 'Продукция и услуги', critical: true, passed: productMatch, explanation: productMatch ? `Совпали конкретные ${configuredProducts.length ? 'товары/услуги' : 'ключевые слова (продукция не заполнена)'}: ${productMatches.join(', ')}. Не совпали: ${productTerms.filter((term) => !productMatches.includes(term)).join(', ') || 'нет'}.` : !productTerms.length ? 'Укажите конкретную продукцию или услугу: общие слова «поставка», «оборудование», «монтаж» сами по себе не подтверждают соответствие.' : `Нет совпадений с ${configuredProducts.length ? 'продукцией/услугами' : 'ключевыми словами'} компании: ${productTerms.join(', ')}.` },
+    { id: 'keywords', label: 'Ключевые слова', critical: false, passed: matchedKeywords.length > 0, explanation: matchedKeywords.length ? `Совпали: ${matchedKeywords.join(', ')}. Не совпали: ${profileKeywords.filter((term) => !matchedKeywords.includes(term)).join(', ') || 'нет'}.` : profileKeywords.length ? `Не совпали: ${profileKeywords.join(', ')}.` : 'Конкретные ключевые слова не заданы; баллы за них не начисляются.' },
+  ];
+  const blockingReasons = criteria.filter((criterion) => criterion.critical && !criterion.passed).map((criterion) => criterion.explanation);
+  const suitable = hardConstraintsPassed && categoryMatch && productMatch;
+  const industry = suitable ? 30 : 0;
+  const products = suitable ? 50 * productMatches.length / productTerms.length : 0;
+  const keywords = suitable && profileKeywords.length ? 20 * matchedKeywords.length / profileKeywords.length : 0;
+  const total = suitable ? Math.round(Math.min(100, industry + products + keywords) * 10) / 10 : null;
   return {
     total,
+    suitable,
+    hardConstraintsPassed,
+    criteria,
+    blockingReasons,
     industry,
-    region,
+    products,
     keywords,
-    budget,
-    exclusionPenalty,
     matchedKeywords,
     profileKeywords,
     matchedProducts,
