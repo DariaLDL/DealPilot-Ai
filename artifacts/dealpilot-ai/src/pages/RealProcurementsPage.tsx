@@ -122,7 +122,7 @@ export default function RealProcurementsPage({ profile }: { profile: CompanyProf
           <li>Дубликаты (источник и номер закупки) пропускаются.</li>
           <li>Любая ошибка в файле — ничего не сохраняется (всё или ничего).</li>
         </ul>
-        <div className="real-actions"><a className="button-secondary real-link" href={`${base}csv/dealpilot-test-only.csv`} download data-testid="csv-test-download"><Download size={13} /> Скачать тестовый шаблон (вымышленные данные)</a></div>
+        <div className="real-actions"><a className="button-secondary real-link" href={`${base}csv/dealpilot-test-five.csv`} download data-testid="csv-test-download"><Download size={13} /> Скачать тестовый CSV</a><span className="text-xs text-muted-foreground">5 вымышленных закупок — импортируйте только в тестовом режиме.</span></div>
       </section>
       <section className="real-card">
         <h2>Импорт файла</h2>

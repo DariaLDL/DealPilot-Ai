@@ -5,6 +5,7 @@ import { parseProcurementCsv, parseCsvDate, parseCsvMoney, parseSourceUrl, CSV_H
 
 const fixture = readFileSync(new URL('../../../artifacts/dealpilot-ai/public/csv/dealpilot-test-only.csv', import.meta.url), 'utf8');
 const options = { isTest: true };
+const fiveFixture = readFileSync(new URL('../../../artifacts/dealpilot-ai/public/csv/dealpilot-test-five.csv', import.meta.url), 'utf8');
 const header = CSV_HEADERS.join(';') + ';категория\n';
 const line = 'ТЕСТ — офисная мебель;ТЕСТ — заказчик;Москва;900000;2026-10-01;2026-12-01;TEST-001;https://example.invalid/a;Офисная мебель;Мебель и оснащение';
 
@@ -20,6 +21,24 @@ test('test sample cannot be imported as real data', () => {
   const parsed = parseProcurementCsv(fixture, { isTest: false });
   assert.equal(parsed.rows.length, 0);
   assert.equal(parsed.issues.filter((item) => item.field === 'ссылка').length, 3);
+});
+
+test('five-record download uses exact headers, explicit categories and fictional provenance', () => {
+  assert.deepEqual(fiveFixture.split('\n')[0]?.split(';'), [...CSV_HEADERS, 'категория']);
+  const parsed = parseProcurementCsv(fiveFixture, options);
+  assert.deepEqual(parsed.issues, []);
+  assert.equal(parsed.totalRows, 5);
+  assert.equal(parsed.rows.length, 5);
+  assert.equal(parsed.duplicates, 0);
+  assert.deepEqual(parsed.rows.map((r) => r.industry), ['Мебель и оснащение', 'Мебель и оснащение', 'Мебель и оснащение', 'ИТ и телеком', 'Медицина']);
+  assert.equal(new Set(parsed.rows.map((r) => r.price)).size, 5);
+  assert.equal(new Set(parsed.rows.map((r) => r.region)).size, 3);
+  assert.equal(new Set(parsed.rows.map((r) => r.deadline)).size, 5);
+  assert.equal(new Set(parsed.rows.map((r) => r.procurementNumber)).size, 5);
+  assert.ok(parsed.rows.every((r) => r.title.startsWith('ТЕСТ') && r.title.includes('вымышленная') && r.buyer.includes('вымышлен') && r.description.includes('Все данные вымышленные') && r.sourceKey === 'example.invalid'));
+  const real = parseProcurementCsv(fiveFixture, { isTest: false });
+  assert.equal(real.rows.length, 0);
+  assert.equal(real.issues.filter((i) => i.kind === 'error' && i.field === 'ссылка').length, 5);
 });
 
 test('missing headers and mandatory fields have row errors', () => {
