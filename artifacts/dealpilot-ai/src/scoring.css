@@ -12,5 +12,11 @@
 .fit-criterion > div > span { font-size: 10px; }
 .criterion-pass > div > span { color: #236950; }
 .criterion-fail > div > span { color: #965137; }
+.criterion-review > div > span { color: #965137; }
+.budget-cell .budget-assessment { max-width: 170px; white-space: normal; font-size: 9px; line-height: 1.4; margin-top: 5px; }
+.budget-assessment.budget-fits { color: #236950; }
+.budget-assessment.budget-partial, .budget-assessment.budget-unknown { color: #965137; }
+.budget-assessment.budget-outside { color: #965137; }
+.detail-info-block .budget-assessment { font-size: 11px; line-height: 1.5; margin-top: 6px; }
 .fit-criterion p { margin-top: 5px; color: hsl(var(--muted-foreground)); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
 .formula-labels { grid-template-columns: repeat(3, 1fr); }

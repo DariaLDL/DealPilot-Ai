@@ -5,6 +5,7 @@ import { ArrowDownRight, ArrowUpRight, Building2, CalendarDays, Check, ChevronDo
 import { getGetDealPilotWorkspaceQueryKey, useGetDealPilotWorkspace, useSaveDealPilotProfile, useUpdateDealPilotOpportunity, type CompanyProfileInput, type OpportunityState, type OpportunityStatus } from '@workspace/api-client-react';
 import { opportunities, industries, regions, type Opportunity } from './data/opportunities';
 import { defaultProfile, scoreOpportunity, type CompanyProfile, type ScoreBreakdown } from './lib/scoring';
+import { readBudget, matchesBudgetFilter } from './lib/budget';
 import NotFound from '@/pages/not-found';
 import './scoring.css';
 
@@ -20,6 +21,14 @@ const deadlineLabel = (value: string) => {
 const initials = (name: string) => name.replace(/[^А-ЯA-Z]/g, '').slice(0, 2) || 'СГ';
 const getState = (states: OpportunityState[], id: string) => states.find((state) => state.opportunityId === id) ?? { opportunityId: id, favorite: false, status: 'Новая' as OpportunityStatus, updatedAt: '' };
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'Не удалось выполнить запрос. Проверьте соединение и попробуйте ещё раз.';
+
+function BudgetAmount({ opportunity, inline = false }: { opportunity: Opportunity; inline?: boolean }) {
+  const bounds = readBudget(opportunity);
+  if (!bounds) return <>Бюджет неизвестен</>;
+  if (bounds.min === bounds.max) return <>{rub(bounds.min)}</>;
+  if (inline) return <>{rub(bounds.min)} – {rub(bounds.max)}</>;
+  return <>{rub(bounds.min)}<span>{rub(bounds.max)}</span></>;
+}
 
 function ScorePill({ score, large = false, reason }: { score: number | null; large?: boolean; reason?: string }) {
   if (score === null) return <span className={`score-pill score-low score-rejected ${large ? 'score-pill-large' : ''}`} title={reason} data-testid="score-total">Не подходит</span>;
@@ -77,11 +86,11 @@ function ScoreBreakdownView({ breakdown }: { breakdown: ScoreBreakdown }) {
     { label: 'Ключевые слова', points: breakdown.keywords, max: 20, help: 'Доля конкретных совпавших ключевых слов' },
   ];
   return <div className="score-breakdown" data-testid="score-breakdown">
-    <div className="fit-verdict" role="status">{breakdown.suitable ? 'Подходит: обязательные условия и предмет закупки совпали.' : 'Не подходит: баллы не начисляются из-за невыполненных критических условий.'}</div>
+    <div className="fit-verdict" role="status">{breakdown.suitable ? breakdown.budget.requiresReview ? 'Подходит по деятельности; бюджет требует проверки. Возможность заключения контракта по подходящей цене не подтверждена.' : 'Подходит: обязательные условия и предмет закупки совпали.' : 'Не подходит: баллы не начисляются из-за невыполненных критических условий.'}</div>
     {[{ label: '1. Обязательные ограничения', criteria: breakdown.criteria.slice(0, 3) }, { label: '2. Соответствие деятельности', criteria: breakdown.criteria.slice(3) }].map((stage) => <section className="fit-criteria" key={stage.label}>
       <h3>{stage.label}</h3>
-      {stage.criteria.map((criterion) => <div className={`fit-criterion ${criterion.passed ? 'criterion-pass' : 'criterion-fail'}`} key={criterion.id} data-testid={`criterion-${criterion.id}`}>
-        <div><strong>{criterion.label}</strong><span>{criterion.passed ? 'Совпало / выполнено' : criterion.critical ? 'Не выполнено — отказ' : 'Нет совпадений'}</span></div>
+      {stage.criteria.map((criterion) => <div className={`fit-criterion ${criterion.id === 'budget' && breakdown.budget.requiresReview ? 'criterion-review' : criterion.passed ? 'criterion-pass' : 'criterion-fail'}`} key={criterion.id} data-testid={`criterion-${criterion.id}`}>
+        <div><strong>{criterion.label}</strong><span>{criterion.id === 'budget' ? breakdown.budget.label : criterion.passed ? 'Совпало / выполнено' : criterion.critical ? 'Не выполнено — отказ' : 'Нет совпадений'}</span></div>
         <p>{criterion.explanation}</p>
       </div>)}
     </section>)}
@@ -114,7 +123,7 @@ function OpportunityDetails({ opportunity, profile, state, onClose, onChangeStat
           <ScoreBreakdownView breakdown={score} />
         </div>
         <div className="detail-info-grid">
-          <div className="detail-info-block"><span className="mini-label">БЮДЖЕТ ЗАКУПКИ</span><strong>{rub(opportunity.budgetMin)} – {rub(opportunity.budgetMax)}</strong></div>
+          <div className="detail-info-block"><span className="mini-label">БЮДЖЕТ ЗАКУПКИ</span><strong><BudgetAmount inline opportunity={opportunity} /></strong>{score.budget.status !== 'unknown' && <span className={`budget-assessment budget-${score.budget.status}`} title={score.budget.explanation}>{score.budget.label}</span>}</div>
           <div className="detail-info-block"><span className="mini-label">СРОК ПОДАЧИ</span><strong><CalendarDays size={14} />{deadlineLabel(opportunity.deadline)}</strong></div>
         </div>
         <section className="detail-section"><h3>О возможности</h3><p>{opportunity.description}</p></section>
@@ -141,8 +150,7 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
       return (!query || haystack.includes(query.trim().toLocaleLowerCase('ru')))
         && (!industry || opportunity.industry === industry)
         && (!region || opportunity.region === region)
-        && (!minBudget || opportunity.budgetMax >= Number(minBudget))
-        && (!maxBudget || opportunity.budgetMin <= Number(maxBudget))
+        && matchesBudgetFilter(opportunity, minBudget ? Number(minBudget) : undefined, maxBudget ? Number(maxBudget) : undefined)
         && (!minScore || (breakdown.total !== null && breakdown.total >= Number(minScore)))
         && (!onlySuitable || breakdown.suitable)
         && (!favoritesOnly || state.favorite);
@@ -187,7 +195,7 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
               <td><div className="opp-title-cell"><strong>{opportunity.title}</strong><span>{opportunity.keywords.slice(0, 2).join(' · ')}</span></div></td>
               <td className="buyer-cell">{opportunity.buyer}</td>
               <td><div className="industry-region"><span>{opportunity.industry}</span><small><MapPin size={11} />{opportunity.region}</small></div></td>
-              <td className="budget-cell">{rub(opportunity.budgetMin)}<span>{rub(opportunity.budgetMax)}</span></td>
+              <td className="budget-cell" title={breakdown.budget.explanation}><BudgetAmount opportunity={opportunity} />{breakdown.budget.status !== 'unknown' && <span className={`budget-assessment budget-${breakdown.budget.status}`} data-testid={`budget-status-${opportunity.id}`}>{breakdown.budget.label}</span>}</td>
               <td className="deadline-cell"><CalendarDays size={13} />{deadlineLabel(opportunity.deadline)}</td>
               <td onClick={(event) => event.stopPropagation()}><select className="row-status-select" value={state.status} aria-label={`Статус: ${opportunity.title}`} onChange={(event) => onChangeState(opportunity.id, { favorite: state.favorite, status: event.target.value as OpportunityStatus })} disabled={statePending} data-testid={`select-status-${opportunity.id}`}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></td>
               <td onClick={(event) => event.stopPropagation()}><div className="row-actions"><button className={`row-favorite ${state.favorite ? 'is-favorite' : ''}`} aria-label={state.favorite ? 'Убрать из избранного' : 'Добавить в избранное'} aria-pressed={state.favorite} onClick={() => onChangeState(opportunity.id, { favorite: !state.favorite, status: state.status })} disabled={statePending} data-testid={`button-favorite-${opportunity.id}`}><Heart size={15} fill={state.favorite ? 'currentColor' : 'none'} /></button><button className="row-open" aria-label={`Открыть: ${opportunity.title}`} onClick={() => setSelected(opportunity)}><ChevronRight size={16} /></button></div></td>
@@ -243,7 +251,7 @@ function ProfilePage({ profile, onSave, isSaving, saveError }: { profile: Compan
         <div className="form-section-heading"><div><h3>География работы</h3><p>Домашний и выбранные регионы разрешены; остальные означают отказ</p></div><span className="selected-count">{draft.targetRegions.length} выбрано</span></div>
         <div className="region-grid">{regions.map((item) => <label className={`region-option ${draft.targetRegions.includes(item) ? 'region-option-selected' : ''}`} key={item} data-testid={`region-option-${regions.indexOf(item)}`}><input type="checkbox" checked={draft.targetRegions.includes(item)} onChange={() => toggleRegion(item)} /><span className="custom-check">{draft.targetRegions.includes(item) && <Check size={11} />}</span><span>{item}</span></label>)}</div>
         <div className="form-divider" />
-        <div className="form-section-heading"><div><h3>Рабочий бюджет</h3><p>Весь бюджет закупки должен входить в диапазон — иначе «Не подходит»</p></div><span className="rub-mark">₽</span></div>
+        <div className="form-section-heading"><div><h3>Рабочий бюджет</h3><p>Пересекающиеся диапазоны допускаются; частичное соответствие и неизвестная стоимость требуют проверки</p></div><span className="rub-mark">₽</span></div>
         <div className="form-two-col budget-inputs">
           <label className="form-field"><span>Минимум, ₽</span><input type="number" min="0" value={draft.minBudgetRub} onChange={(e) => setField('minBudgetRub', Number(e.target.value))} data-testid="input-min-budget" /></label>
           <label className="form-field"><span>Максимум, ₽</span><input type="number" min="0" value={draft.maxBudgetRub} onChange={(e) => setField('maxBudgetRub', Number(e.target.value))} data-testid="input-max-budget" /></label>
@@ -273,7 +281,7 @@ function ScoringPage() {
       <div><div className="overline"><span className="overline-mark" /> ПОНЯТНЫЙ АЛГОРИТМ</div><h1 className="page-title font-display">Как считаем<span className="title-period">.</span></h1><p className="page-subtitle">Никакой магии: явные сигналы, прозрачные веса и воспроизводимый результат.</p></div>
       <div className="score-total-emblem"><div className="emblem-number">100</div><span>БАЛЛОВ МАКСИМУМ</span></div>
     </div>
-    <div className="scoring-intro"><div className="scoring-intro-mark"><Gauge size={20} /></div><div><strong>Два этапа: допуск, затем оценка деятельности</strong><p>Сначала проверяем исключающие слова, разрешённый регион и полный диапазон бюджета. Затем — отрасль и конкретную продукцию. Если критическое условие не выполнено, показываем «Не подходит» с причинами, без процента.</p></div></div>
+    <div className="scoring-intro"><div className="scoring-intro-mark"><Gauge size={20} /></div><div><strong>Два этапа: допуск, затем оценка деятельности</strong><p>Сначала проверяем исключающие слова, разрешённый регион и пересечение бюджетов. Частичное пересечение или неизвестная стоимость требуют проверки, но сами по себе не вызывают отказ. Затем — отрасль и конкретную продукцию. При критическом несоответствии показываем «Не подходит» с причинами, без процента.</p></div></div>
     <div className="scoring-layout">
       <section className="factor-list" aria-label="Факторы оценки">
         {factors.map((factor) => <article className="factor-card" key={factor.number} data-testid={`factor-${factor.number}`}>
@@ -282,7 +290,7 @@ function ScoringPage() {
       </section>
       <aside className="formula-aside">
         <div className="formula-card"><div className="mini-label">ТОЛЬКО ПОСЛЕ ДОПУСКА</div><h3>Оценка соответствия</h3><div className="formula-equation"><span>30</span><i>+</i><span>50</span><i>+</i><span>20</span></div><div className="formula-labels"><span>категория</span><span>продукция</span><span>слова</span></div><div className="formula-result"><span>ОБЯЗАТЕЛЬНО СОВПАДЕНИЕ ПРОДУКЦИИ</span><strong>≤100</strong></div></div>
-        <div className="deterministic-card"><div><ShieldCheck size={17} /><strong>Жёсткие ограничения</strong></div><p>Любое исключающее слово — отказ. Разрешены домашний и выбранные регионы. Бюджет закупки должен целиком входить в диапазон компании. Регион и бюджет баллов не дают.</p><div className="deterministic-badge"><Check size={13} /> Нельзя компенсировать отказ другими баллами</div></div>
+        <div className="deterministic-card"><div><ShieldCheck size={17} /><strong>Жёсткие ограничения</strong></div><p>Любое исключающее слово — отказ. Разрешены домашний и выбранные регионы. Без пересечения бюджетов — отказ; при полном попадании — «Бюджет подходит». Точная цена проверяется по границам компании. Частичное пересечение и неизвестный бюджет требуют проверки. Пересечение не доказывает возможность заключения контракта по подходящей цене. Регион и бюджет баллов не дают.</p><div className="deterministic-badge"><Check size={13} /> Нельзя компенсировать отказ другими баллами</div></div>
         <div className="deterministic-card"><div><ShieldCheck size={17} /><strong>Детерминированная логика</strong></div><p>При одинаковом профиле и данных результат всегда одинаков. Без случайных коэффициентов и скрытых факторов.</p><div className="deterministic-badge"><Check size={13} /> Пересчитывается при изменении профиля</div></div>
       </aside>
     </div>

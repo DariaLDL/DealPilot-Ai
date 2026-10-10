@@ -15,7 +15,9 @@ const baseProfile = (): CompanyProfile => ({
   minBudgetRub: 0,
   maxBudgetRub: 20_000_000,
 });
-const opportunity = opportunities.find((item) => item.id === 'dp-002')!;
+const constructionRecord = opportunities.find((item) => item.id === 'dp-002')!;
+assert.ok(typeof constructionRecord.budgetMin === 'number' && typeof constructionRecord.budgetMax === 'number');
+const opportunity = { ...constructionRecord, budgetMin: constructionRecord.budgetMin, budgetMax: constructionRecord.budgetMax };
 
 test('positive keyword matches add predictable keyword points', () => {
   const profile = baseProfile();
@@ -67,15 +69,20 @@ test('home and target regions match exactly', () => {
   assert.equal(scoreOpportunity(opportunity, profile).total, 100);
 });
 
-test('budget is an inclusive hard constraint, not a source of points', () => {
+test('budget overlap is inclusive and partial overlap never adds points or rejects automatically', () => {
   const profile = baseProfile();
   profile.minBudgetRub = opportunity.budgetMin;
   profile.maxBudgetRub = opportunity.budgetMax;
   assert.equal(scoreOpportunity(opportunity, profile).total, 100);
   profile.maxBudgetRub = opportunity.budgetMax - 1;
-  assert.equal(scoreOpportunity(opportunity, profile).total, null);
+  assert.equal(scoreOpportunity(opportunity, profile).total, 100);
+  assert.equal(scoreOpportunity(opportunity, profile).budget.status, 'partial');
   profile.maxBudgetRub = opportunity.budgetMax;
   profile.minBudgetRub = opportunity.budgetMin + 1;
+  assert.equal(scoreOpportunity(opportunity, profile).total, 100);
+  assert.equal(scoreOpportunity(opportunity, profile).budget.status, 'partial');
+  profile.minBudgetRub = opportunity.budgetMax + 1;
+  profile.maxBudgetRub = opportunity.budgetMax + 1000;
   assert.equal(scoreOpportunity(opportunity, profile).total, null);
 });
 
@@ -217,19 +224,26 @@ const furnitureProfile: CompanyProfile = {
   exclusionKeywords: 'ремонт автомобилей, продукты питания',
 };
 
-test('office furniture: inflected product matches; only the real budget constraint rejects it', () => {
+test('100000–1000000 company and 850000–1450000 furniture procurement: partial match requires review, not rejection', () => {
   const result = scoreOpportunity(procurement('dp-003'), furnitureProfile);
   assert.deepEqual(result.matchedProducts, ['офисная мебель']);
   assert.deepEqual(result.matchedKeywords, ['мебель']);
-  assert.deepEqual(result.criteria.filter((item) => item.critical && !item.passed).map((item) => item.id), ['budget']);
-  assert.equal(result.total, null);
+  assert.deepEqual(result.criteria.filter((item) => item.critical && !item.passed).map((item) => item.id), []);
+  assert.equal(result.budget.status, 'partial');
+  assert.equal(result.budget.label, 'Частичное соответствие — требуется проверка');
+  assert.equal(result.budget.requiresReview, true);
+  assert.deepEqual(result.budget.overlap, { min: 850_000, max: 1_000_000 });
+  assert.match(result.budget.explanation, /не доказывает возможность заключить контракт/);
+  assert.equal(result.total, 51.7);
+  assert.equal(result.suitable, true);
 });
 
-test('children furniture: explain region, budget and missing specific product group honestly', () => {
+test('children furniture: partial budget does not override region or specific product failures', () => {
   const result = scoreOpportunity(procurement('dp-017'), furnitureProfile);
   assert.deepEqual(result.matchedKeywords, ['мебель', 'столы']);
   assert.deepEqual(result.matchedProducts, []);
-  assert.deepEqual(result.criteria.filter((item) => item.critical && !item.passed).map((item) => item.id), ['region', 'budget', 'products']);
+  assert.deepEqual(result.criteria.filter((item) => item.critical && !item.passed).map((item) => item.id), ['region', 'products']);
+  assert.equal(result.budget.status, 'partial');
   assert.equal(result.total, null);
 });
 
@@ -318,4 +332,24 @@ test('diagnostics never mutate the profile limits or demo records', () => {
   for (const record of opportunities) scoreOpportunity(record, furnitureProfile);
   assert.equal(JSON.stringify(furnitureProfile), beforeProfile);
   assert.equal(JSON.stringify(opportunities), beforeRecords);
+});
+
+test('unknown budget is explicitly unconfirmed, not a fake zero or confirmed budget match', () => {
+  const result = scoreOpportunity({ ...procurement('dp-003'), budgetMin: null, budgetMax: null }, furnitureProfile);
+  assert.equal(result.budget.status, 'unknown');
+  assert.equal(result.budget.label, 'Бюджет неизвестен');
+  assert.equal(result.budget.requiresReview, true);
+  assert.equal(result.budget.overlap, null);
+  assert.equal(result.suitable, true);
+  assert.equal(result.criteria.find((item) => item.id === 'budget')?.passed, false);
+  assert.equal(result.criteria.find((item) => item.id === 'budget')?.critical, false);
+});
+
+test('exact prices are checked against the profile instead of stale range endpoints', () => {
+  const record = { ...procurement('dp-003'), budgetPrice: 900_000 };
+  const result = scoreOpportunity(record, furnitureProfile);
+  assert.equal(result.budget.status, 'fits');
+  assert.equal(result.suitable, true);
+  assert.equal(scoreOpportunity({ ...record, budgetPrice: 1_000_001 }, furnitureProfile).budget.status, 'outside');
+  assert.equal(scoreOpportunity({ ...record, budgetPrice: 1_000_001 }, furnitureProfile).total, null);
 });

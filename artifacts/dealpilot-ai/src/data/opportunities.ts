@@ -4,8 +4,9 @@ export type Opportunity = {
   buyer: string;
   industry: string;
   region: string;
-  budgetMin: number;
-  budgetMax: number;
+  budgetMin?: number | null;
+  budgetMax?: number | null;
+  budgetPrice?: number | null;
   deadline: string;
   description: string;
   keywords: string[];
