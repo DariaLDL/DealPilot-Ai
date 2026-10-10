@@ -8,6 +8,82 @@
 import * as zod from 'zod';
 
 
+export const GetImportedProcurementsResponse = zod.object({
+  "opportunities": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "title": zod.string(),
+  "buyer": zod.string(),
+  "region": zod.string(),
+  "price": zod.number().nullable(),
+  "publicationDate": zod.string(),
+  "deadline": zod.string(),
+  "procurementNumber": zod.string(),
+  "sourceUrl": zod.string(),
+  "sourceKey": zod.string(),
+  "description": zod.string(),
+  "industry": zod.string(),
+  "isTest": zod.boolean(),
+  "favorite": zod.boolean(),
+  "status": zod.enum(['Новая', 'Изучаю', 'Готовлю предложение', 'Отправлено', 'Закрыта']),
+  "importedAt": zod.coerce.date()
+}))
+})
+
+
+export const importProcurementsCsvBodyCsvMax = 1048576;
+
+export const importProcurementsCsvBodyDefaultIndustryMax = 120;
+
+
+
+export const ImportProcurementsCsvBody = zod.object({
+  "csv": zod.string().min(1).max(importProcurementsCsvBodyCsvMax),
+  "isTest": zod.boolean(),
+  "defaultIndustry": zod.string().max(importProcurementsCsvBodyDefaultIndustryMax).optional()
+})
+
+export const ImportProcurementsCsvResponse = zod.object({
+  "imported": zod.number().int(),
+  "duplicates": zod.number().int(),
+  "totalRows": zod.number().int(),
+  "issues": zod.array(zod.object({
+  "row": zod.number().int(),
+  "field": zod.string(),
+  "message": zod.string(),
+  "kind": zod.enum(['error', 'duplicate'])
+}))
+})
+
+
+export const UpdateImportedProcurementStateParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const UpdateImportedProcurementStateBody = zod.object({
+  "favorite": zod.boolean(),
+  "status": zod.enum(['Новая', 'Изучаю', 'Готовлю предложение', 'Отправлено', 'Закрыта'])
+})
+
+export const UpdateImportedProcurementStateResponse = zod.object({
+  "id": zod.string().uuid(),
+  "title": zod.string(),
+  "buyer": zod.string(),
+  "region": zod.string(),
+  "price": zod.number().nullable(),
+  "publicationDate": zod.string(),
+  "deadline": zod.string(),
+  "procurementNumber": zod.string(),
+  "sourceUrl": zod.string(),
+  "sourceKey": zod.string(),
+  "description": zod.string(),
+  "industry": zod.string(),
+  "isTest": zod.boolean(),
+  "favorite": zod.boolean(),
+  "status": zod.enum(['Новая', 'Изучаю', 'Готовлю предложение', 'Отправлено', 'Закрыта']),
+  "importedAt": zod.coerce.date()
+})
+
+
 /**
  * Returns server health status
  * @summary Health check

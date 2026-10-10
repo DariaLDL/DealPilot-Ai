@@ -4,8 +4,10 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./csv": "./src/procurement-csv.ts"
   },
+  "scripts": { "test": "node --experimental-strip-types --test tests/*.test.ts" },
   "dependencies": {
     "zod": "catalog:"
   }

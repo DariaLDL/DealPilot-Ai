@@ -7,6 +7,10 @@ const workspaceIdPattern =
 
 export const dealpilotWorkspace: RequestHandler = (req, res, next) => {
   res.setHeader("Cache-Control", "private, no-store");
+  if (typeof res.locals.workspaceId === 'string' && workspaceIdPattern.test(res.locals.workspaceId)) {
+    next();
+    return;
+  }
   const signedId = req.signedCookies?.[cookieName];
   const workspaceId =
     typeof signedId === "string" && workspaceIdPattern.test(signedId)

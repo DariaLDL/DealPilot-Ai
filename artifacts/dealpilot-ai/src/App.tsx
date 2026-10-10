@@ -7,6 +7,7 @@ import { opportunities, industries, regions, type Opportunity } from './data/opp
 import { defaultProfile, scoreOpportunity, type CompanyProfile, type ScoreBreakdown } from './lib/scoring';
 import { readBudget, matchesBudgetFilter } from './lib/budget';
 import NotFound from '@/pages/not-found';
+import RealProcurementsPage from '@/pages/RealProcurementsPage';
 import './scoring.css';
 
 const queryClient = new QueryClient();
@@ -22,7 +23,7 @@ const initials = (name: string) => name.replace(/[^А-ЯA-Z]/g, '').slice(0, 2) 
 const getState = (states: OpportunityState[], id: string) => states.find((state) => state.opportunityId === id) ?? { opportunityId: id, favorite: false, status: 'Новая' as OpportunityStatus, updatedAt: '' };
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'Не удалось выполнить запрос. Проверьте соединение и попробуйте ещё раз.';
 
-function BudgetAmount({ opportunity, inline = false }: { opportunity: Opportunity; inline?: boolean }) {
+export function BudgetAmount({ opportunity, inline = false }: { opportunity: Opportunity; inline?: boolean }) {
   const bounds = readBudget(opportunity);
   if (!bounds) return <>Бюджет неизвестен</>;
   if (bounds.min === bounds.max) return <>{rub(bounds.min)}</>;
@@ -30,7 +31,7 @@ function BudgetAmount({ opportunity, inline = false }: { opportunity: Opportunit
   return <>{rub(bounds.min)}<span>{rub(bounds.max)}</span></>;
 }
 
-function ScorePill({ score, large = false, reason }: { score: number | null; large?: boolean; reason?: string }) {
+export function ScorePill({ score, large = false, reason }: { score: number | null; large?: boolean; reason?: string }) {
   if (score === null) return <span className={`score-pill score-low score-rejected ${large ? 'score-pill-large' : ''}`} title={reason} data-testid="score-total">Не подходит</span>;
   const color = score >= 70 ? 'score-strong' : score >= 40 ? 'score-mid' : 'score-low';
   return <span className={`score-pill ${color} ${large ? 'score-pill-large' : ''}`} title={reason} data-testid="score-total">{scoreText(score)}<span className="score-percent">%</span></span>;
@@ -48,11 +49,12 @@ function Shell({ children, profile }: { children: ReactNode; profile: CompanyPro
   const [mobileOpen, setMobileOpen] = useState(false);
   const nav = [
     { href: '/', label: 'Закупки', icon: ClipboardList },
+    { href: '/real', label: 'Реальные закупки', icon: Database },
     { href: '/favorites', label: 'Избранное', icon: Heart },
     { href: '/profile', label: 'Профиль компании', icon: Building2 },
     { href: '/scoring', label: 'Как считаем', icon: Gauge },
   ];
-  const pageLabel = location === '/profile' ? 'Профиль компании' : location === '/scoring' ? 'Логика оценки' : location === '/favorites' ? 'Избранное' : 'Закупки';
+  const pageLabel = location === '/profile' ? 'Профиль компании' : location === '/scoring' ? 'Логика оценки' : location === '/real' ? 'Реальные закупки' : location === '/favorites' ? 'Избранное' : 'Закупки';
   return <div className="min-h-[100dvh] bg-background">
     <aside className={`app-sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
       <div className="sidebar-brand"><BrandMark /><button className="mobile-close" aria-label="Закрыть меню" onClick={() => setMobileOpen(false)} data-testid="button-close-menu"><X size={18} /></button></div>
@@ -79,7 +81,7 @@ function Shell({ children, profile }: { children: ReactNode; profile: CompanyPro
   </div>;
 }
 
-function ScoreBreakdownView({ breakdown }: { breakdown: ScoreBreakdown }) {
+export function ScoreBreakdownView({ breakdown }: { breakdown: ScoreBreakdown }) {
   const rows = [
     { label: 'Категория', points: breakdown.industry, max: 30, help: 'Точное совпадение категории / отрасли' },
     { label: 'Продукция и услуги', points: breakdown.products, max: 50, help: 'Доля конкретных совпавших товаров/услуг; если поле пусто — ключевых слов' },
@@ -104,7 +106,7 @@ function ScoreBreakdownView({ breakdown }: { breakdown: ScoreBreakdown }) {
   </div>;
 }
 
-function OpportunityDetails({ opportunity, profile, state, onClose, onChangeState, statePending }: { opportunity: Opportunity; profile: CompanyProfile; state: OpportunityState; onClose: () => void; onChangeState: (id: string, state: Pick<OpportunityState, 'favorite' | 'status'>) => void; statePending: boolean }) {
+export function OpportunityDetails({ opportunity, profile, state, onClose, onChangeState, statePending, metadata, dataNotice }: { metadata?: ReactNode; dataNotice?: { title: string; footnote: string } | null; opportunity: Opportunity; profile: CompanyProfile; state: OpportunityState; onClose: () => void; onChangeState: (id: string, state: Pick<OpportunityState, 'favorite' | 'status'>) => void; statePending: boolean }) {
   const score = scoreOpportunity(opportunity, profile);
   return <div className="drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }} data-testid="opportunity-detail-overlay">
     <section className="detail-drawer page-enter" role="dialog" aria-modal="true" aria-labelledby="detail-title">
@@ -113,7 +115,8 @@ function OpportunityDetails({ opportunity, profile, state, onClose, onChangeStat
         <div className="detail-meta"><span>{opportunity.industry}</span><span className="meta-divider" /><span><MapPin size={12} />{opportunity.region}</span></div>
         <h2 id="detail-title" className="detail-title font-display">{opportunity.title}</h2>
         <div className="buyer-line"><Building2 size={15} /><span>{opportunity.buyer}</span></div>
-        <div className="detail-demo-note"><Database size={14} /><span>Демо-данные — не реальные закупки</span></div>
+        {dataNotice !== null && <div className="detail-demo-note"><Database size={14} /><span>{dataNotice === undefined ? 'Демо-данные — не реальные закупки' : dataNotice?.title}</span></div>}
+        {metadata}
         <div className="detail-state-controls">
           <button className={`favorite-control ${state.favorite ? 'is-favorite' : ''}`} aria-pressed={state.favorite} aria-label={state.favorite ? 'Убрать из избранного' : 'Добавить в избранное'} onClick={() => onChangeState(opportunity.id, { favorite: !state.favorite, status: state.status })} disabled={statePending} data-testid="button-detail-favorite"><Heart size={16} fill={state.favorite ? 'currentColor' : 'none'} />{state.favorite ? 'В избранном' : 'В избранное'}</button>
           <label className="status-control"><span>Статус</span><select value={state.status} onChange={(event) => onChangeState(opportunity.id, { favorite: state.favorite, status: event.target.value as OpportunityStatus })} disabled={statePending} aria-label="Статус возможности" data-testid="select-detail-status">{statuses.map((status) => <option key={status}>{status}</option>)}</select><ChevronDown size={13} /></label>
@@ -128,7 +131,7 @@ function OpportunityDetails({ opportunity, profile, state, onClose, onChangeStat
         </div>
         <section className="detail-section"><h3>О возможности</h3><p>{opportunity.description}</p></section>
         <section className="detail-section"><h3>Ключевые слова</h3><div className="flex flex-wrap gap-2">{opportunity.keywords.map((item) => <span className="keyword-chip" key={item}>{item}</span>)}</div></section>
-        <div className="detail-footnote">Запись создана для демонстрации работы DealPilot AI. Она не является официальным объявлением о закупке.</div>
+        {dataNotice !== null && <div className="detail-footnote">{dataNotice === undefined ? 'Запись создана для демонстрации работы DealPilot AI. Она не является официальным объявлением о закупке.' : dataNotice.footnote}</div>}
       </div>
     </section>
   </div>;
@@ -332,6 +335,7 @@ function AppBody() {
       void queryClient.invalidateQueries({ queryKey: getGetDealPilotWorkspaceQueryKey() });
       done();
     } })} isSaving={saveProfile.isPending} saveError={saveProfile.isError ? errorText(saveProfile.error) : ''} /></Route>
+    <Route path="/real"><RealProcurementsPage profile={profile} /></Route>
     <Route path="/scoring" component={ScoringPage} />
     <Route component={NotFound} />
   </Switch></Shell>;

@@ -1,0 +1,16 @@
+---
+name: CSV provenance and explicit categories
+description: Rules for honest manual procurement imports and preserving company-fit meaning.
+---
+
+Keep the original demo opportunities, explicitly fictional CSV test records, and user-imported procurement records separate in statistics. Do not populate the real section with invented records. The current scope is manual CSV import, without paid APIs or automatic site parsing.
+
+**Why:** The user explicitly requested real procurement imports without mixing them with demos or claiming fabricated records are real.
+
+**How to apply:** Test imports must retain an explicit test designation and must not become real merely because their URLs are well formed. An imported URL is user-supplied provenance, not proof of authenticity. Validate syntax without fetching procurement websites; explain that the source and current conditions need manual verification.
+
+Require an explicitly supplied procurement category, either per CSV row or through the user's category selection for the whole file. Never fill it automatically from the current company profile.
+
+**Why:** Category agreement is a critical gate in the existing fit algorithm. Copying the company's category into an unclassified procurement would manufacture a match and undermine the user's requirement to preserve the algorithm.
+
+**How to apply:** Missing or unsupported categories need actionable import errors, not a guessed classification. Missing prices must likewise remain unknown. Future classification changes require a separately justified approach rather than silently removing a critical gate.

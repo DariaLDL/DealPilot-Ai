@@ -13,6 +13,70 @@ tags:
   - name: dealpilot
     description: DealPilot workspace data
 paths:
+  /dealpilot/imported:
+    get:
+      operationId: getImportedProcurements
+      tags: [dealpilot]
+      responses:
+        "200":
+          description: Workspace CSV procurements, separate from demo data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportedProcurementList"
+  /dealpilot/imported/import:
+    post:
+      operationId: importProcurementsCsv
+      tags: [dealpilot]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProcurementCsvInput"
+      responses:
+        "200":
+          description: Import report; validation errors prevent all writes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcurementImportReport"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /dealpilot/imported/{id}/state:
+    put:
+      operationId: updateImportedProcurementState
+      tags: [dealpilot]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpportunityStateInput"
+      responses:
+        "200":
+          description: Updated imported procurement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportedProcurement"
+        "404":
+          description: Not in this workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /healthz:
     get:
       operationId: healthCheck
@@ -89,6 +153,58 @@ paths:
                 $ref: "#/components/schemas/Error"
 components:
   schemas:
+    ProcurementCsvInput:
+      type: object
+      required: [csv, isTest]
+      properties:
+        csv: { type: string, minLength: 1, maxLength: 1048576 }
+        isTest: { type: boolean }
+        defaultIndustry: { type: string, maxLength: 120 }
+    ProcurementImportIssue:
+      type: object
+      required: [row, field, message, kind]
+      properties:
+        row: { type: integer }
+        field: { type: string }
+        message: { type: string }
+        kind: { type: string, enum: [error, duplicate] }
+    ProcurementImportReport:
+      type: object
+      required: [imported, duplicates, totalRows, issues]
+      properties:
+        imported: { type: integer }
+        duplicates: { type: integer }
+        totalRows: { type: integer }
+        issues:
+          type: array
+          items: { $ref: "#/components/schemas/ProcurementImportIssue" }
+    ImportedProcurementList:
+      type: object
+      required: [opportunities]
+      properties:
+        opportunities:
+          type: array
+          items: { $ref: "#/components/schemas/ImportedProcurement" }
+    ImportedProcurement:
+      type: object
+      required: [id, title, buyer, region, price, publicationDate, deadline, procurementNumber, sourceUrl, sourceKey, description, industry, isTest, favorite, status, importedAt]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        buyer: { type: string }
+        region: { type: string }
+        price: { type: [number, "null"] }
+        publicationDate: { type: string }
+        deadline: { type: string }
+        procurementNumber: { type: string }
+        sourceUrl: { type: string }
+        sourceKey: { type: string }
+        description: { type: string }
+        industry: { type: string }
+        isTest: { type: boolean }
+        favorite: { type: boolean }
+        status: { $ref: "#/components/schemas/OpportunityStatus" }
+        importedAt: { type: string, format: date-time }
     Error:
       type: object
       properties:

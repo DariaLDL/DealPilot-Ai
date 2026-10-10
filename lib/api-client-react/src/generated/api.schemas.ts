@@ -5,12 +5,37 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-export interface Error {
-  error: string;
+export interface ProcurementCsvInput {
+  /**
+     * @minLength 1
+     * @maxLength 1048576
+     */
+  csv: string;
+  isTest: boolean;
+  /** @maxLength 120 */
+  defaultIndustry?: string;
 }
 
-export interface HealthStatus {
-  status: string;
+export type ProcurementImportIssueKind = typeof ProcurementImportIssueKind[keyof typeof ProcurementImportIssueKind];
+
+
+export const ProcurementImportIssueKind = {
+  error: 'error',
+  duplicate: 'duplicate',
+} as const;
+
+export interface ProcurementImportIssue {
+  row: number;
+  field: string;
+  message: string;
+  kind: ProcurementImportIssueKind;
+}
+
+export interface ProcurementImportReport {
+  imported: number;
+  duplicates: number;
+  totalRows: number;
+  issues: ProcurementImportIssue[];
 }
 
 export type OpportunityStatus = typeof OpportunityStatus[keyof typeof OpportunityStatus];
@@ -23,6 +48,38 @@ export const OpportunityStatus = {
   Отправлено: 'Отправлено',
   Закрыта: 'Закрыта',
 } as const;
+
+export interface ImportedProcurement {
+  id: string;
+  title: string;
+  buyer: string;
+  region: string;
+  /** @nullable */
+  price: number | null;
+  publicationDate: string;
+  deadline: string;
+  procurementNumber: string;
+  sourceUrl: string;
+  sourceKey: string;
+  description: string;
+  industry: string;
+  isTest: boolean;
+  favorite: boolean;
+  status: OpportunityStatus;
+  importedAt: string;
+}
+
+export interface ImportedProcurementList {
+  opportunities: ImportedProcurement[];
+}
+
+export interface Error {
+  error: string;
+}
+
+export interface HealthStatus {
+  status: string;
+}
 
 export interface CompanyProfileInput {
   /** @maxLength 200 */

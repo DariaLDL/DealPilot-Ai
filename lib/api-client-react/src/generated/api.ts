@@ -25,8 +25,12 @@ import type {
   DealPilotWorkspace,
   Error,
   HealthStatus,
+  ImportedProcurement,
+  ImportedProcurementList,
   OpportunityState,
-  OpportunityStateInput
+  OpportunityStateInput,
+  ProcurementCsvInput,
+  ProcurementImportReport
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -55,6 +59,242 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetImportedProcurementsUrl = () => {
+
+
+
+
+  return `/api/dealpilot/imported`
+}
+
+export const getImportedProcurements = async ( options?: Parameters<typeof customFetch>[1]): Promise<ImportedProcurementList> => {
+
+  return customFetch<ImportedProcurementList>(getGetImportedProcurementsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetImportedProcurementsQueryKey = () => {
+    return [
+    `/api/dealpilot/imported`
+    ] as const;
+    }
+
+
+export const getGetImportedProcurementsQueryOptions = <TData = Awaited<ReturnType<typeof getImportedProcurements>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getImportedProcurements>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetImportedProcurementsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getImportedProcurements>>> = ({ signal }) => getImportedProcurements({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getImportedProcurements>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetImportedProcurementsQueryResult = NonNullable<Awaited<ReturnType<typeof getImportedProcurements>>>
+export type GetImportedProcurementsQueryError = ErrorType<unknown>
+
+
+
+export function useGetImportedProcurements<TData = Awaited<ReturnType<typeof getImportedProcurements>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getImportedProcurements>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetImportedProcurementsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getImportProcurementsCsvUrl = () => {
+
+
+
+
+  return `/api/dealpilot/imported/import`
+}
+
+export const importProcurementsCsv = async (procurementCsvInput: ProcurementCsvInput, options?: Parameters<typeof customFetch>[1]): Promise<ProcurementImportReport> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ProcurementImportReport>(getImportProcurementsCsvUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(procurementCsvInput)
+  }
+);}
+
+
+
+
+
+export const getImportProcurementsCsvMutationKey = () => ['importProcurementsCsv'] as const;
+
+export const getImportProcurementsCsvMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importProcurementsCsv>>, TError,ImportProcurementsCsvMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importProcurementsCsv>>, TError,ImportProcurementsCsvMutationVariables, TContext> => {
+
+const mutationKey = getImportProcurementsCsvMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importProcurementsCsv>>, ImportProcurementsCsvMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  importProcurementsCsv(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportProcurementsCsvMutationResult = NonNullable<Awaited<ReturnType<typeof importProcurementsCsv>>>
+    export type ImportProcurementsCsvMutationBody = BodyType<ProcurementCsvInput>
+    export type ImportProcurementsCsvMutationError = ErrorType<Error>
+    export type ImportProcurementsCsvMutationVariables = {data: BodyType<ProcurementCsvInput>}
+
+    export const useImportProcurementsCsv = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importProcurementsCsv>>, TError,ImportProcurementsCsvMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof importProcurementsCsv>>,
+        TError,
+        ImportProcurementsCsvMutationVariables,
+        TContext
+      > => {
+      return useMutation(getImportProcurementsCsvMutationOptions(options));
+    }
+
+export const getUpdateImportedProcurementStateUrl = (id: string,) => {
+
+
+
+
+  return `/api/dealpilot/imported/${id}/state`
+}
+
+export const updateImportedProcurementState = async (id: string,
+    opportunityStateInput: OpportunityStateInput, options?: Parameters<typeof customFetch>[1]): Promise<ImportedProcurement> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ImportedProcurement>(getUpdateImportedProcurementStateUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(opportunityStateInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateImportedProcurementStateMutationKey = () => ['updateImportedProcurementState'] as const;
+
+export const getUpdateImportedProcurementStateMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateImportedProcurementState>>, TError,UpdateImportedProcurementStateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateImportedProcurementState>>, TError,UpdateImportedProcurementStateMutationVariables, TContext> => {
+
+const mutationKey = getUpdateImportedProcurementStateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateImportedProcurementState>>, UpdateImportedProcurementStateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateImportedProcurementState(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateImportedProcurementStateMutationResult = NonNullable<Awaited<ReturnType<typeof updateImportedProcurementState>>>
+    export type UpdateImportedProcurementStateMutationBody = BodyType<OpportunityStateInput>
+    export type UpdateImportedProcurementStateMutationError = ErrorType<Error>
+    export type UpdateImportedProcurementStateMutationVariables = {id: string;data: BodyType<OpportunityStateInput>}
+
+    export const useUpdateImportedProcurementState = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateImportedProcurementState>>, TError,UpdateImportedProcurementStateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateImportedProcurementState>>,
+        TError,
+        UpdateImportedProcurementStateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateImportedProcurementStateMutationOptions(options));
+    }
 
 export const getHealthCheckUrl = () => {
 
