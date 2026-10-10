@@ -122,10 +122,10 @@ export default function RealProcurementsPage({ profile }: { profile: CompanyProf
           <li>Дубликаты (источник и номер закупки) пропускаются.</li>
           <li>Любая ошибка в файле — ничего не сохраняется (всё или ничего).</li>
         </ul>
-        <div className="real-actions"><a className="button-secondary real-link" href={`${base}csv/dealpilot-test-five.csv`} download data-testid="csv-test-download"><Download size={13} /> Скачать тестовый CSV</a><span className="text-xs text-muted-foreground">5 вымышленных закупок — импортируйте только в тестовом режиме.</span></div>
       </section>
       <section className="real-card">
         <h2>Импорт файла</h2>
+        <div className="real-actions"><a className="button-secondary real-link" href={`${base}csv/dealpilot-test-five.csv`} download data-testid="csv-test-download"><Download size={13} /> Скачать тестовый CSV</a><span className="text-xs text-muted-foreground">5 вымышленных закупок — импортируйте только в тестовом режиме.</span></div>
         <div className="real-controls">
           <label><FileUp size={14} /><input type="file" accept=".csv,text/csv" onChange={onFile} disabled={importer.isPending || reading} data-testid="csv-file" /></label>
           <label>Категория файла<select value={defaultIndustry} disabled={importer.isPending || reading} onChange={(e) => { setDefaultIndustry(e.target.value); resetReport(); }} data-testid="csv-default-industry"><option value="">Не выбрана (из столбца)</option>{CSV_INDUSTRIES.map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
