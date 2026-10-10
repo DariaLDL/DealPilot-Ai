@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: dealpilot
+    description: DealPilot workspace data
 paths:
   /healthz:
     get:
@@ -24,8 +26,76 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /dealpilot/workspace:
+    get:
+      operationId: getDealPilotWorkspace
+      tags: [dealpilot]
+      summary: Get the current anonymous workspace
+      responses:
+        "200":
+          description: Profile and opportunity workflow states
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealPilotWorkspace"
+  /dealpilot/profile:
+    put:
+      operationId: saveDealPilotProfile
+      tags: [dealpilot]
+      summary: Save the company profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompanyProfileInput"
+      responses:
+        "200":
+          description: Saved company profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanyProfile"
+  /dealpilot/opportunities/{opportunityId}:
+    put:
+      operationId: updateDealPilotOpportunity
+      tags: [dealpilot]
+      summary: Save a favorite flag and workflow status
+      parameters:
+        - name: opportunityId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^dp-0(?:0[1-9]|1[0-9]|20)$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpportunityStateInput"
+      responses:
+        "200":
+          description: Saved opportunity state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpportunityState"
+        "400":
+          description: Invalid opportunity or state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
     HealthStatus:
       type: object
       properties:
@@ -33,4 +103,106 @@ components:
           type: string
       required:
         - status
+    OpportunityStatus:
+      type: string
+      enum:
+        - Новая
+        - Изучаю
+        - Готовлю предложение
+        - Отправлено
+        - Закрыта
+    CompanyProfileInput:
+      type: object
+      properties:
+        companyName:
+          type: string
+          maxLength: 200
+        industry:
+          type: string
+          maxLength: 120
+        homeRegion:
+          type: string
+          maxLength: 120
+        productsServices:
+          type: string
+          maxLength: 5000
+        keywords:
+          type: string
+          maxLength: 2000
+        targetRegions:
+          type: array
+          items:
+            type: string
+            maxLength: 120
+          maxItems: 100
+        minBudgetRub:
+          type: integer
+          minimum: 0
+        maxBudgetRub:
+          type: integer
+          minimum: 0
+        exclusionKeywords:
+          type: string
+          maxLength: 2000
+      required:
+        - companyName
+        - industry
+        - homeRegion
+        - productsServices
+        - keywords
+        - targetRegions
+        - minBudgetRub
+        - maxBudgetRub
+        - exclusionKeywords
+    CompanyProfile:
+      allOf:
+        - $ref: "#/components/schemas/CompanyProfileInput"
+        - type: object
+          properties:
+            updatedAt:
+              type: string
+              format: date-time
+          required:
+            - updatedAt
+    OpportunityStateInput:
+      type: object
+      properties:
+        favorite:
+          type: boolean
+        status:
+          $ref: "#/components/schemas/OpportunityStatus"
+      required:
+        - favorite
+        - status
+    OpportunityState:
+      type: object
+      properties:
+        opportunityId:
+          type: string
+        favorite:
+          type: boolean
+        status:
+          $ref: "#/components/schemas/OpportunityStatus"
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - opportunityId
+        - favorite
+        - status
+        - updatedAt
+    DealPilotWorkspace:
+      type: object
+      properties:
+        profile:
+          oneOf:
+            - $ref: "#/components/schemas/CompanyProfile"
+            - type: "null"
+        states:
+          type: array
+          items:
+            $ref: "#/components/schemas/OpportunityState"
+      required:
+        - profile
+        - states
 

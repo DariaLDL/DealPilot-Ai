@@ -1,26 +1,24 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Link, Route, Router as WouterRouter, Switch, useLocation } from 'wouter';
-import { ArrowDownRight, ArrowUpRight, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, ClipboardList, Database, FilterX, Gauge, MapPin, Menu, Search, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, ClipboardList, Database, FilterX, Gauge, Heart, MapPin, Menu, Search, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { getGetDealPilotWorkspaceQueryKey, useGetDealPilotWorkspace, useSaveDealPilotProfile, useUpdateDealPilotOpportunity, type CompanyProfileInput, type OpportunityState, type OpportunityStatus } from '@workspace/api-client-react';
 import { opportunities, industries, regions, type Opportunity } from './data/opportunities';
 import { defaultProfile, scoreOpportunity, type CompanyProfile, type ScoreBreakdown } from './lib/scoring';
 import NotFound from '@/pages/not-found';
 
+const queryClient = new QueryClient();
 const money = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
 const rub = (value: number) => `${money.format(value)} ₽`;
 const scoreText = (value: number) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(value);
+const statuses: OpportunityStatus[] = ['Новая', 'Изучаю', 'Готовлю предложение', 'Отправлено', 'Закрыта'];
 const deadlineLabel = (value: string) => {
   const [year, month, day] = value.split('-').map(Number);
   return new Intl.DateTimeFormat('ru-RU').format(new Date(year, month - 1, day));
 };
-const initialProfile = (): CompanyProfile => {
-  try {
-    const stored = localStorage.getItem('dealpilot-company-profile');
-    if (stored) return { ...defaultProfile, ...JSON.parse(stored) };
-  } catch {
-    // Keep a usable default profile when local storage is unavailable or malformed.
-  }
-  return defaultProfile;
-};
+const initials = (name: string) => name.replace(/[^А-ЯA-Z]/g, '').slice(0, 2) || 'СГ';
+const getState = (states: OpportunityState[], id: string) => states.find((state) => state.opportunityId === id) ?? { opportunityId: id, favorite: false, status: 'Новая' as OpportunityStatus, updatedAt: '' };
+const errorText = (error: unknown) => error instanceof Error ? error.message : 'Не удалось выполнить запрос. Проверьте соединение и попробуйте ещё раз.';
 
 function ScorePill({ score, large = false }: { score: number; large?: boolean }) {
   const color = score >= 70 ? 'score-strong' : score >= 40 ? 'score-mid' : 'score-low';
@@ -30,7 +28,7 @@ function ScorePill({ score, large = false }: { score: number; large?: boolean })
 function BrandMark() {
   return <div className="flex items-center gap-3">
     <div className="brand-mark"><span /><span /><span /><span /></div>
-    <div><div className="font-display text-[17px] font-extrabold leading-none tracking-[-.05em] text-sidebar-foreground">dealpilot<span className="text-accent">.</span></div><div className="mt-1 text-[9px] font-semibold uppercase tracking-[.18em] text-sidebar-foreground/50">AI · procurement fit</div></div>
+    <div><div className="font-display text-[17px] font-extrabold leading-none tracking-[-.05em] text-sidebar-foreground">dealpilot<span className="text-accent">.</span></div><div className="mt-1 text-[9px] font-semibold uppercase tracking-[.18em] text-sidebar-foreground/50">AI · оценка закупок</div></div>
   </div>;
 }
 
@@ -38,10 +36,12 @@ function Shell({ children, profile }: { children: ReactNode; profile: CompanyPro
   const [location] = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const nav = [
-    { href: '/', label: 'Возможности', icon: ClipboardList },
+    { href: '/', label: 'Закупки', icon: ClipboardList },
+    { href: '/favorites', label: 'Избранное', icon: Heart },
     { href: '/profile', label: 'Профиль компании', icon: Building2 },
     { href: '/scoring', label: 'Как считаем', icon: Gauge },
   ];
+  const pageLabel = location === '/profile' ? 'Профиль компании' : location === '/scoring' ? 'Логика оценки' : location === '/favorites' ? 'Избранное' : 'Закупки';
   return <div className="min-h-[100dvh] bg-background">
     <aside className={`app-sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
       <div className="sidebar-brand"><BrandMark /><button className="mobile-close" aria-label="Закрыть меню" onClick={() => setMobileOpen(false)} data-testid="button-close-menu"><X size={18} /></button></div>
@@ -51,8 +51,8 @@ function Shell({ children, profile }: { children: ReactNode; profile: CompanyPro
         {nav.map(({ href, label, icon: Icon }) => <Link href={href} key={href} onClick={() => setMobileOpen(false)} className={`nav-link ${location === href ? 'nav-link-active' : ''}`} data-testid={`link-${href === '/' ? 'opportunities' : href.slice(1)}`}><Icon size={17} strokeWidth={1.8} /><span>{label}</span>{location === href && <ChevronRight size={14} className="nav-chevron" />}</Link>)}
       </nav>
       <div className="sidebar-bottom">
-        <div className="sidebar-trust"><ShieldCheck size={15} /><span>Локальный демо-режим</span></div>
-        <div className="company-mini"><div className="company-avatar">{profile.companyName.replace(/[^А-ЯA-Z]/g, '').slice(0, 2) || 'СГ'}</div><div className="min-w-0"><div className="truncate text-xs font-semibold text-sidebar-foreground">{profile.companyName}</div><div className="mt-0.5 text-[10px] text-sidebar-foreground/50">Профиль для оценки</div></div><Settings2 size={14} className="ml-auto shrink-0 text-sidebar-foreground/45" /></div>
+        <div className="sidebar-trust"><ShieldCheck size={15} /><span>Анонимное рабочее пространство</span></div>
+        <div className="company-mini"><div className="company-avatar">{initials(profile.companyName)}</div><div className="min-w-0"><div className="truncate text-xs font-semibold text-sidebar-foreground">{profile.companyName}</div><div className="mt-0.5 text-[10px] text-sidebar-foreground/50">Профиль для оценки</div></div><Settings2 size={14} className="ml-auto shrink-0 text-sidebar-foreground/45" /></div>
         <div className="sidebar-version">DEALPILOT AI <span>v0.1 · ДЕМО</span></div>
       </div>
     </aside>
@@ -60,8 +60,8 @@ function Shell({ children, profile }: { children: ReactNode; profile: CompanyPro
     <main className="main-shell">
       <header className="topbar">
         <button onClick={() => setMobileOpen(true)} className="mobile-menu-button" aria-label="Открыть меню" data-testid="button-open-menu"><Menu size={19} /></button>
-        <div className="breadcrumb"><span>DealPilot</span><ChevronRight size={13} /><strong>{location === '/profile' ? 'Профиль компании' : location === '/scoring' ? 'Логика оценки' : 'Возможности'}</strong></div>
-        <div className="topbar-right"><span className="local-indicator"><i /> Все данные локальные</span><div className="topbar-avatar">{profile.companyName.replace(/[^А-ЯA-Z]/g, '').slice(0, 2) || 'СГ'}</div></div>
+        <div className="breadcrumb"><span>DealPilot</span><ChevronRight size={13} /><strong>{pageLabel}</strong></div>
+        <div className="topbar-right"><span className="local-indicator"><i /> Демо-пространство</span><div className="topbar-avatar">{initials(profile.companyName)}</div></div>
       </header>
       <div className="content-area">{children}</div>
     </main>
@@ -70,21 +70,27 @@ function Shell({ children, profile }: { children: ReactNode; profile: CompanyPro
 
 function ScoreBreakdownView({ breakdown }: { breakdown: ScoreBreakdown }) {
   const rows = [
-    { label: 'Отрасль', points: breakdown.industry, max: 30, help: 'Точное совпадение отрасли компании и закупки' },
-    { label: 'Регион', points: breakdown.region, max: 25, help: 'Домашний регион или регион из списка целевых' },
-    { label: 'Ключевые слова', points: breakdown.keywords, max: 25, help: `${breakdown.matchedKeywords.length} из ${breakdown.profileKeywords.length} совпадений` },
-    { label: 'Бюджет', points: breakdown.budget, max: 20, help: 'Весь диапазон закупки внутри вашего бюджета' },
+    { label: 'Категория', points: breakdown.industry, max: 30, help: 'Точное совпадение категории / отрасли' },
+    { label: 'Регион', points: breakdown.region, max: 25, help: 'Домашний или выбранный целевой регион' },
+    { label: 'Товары, услуги и ключевые слова', points: breakdown.keywords, max: 25, help: 'Доля найденных терминов в описании и тегах' },
+    { label: 'Бюджет', points: breakdown.budget, max: 20, help: 'Закупка целиком внутри диапазона компании' },
   ];
   return <div className="score-breakdown" data-testid="score-breakdown">
     {rows.map((row) => <div className="score-factor" key={row.label}>
       <div className="flex items-center justify-between gap-3"><div className="min-w-0"><div className="text-sm font-semibold">{row.label}</div><div className="mt-0.5 text-xs text-muted-foreground">{row.help}</div></div><div className="score-points">{scoreText(row.points)}<span> / {row.max}</span></div></div>
-      <div className="factor-track"><span style={{ width: `${(row.points / row.max) * 100}%` }} /></div>
+      <div className="factor-track"><span style={{ width: `${Math.max(0, Math.min(100, (row.points / row.max) * 100))}%` }} /></div>
     </div>)}
-    {breakdown.profileKeywords.length > 0 && <div className="matched-keywords"><span>Совпали:</span>{breakdown.matchedKeywords.length ? breakdown.matchedKeywords.map((word) => <span className="keyword-chip" key={word}>{word}</span>) : <em>пока нет совпадений</em>}</div>}
+    {(breakdown.profileKeywords.length > 0 || breakdown.profileProducts.length > 0) && <div className="matched-keywords">
+      <span>Совпали:</span>{[...new Set([...breakdown.matchedProducts, ...breakdown.matchedKeywords])].length ? [...new Set([...breakdown.matchedProducts, ...breakdown.matchedKeywords])].map((word) => <span className="keyword-chip" key={word}>{word}</span>) : <em>пока нет совпадений</em>}
+    </div>}
+    {breakdown.exclusionTerms.length > 0 && <div className="exclusion-note" data-testid="exclusion-breakdown">
+      <strong>Исключения: −{scoreText(breakdown.exclusionPenalty)} баллов</strong>
+      <span>{breakdown.matchedExclusions.length ? `Найдены: ${breakdown.matchedExclusions.join(', ')}.` : 'Совпадений с исключающими терминами нет.'} Штраф — 15 баллов за совпадение, максимум 35.</span>
+    </div>}
   </div>;
 }
 
-function OpportunityDetails({ opportunity, profile, onClose }: { opportunity: Opportunity; profile: CompanyProfile; onClose: () => void }) {
+function OpportunityDetails({ opportunity, profile, state, onClose, onChangeState, statePending }: { opportunity: Opportunity; profile: CompanyProfile; state: OpportunityState; onClose: () => void; onChangeState: (id: string, state: Pick<OpportunityState, 'favorite' | 'status'>) => void; statePending: boolean }) {
   const score = scoreOpportunity(opportunity, profile);
   return <div className="drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }} data-testid="opportunity-detail-overlay">
     <section className="detail-drawer page-enter" role="dialog" aria-modal="true" aria-labelledby="detail-title">
@@ -94,6 +100,10 @@ function OpportunityDetails({ opportunity, profile, onClose }: { opportunity: Op
         <h2 id="detail-title" className="detail-title font-display">{opportunity.title}</h2>
         <div className="buyer-line"><Building2 size={15} /><span>{opportunity.buyer}</span></div>
         <div className="detail-demo-note"><Database size={14} /><span>Демо-данные — не реальные закупки</span></div>
+        <div className="detail-state-controls">
+          <button className={`favorite-control ${state.favorite ? 'is-favorite' : ''}`} aria-pressed={state.favorite} aria-label={state.favorite ? 'Убрать из избранного' : 'Добавить в избранное'} onClick={() => onChangeState(opportunity.id, { favorite: !state.favorite, status: state.status })} disabled={statePending} data-testid="button-detail-favorite"><Heart size={16} fill={state.favorite ? 'currentColor' : 'none'} />{state.favorite ? 'В избранном' : 'В избранное'}</button>
+          <label className="status-control"><span>Статус</span><select value={state.status} onChange={(event) => onChangeState(opportunity.id, { favorite: state.favorite, status: event.target.value as OpportunityStatus })} disabled={statePending} aria-label="Статус возможности" data-testid="select-detail-status">{statuses.map((status) => <option key={status}>{status}</option>)}</select><ChevronDown size={13} /></label>
+        </div>
         <div className="detail-score-card">
           <div className="detail-score-heading"><div><div className="mini-label">СОВПАДЕНИЕ С ПРОФИЛЕМ</div><div className="text-xs text-muted-foreground">Оценка обновляется с профилем</div></div><ScorePill score={score.total} large /></div>
           <ScoreBreakdownView breakdown={score} />
@@ -110,111 +120,135 @@ function OpportunityDetails({ opportunity, profile, onClose }: { opportunity: Op
   </div>;
 }
 
-function Dashboard({ profile }: { profile: CompanyProfile }) {
+function Dashboard({ profile, states, onChangeState, statePending, stateError = '', favoritesOnly = false }: { profile: CompanyProfile; states: OpportunityState[]; onChangeState: (id: string, state: Pick<OpportunityState, 'favorite' | 'status'>) => void; statePending: boolean; stateError?: string; favoritesOnly?: boolean }) {
   const [query, setQuery] = useState('');
   const [industry, setIndustry] = useState('');
   const [region, setRegion] = useState('');
   const [minBudget, setMinBudget] = useState('');
   const [maxBudget, setMaxBudget] = useState('');
+  const [minScore, setMinScore] = useState('');
   const [selected, setSelected] = useState<Opportunity | null>(null);
   const profileSignature = JSON.stringify(profile);
-  const filtered = useMemo(() => opportunities.map((opportunity) => ({ opportunity, score: scoreOpportunity(opportunity, profile).total }))
-    .filter(({ opportunity }) => {
+  const filtered = useMemo(() => opportunities.map((opportunity) => ({ opportunity, score: scoreOpportunity(opportunity, profile).total, state: getState(states, opportunity.id) }))
+    .filter(({ opportunity, score, state }) => {
       const haystack = [opportunity.title, opportunity.buyer, opportunity.description, opportunity.industry, opportunity.region, ...opportunity.keywords].join(' ').toLocaleLowerCase('ru');
       return (!query || haystack.includes(query.trim().toLocaleLowerCase('ru')))
         && (!industry || opportunity.industry === industry)
         && (!region || opportunity.region === region)
         && (!minBudget || opportunity.budgetMax >= Number(minBudget))
-        && (!maxBudget || opportunity.budgetMin <= Number(maxBudget));
-    }).sort((a, b) => b.score - a.score || a.opportunity.deadline.localeCompare(b.opportunity.deadline)), [query, industry, region, minBudget, maxBudget, profileSignature]);
-  const reset = () => { setQuery(''); setIndustry(''); setRegion(''); setMinBudget(''); setMaxBudget(''); };
-  const hasFilters = !!(query || industry || region || minBudget || maxBudget);
+        && (!maxBudget || opportunity.budgetMin <= Number(maxBudget))
+        && (!minScore || score >= Number(minScore))
+        && (!favoritesOnly || state.favorite);
+    }).sort((a, b) => b.score - a.score || a.opportunity.deadline.localeCompare(b.opportunity.deadline)), [query, industry, region, minBudget, maxBudget, minScore, profileSignature, states, favoritesOnly]);
+  const reset = () => { setQuery(''); setIndustry(''); setRegion(''); setMinBudget(''); setMaxBudget(''); setMinScore(''); };
+  const hasFilters = !!(query || industry || region || minBudget || maxBudget || minScore);
   const strongMatches = filtered.filter((item) => item.score >= 70).length;
   return <div className="page-enter">
     <div className="page-heading-row">
-      <div><div className="overline"><span className="overline-mark" /> ПРОЦЕНТ ОТБОРА, А НЕ ШУМ</div><h1 className="page-title font-display">Возможности<span className="title-period">.</span></h1><p className="page-subtitle">Оцените соответствие закупок профилю компании — до того, как тратить время на детали.</p></div>
+      <div><div className="overline"><span className="overline-mark" /> ПРОЦЕНТ ОТБОРА, А НЕ ШУМ</div><h1 className="page-title font-display">{favoritesOnly ? 'Избранное' : 'Закупки'}<span className="title-period">.</span></h1><p className="page-subtitle">{favoritesOnly ? 'Сохранённые возможности — все 20 демо-записей остаются под рукой.' : 'Оцените соответствие закупок профилю компании — до того, как тратить время на детали.'}</p></div>
       <div className="heading-stat"><div className="heading-stat-icon"><Sparkles size={17} /></div><div><strong>{strongMatches}</strong><span>высоких совпадений</span></div></div>
     </div>
-    <div className="demo-banner" data-testid="demo-data-notice"><div className="demo-banner-icon"><Database size={16} /></div><div><strong>Демо-данные — не реальные закупки</strong><span>20 вымышленных возможностей для оценки работы DealPilot AI. Данные остаются в вашем браузере.</span></div><span className="demo-banner-tag">ТЕСТОВАЯ СРЕДА</span></div>
+    <div className="demo-banner" data-testid="demo-data-notice"><div className="demo-banner-icon"><Database size={16} /></div><div><strong>Демо-данные — не реальные закупки</strong><span>20 вымышленных возможностей. Сохранённые профиль и статусы общие для этого анонимного рабочего пространства.</span></div><span className="demo-banner-tag">ТЕСТОВАЯ СРЕДА</span></div>
     <div className="overview-strip">
-      <div className="overview-cell"><span className="overview-icon"><ClipboardList size={16} /></span><div><strong>{filtered.length}<small> / 20</small></strong><span>возможностей в списке</span></div></div>
+      <div className="overview-cell"><span className="overview-icon"><ClipboardList size={16} /></span><div><strong>{filtered.length}<small> / {favoritesOnly ? `${states.filter((item) => item.favorite).length} избранных` : '20'}</small></strong><span>{favoritesOnly ? 'сохранённых возможностей' : 'возможностей в списке'}</span></div></div>
       <div className="overview-cell"><span className="overview-icon gold"><ArrowUpRight size={17} /></span><div><strong>{strongMatches}</strong><span>совпадений от 70%</span></div></div>
       <div className="overview-cell"><span className="overview-icon muted"><Building2 size={16} /></span><div><strong className="truncate overview-profile">{profile.companyName}</strong><span>активный профиль</span></div></div>
       <Link href="/profile" className="overview-action" data-testid="link-edit-profile">Настроить профиль <ChevronRight size={15} /></Link>
     </div>
     <section className="opportunity-panel">
       <div className="panel-heading">
-        <div><div className="panel-title-line"><h2>Подходящие возможности</h2><span className="count-chip">{filtered.length}</span></div><p>Сначала — те, что ближе к вашему профилю</p></div>
+        <div><div className="panel-title-line"><h2>{favoritesOnly ? 'Сохранённые возможности' : 'Подходящие возможности'}</h2><span className="count-chip">{filtered.length}</span></div><p>Сначала — те, что ближе к вашему профилю</p></div>
         <div className="table-context"><SlidersHorizontal size={14} /> РАНЖИРОВАНО ПО СООТВЕТСТВИЮ</div>
       </div>
+      {stateError && <div className="form-error state-error" role="alert" data-testid="opportunity-save-error">{stateError}</div>}
       <div className="filter-bar">
         <label className="search-field"><Search size={16} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Поиск по названию, заказчику, словам…" data-testid="input-search" /><kbd>⌘ K</kbd></label>
         <label className="filter-select-wrap"><span className="sr-only">Отрасль</span><select value={industry} onChange={(e) => setIndustry(e.target.value)} data-testid="filter-industry"><option value="">Все отрасли</option>{industries.map((item) => <option key={item} value={item}>{item}</option>)}</select><ChevronDown size={13} /></label>
         <label className="filter-select-wrap region-filter"><span className="sr-only">Регион</span><select value={region} onChange={(e) => setRegion(e.target.value)} data-testid="filter-region"><option value="">Все регионы</option>{regions.map((item) => <option key={item} value={item}>{item}</option>)}</select><ChevronDown size={13} /></label>
         <div className="budget-filter"><span className="budget-prefix">₽</span><input type="number" min="0" value={minBudget} onChange={(e) => setMinBudget(e.target.value)} placeholder="От" aria-label="Минимальный бюджет закупки" data-testid="filter-budget-min" /><span className="budget-separator">—</span><input type="number" min="0" value={maxBudget} onChange={(e) => setMaxBudget(e.target.value)} placeholder="До" aria-label="Максимальный бюджет закупки" data-testid="filter-budget-max" /></div>
+        <label className="minimum-score"><span>Балл от</span><input type="number" min="0" max="100" value={minScore} onChange={(e) => setMinScore(e.target.value)} aria-label="Минимальный балл соответствия" placeholder="0" data-testid="filter-min-score" /><b>%</b></label>
         {hasFilters && <button className="reset-filter" onClick={reset} data-testid="button-reset-filters"><FilterX size={14} /><span>Сбросить</span></button>}
       </div>
+      {statePending && <div className="inline-saving" role="status">Сохраняем изменения…</div>}
       <div className="table-scroll">
         <table className="opportunity-table">
-          <thead><tr><th className="score-col">FIT</th><th>ВОЗМОЖНОСТЬ</th><th>ЗАКАЗЧИК</th><th>ОТРАСЛЬ / РЕГИОН</th><th>БЮДЖЕТ</th><th>СРОК</th><th></th></tr></thead>
+          <thead><tr><th className="score-col">БАЛЛ</th><th>ВОЗМОЖНОСТЬ</th><th>ЗАКАЗЧИК</th><th>ОТРАСЛЬ / РЕГИОН</th><th>БЮДЖЕТ</th><th>СРОК</th><th>СТАТУС</th><th aria-label="Действия" /></tr></thead>
           <tbody>
-            {filtered.map(({ opportunity, score }) => <tr key={opportunity.id} onClick={() => setSelected(opportunity)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') setSelected(opportunity); }} className="opportunity-row" data-testid={`row-opportunity-${opportunity.id}`}>
+            {filtered.map(({ opportunity, score, state }) => <tr key={opportunity.id} onClick={() => setSelected(opportunity)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') setSelected(opportunity); }} className="opportunity-row" data-testid={`row-opportunity-${opportunity.id}`}>
               <td className="score-col"><ScorePill score={score} /></td>
               <td><div className="opp-title-cell"><strong>{opportunity.title}</strong><span>{opportunity.keywords.slice(0, 2).join(' · ')}</span></div></td>
               <td className="buyer-cell">{opportunity.buyer}</td>
               <td><div className="industry-region"><span>{opportunity.industry}</span><small><MapPin size={11} />{opportunity.region}</small></div></td>
               <td className="budget-cell">{rub(opportunity.budgetMin)}<span>{rub(opportunity.budgetMax)}</span></td>
               <td className="deadline-cell"><CalendarDays size={13} />{deadlineLabel(opportunity.deadline)}</td>
-              <td><button className="row-open" tabIndex={-1} aria-label={`Открыть: ${opportunity.title}`}><ChevronRight size={16} /></button></td>
+              <td onClick={(event) => event.stopPropagation()}><select className="row-status-select" value={state.status} aria-label={`Статус: ${opportunity.title}`} onChange={(event) => onChangeState(opportunity.id, { favorite: state.favorite, status: event.target.value as OpportunityStatus })} disabled={statePending} data-testid={`select-status-${opportunity.id}`}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></td>
+              <td onClick={(event) => event.stopPropagation()}><div className="row-actions"><button className={`row-favorite ${state.favorite ? 'is-favorite' : ''}`} aria-label={state.favorite ? 'Убрать из избранного' : 'Добавить в избранное'} aria-pressed={state.favorite} onClick={() => onChangeState(opportunity.id, { favorite: !state.favorite, status: state.status })} disabled={statePending} data-testid={`button-favorite-${opportunity.id}`}><Heart size={15} fill={state.favorite ? 'currentColor' : 'none'} /></button><button className="row-open" aria-label={`Открыть: ${opportunity.title}`} onClick={() => setSelected(opportunity)}><ChevronRight size={16} /></button></div></td>
             </tr>)}
-            {filtered.length === 0 && <tr><td colSpan={7}><div className="empty-state"><div className="empty-icon"><Search size={19} /></div><strong>Ничего не подошло под фильтры</strong><p>Измените запрос или сбросьте условия — покажем все 20 демо-возможностей.</p><button onClick={reset} className="button-secondary" data-testid="button-empty-reset">Сбросить фильтры</button></div></td></tr>}
+            {filtered.length === 0 && <tr><td colSpan={8}><div className="empty-state"><div className="empty-icon">{favoritesOnly ? <Heart size={19} /> : <Search size={19} />}</div><strong>{favoritesOnly && !hasFilters ? 'Пока нет избранных возможностей' : 'Ничего не подошло под фильтры'}</strong><p>{favoritesOnly && !hasFilters ? 'Добавляйте интересные записи в избранное — они появятся здесь.' : 'Измените запрос или сбросьте условия и попробуйте снова.'}</p>{hasFilters && <button onClick={reset} className="button-secondary" data-testid="button-empty-reset">Сбросить фильтры</button>}{favoritesOnly && <Link href="/" className="button-secondary empty-link">К списку закупок</Link>}</div></td></tr>}
           </tbody>
         </table>
       </div>
-      <div className="table-footer"><span>Показано {filtered.length} из 20 демо-возможностей</span><span><span className="footer-dot" /> Оценка рассчитывается на устройстве</span></div>
+      <div className="table-footer"><span>Показано {filtered.length} из {favoritesOnly ? states.filter((item) => item.favorite).length : 20} демо-возможностей</span><span><span className="footer-dot" /> Оценка рассчитывается на устройстве</span></div>
     </section>
     <div className="dashboard-foot"><span><CircleHelp size={14} /> Оценка помогает сравнивать соответствие, но не гарантирует результат участия.</span><Link href="/scoring" data-testid="link-scoring-help">Как формируется оценка <ArrowUpRight size={14} /></Link></div>
-    {selected && <OpportunityDetails opportunity={selected} profile={profile} onClose={() => setSelected(null)} />}
+    {selected && <OpportunityDetails opportunity={selected} profile={profile} state={getState(states, selected.id)} onClose={() => setSelected(null)} onChangeState={onChangeState} statePending={statePending} />}
   </div>;
 }
 
-function ProfilePage({ profile, updateProfile }: { profile: CompanyProfile; updateProfile: (profile: CompanyProfile) => void }) {
+function ProfilePage({ profile, onSave, isSaving, saveError }: { profile: CompanyProfile; onSave: (profile: CompanyProfileInput, onSuccess: () => void) => void; isSaving: boolean; saveError: string }) {
+  const [draft, setDraft] = useState<CompanyProfile>(() => ({ ...profile, targetRegions: [...profile.targetRegions] }));
   const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    setDraft({ ...profile, targetRegions: [...profile.targetRegions] });
+  }, [profile]);
   const setField = <K extends keyof CompanyProfile>(key: K, value: CompanyProfile[K]) => {
-    updateProfile({ ...profile, [key]: value });
+    setDraft((current) => ({ ...current, [key]: value }));
     setSaved(false);
   };
-  const toggleRegion = (value: string) => setField('targetRegions', profile.targetRegions.includes(value) ? profile.targetRegions.filter((item) => item !== value) : [...profile.targetRegions, value]);
-  const save = () => { localStorage.setItem('dealpilot-company-profile', JSON.stringify(profile)); setSaved(true); window.setTimeout(() => setSaved(false), 2600); };
+  const toggleRegion = (value: string) => setField('targetRegions', draft.targetRegions.includes(value) ? draft.targetRegions.filter((item) => item !== value) : [...draft.targetRegions, value]);
+  const save = () => onSave({
+    companyName: draft.companyName,
+    industry: draft.industry,
+    homeRegion: draft.homeRegion,
+    productsServices: draft.productsServices,
+    keywords: draft.keywords,
+    targetRegions: [...draft.targetRegions],
+    minBudgetRub: draft.minBudgetRub,
+    maxBudgetRub: draft.maxBudgetRub,
+    exclusionKeywords: draft.exclusionKeywords,
+  }, () => { setSaved(true); window.setTimeout(() => setSaved(false), 2600); });
   return <div className="page-enter">
     <div className="page-heading-row profile-heading">
       <div><div className="overline"><span className="overline-mark" /> ОСНОВА ТОЧНОГО ОТБОРА</div><h1 className="page-title font-display">Профиль компании<span className="title-period">.</span></h1><p className="page-subtitle">Расскажите DealPilot, где и на каких условиях вы работаете.</p></div>
-      <button className="button-primary save-top" onClick={save} data-testid="button-save-profile">{saved ? <Check size={16} /> : null}{saved ? 'Сохранено' : 'Сохранить профиль'}</button>
+      <button className="button-primary save-top" onClick={save} disabled={isSaving} data-testid="button-save-profile">{saved && !isSaving ? <Check size={16} /> : null}{isSaving ? 'Сохраняем…' : saved ? 'Сохранено' : 'Сохранить профиль'}</button>
     </div>
     <div className="profile-layout">
       <div className="profile-form-card">
         <div className="form-card-heading"><div className="form-section-icon"><Building2 size={17} /></div><div><h2>О компании</h2><p>Основная информация для оценки соответствия</p></div></div>
-        <label className="form-field"><span>Название компании</span><input value={profile.companyName} onChange={(e) => setField('companyName', e.target.value)} placeholder="Например, ООО «Вектор»" data-testid="input-company-name" /></label>
+        <label className="form-field"><span>Название компании</span><input value={draft.companyName} onChange={(e) => setField('companyName', e.target.value)} placeholder="Например, ООО «Вектор»" data-testid="input-company-name" /></label>
         <div className="form-two-col">
-          <label className="form-field"><span>Основная отрасль</span><div className="select-control"><select value={profile.industry} onChange={(e) => setField('industry', e.target.value)} data-testid="input-company-industry">{industries.map((item) => <option key={item}>{item}</option>)}</select><ChevronDown size={15} /></div></label>
-          <label className="form-field"><span>Домашний регион</span><div className="select-control"><select value={profile.homeRegion} onChange={(e) => setField('homeRegion', e.target.value)} data-testid="input-home-region">{regions.map((item) => <option key={item}>{item}</option>)}</select><ChevronDown size={15} /></div></label>
+          <label className="form-field"><span>Основная отрасль / категория</span><div className="select-control"><select value={draft.industry} onChange={(e) => setField('industry', e.target.value)} data-testid="input-company-industry">{industries.map((item) => <option key={item}>{item}</option>)}</select><ChevronDown size={15} /></div></label>
+          <label className="form-field"><span>Домашний регион</span><div className="select-control"><select value={draft.homeRegion} onChange={(e) => setField('homeRegion', e.target.value)} data-testid="input-home-region">{regions.map((item) => <option key={item}>{item}</option>)}</select><ChevronDown size={15} /></div></label>
         </div>
+        <label className="form-field"><span>Товары и услуги</span><textarea rows={3} value={draft.productsServices} onChange={(e) => setField('productsServices', e.target.value)} placeholder="Монтаж инженерных систем, техническое обслуживание" data-testid="input-products-services" /><small>Опишите направления через запятую или с новой строки. Термины участвуют в оценке совпадения.</small></label>
         <div className="form-divider" />
-        <div className="form-section-heading"><div><h3>География работы</h3><p>Отметьте регионы, в которых готовы участвовать</p></div><span className="selected-count">{profile.targetRegions.length} выбрано</span></div>
-        <div className="region-grid">{regions.map((item) => <label className={`region-option ${profile.targetRegions.includes(item) ? 'region-option-selected' : ''}`} key={item} data-testid={`region-option-${regions.indexOf(item)}`}><input type="checkbox" checked={profile.targetRegions.includes(item)} onChange={() => toggleRegion(item)} /><span className="custom-check">{profile.targetRegions.includes(item) && <Check size={11} />}</span><span>{item}</span></label>)}</div>
+        <div className="form-section-heading"><div><h3>География работы</h3><p>Отметьте регионы, в которых готовы участвовать</p></div><span className="selected-count">{draft.targetRegions.length} выбрано</span></div>
+        <div className="region-grid">{regions.map((item) => <label className={`region-option ${draft.targetRegions.includes(item) ? 'region-option-selected' : ''}`} key={item} data-testid={`region-option-${regions.indexOf(item)}`}><input type="checkbox" checked={draft.targetRegions.includes(item)} onChange={() => toggleRegion(item)} /><span className="custom-check">{draft.targetRegions.includes(item) && <Check size={11} />}</span><span>{item}</span></label>)}</div>
         <div className="form-divider" />
         <div className="form-section-heading"><div><h3>Рабочий бюджет</h3><p>В зачёт идут только закупки, целиком попадающие в диапазон</p></div><span className="rub-mark">₽</span></div>
         <div className="form-two-col budget-inputs">
-          <label className="form-field"><span>Минимум, ₽</span><input type="number" min="0" value={profile.minBudgetRub} onChange={(e) => setField('minBudgetRub', Number(e.target.value))} data-testid="input-min-budget" /></label>
-          <label className="form-field"><span>Максимум, ₽</span><input type="number" min="0" value={profile.maxBudgetRub} onChange={(e) => setField('maxBudgetRub', Number(e.target.value))} data-testid="input-max-budget" /></label>
+          <label className="form-field"><span>Минимум, ₽</span><input type="number" min="0" value={draft.minBudgetRub} onChange={(e) => setField('minBudgetRub', Number(e.target.value))} data-testid="input-min-budget" /></label>
+          <label className="form-field"><span>Максимум, ₽</span><input type="number" min="0" value={draft.maxBudgetRub} onChange={(e) => setField('maxBudgetRub', Number(e.target.value))} data-testid="input-max-budget" /></label>
         </div>
         <div className="form-divider" />
-        <label className="form-field"><span>Ключевые слова</span><textarea rows={3} value={profile.keywords} onChange={(e) => setField('keywords', e.target.value)} placeholder="монтаж, проектирование, оборудование" data-testid="input-profile-keywords" /><small>Разделяйте слова запятыми. Чем точнее список, тем полезнее оценка.</small></label>
-        <div className="form-actions"><span>{saved ? <><Check size={14} /> Профиль сохранён в этом браузере</> : 'Изменения сразу влияют на оценку возможностей'}</span><button className="button-primary" onClick={save} data-testid="button-save-profile-bottom">{saved ? 'Сохранено' : 'Сохранить изменения'}</button></div>
+        <label className="form-field"><span>Ключевые слова</span><textarea rows={3} value={draft.keywords} onChange={(e) => setField('keywords', e.target.value)} placeholder="монтаж, проектирование, оборудование" data-testid="input-profile-keywords" /><small>Позитивные термины, разделённые запятыми. Совпадения влияют на оценку.</small></label>
+        <label className="form-field"><span>Исключающие слова</span><textarea rows={2} value={draft.exclusionKeywords} onChange={(e) => setField('exclusionKeywords', e.target.value)} placeholder="например, аренда, только поставка" data-testid="input-exclusion-keywords" /><small>Каждый найденный термин снижает оценку на 15 баллов (не более 35).</small></label>
+        {saveError && <div className="form-error" role="alert" data-testid="profile-save-error">{saveError}</div>}
+        <div className="form-actions"><span>{saved ? <><Check size={14} /> Профиль сохранён в рабочем пространстве</> : 'Изменения повлияют на оценку после сохранения'}</span><button className="button-primary" onClick={save} disabled={isSaving} data-testid="button-save-profile-bottom">{isSaving ? 'Сохраняем…' : saved ? 'Сохранено' : 'Сохранить изменения'}</button></div>
       </div>
       <aside className="profile-aside">
-        <div className="profile-live-card"><div className="live-card-top"><span><i /> АКТИВНЫЙ ПРОФИЛЬ</span><Sparkles size={16} /></div><div className="profile-monogram">{profile.companyName.replace(/[^А-ЯA-Z]/g, '').slice(0, 2) || 'СГ'}</div><h3>{profile.companyName || 'Название компании'}</h3><p>{profile.industry || 'Отрасль'} <span>·</span> {profile.homeRegion}</p><div className="live-card-divider" /><div className="live-metric-row"><span>Диапазон бюджета</span><strong>{rub(profile.minBudgetRub)} – {rub(profile.maxBudgetRub)}</strong></div><div className="live-metric-row"><span>Целевые регионы</span><strong>{profile.targetRegions.length}</strong></div><div className="live-metric-row"><span>Ключевые слова</span><strong>{profile.keywords.split(',').filter((word) => word.trim()).length}</strong></div><div className="live-card-note"><ArrowDownRight size={15} /> Оценки пересчитаны мгновенно</div></div>
-        <div className="tip-card"><div className="tip-icon"><CircleHelp size={17} /></div><strong>Профиль точнее — меньше шума</strong><p>Укажите узкие ключевые слова, реальную географию и бюджет, в котором комфортно работать.</p><Link href="/scoring" data-testid="link-profile-scoring">Как работает оценка <ChevronRight size={14} /></Link></div>
+        <div className="profile-live-card"><div className="live-card-top"><span><i /> АКТИВНЫЙ ПРОФИЛЬ</span><Sparkles size={16} /></div><div className="profile-monogram">{initials(draft.companyName)}</div><h3>{draft.companyName || 'Название компании'}</h3><p>{draft.industry || 'Отрасль'} <span>·</span> {draft.homeRegion}</p><div className="live-card-divider" /><div className="live-metric-row"><span>Диапазон бюджета</span><strong>{rub(draft.minBudgetRub)} – {rub(draft.maxBudgetRub)}</strong></div><div className="live-metric-row"><span>Целевые регионы</span><strong>{draft.targetRegions.length}</strong></div><div className="live-metric-row"><span>Ключевые слова</span><strong>{draft.keywords.split(/[,\n;]/).filter((word) => word.trim()).length}</strong></div><div className="live-card-note"><ArrowDownRight size={15} /> Предпросмотр профиля</div></div>
+        <div className="tip-card"><div className="tip-icon"><CircleHelp size={17} /></div><strong>Профиль точнее — меньше шума</strong><p>Укажите узкие ключевые слова, реальные товары и услуги, географию и бюджет.</p><Link href="/scoring" data-testid="link-profile-scoring">Как работает оценка <ChevronRight size={14} /></Link></div>
       </aside>
     </div>
   </div>;
@@ -222,17 +256,17 @@ function ProfilePage({ profile, updateProfile }: { profile: CompanyProfile; upda
 
 function ScoringPage() {
   const factors = [
-    { number: '01', title: 'Отрасль', points: 30, tone: 'teal', description: 'Точное совпадение отрасли компании с отраслью возможности даёт 30 баллов. Если отрасли различаются — 0.', example: 'Строительство → Строительство' },
-    { number: '02', title: 'Регион', points: 25, tone: 'gold', description: '25 баллов начисляются, если регион возможности совпадает с домашним регионом или добавлен в список целевых.', example: 'Домашний или выбранный целевой регион' },
-    { number: '03', title: 'Ключевые слова', points: 25, tone: 'blue', description: 'Доля совпавших ключевых слов из профиля, найденных в названии, заказчике, описании и тегах. Совпавшие слова учитываются один раз.', example: '25 × совпадения / все слова профиля' },
-    { number: '04', title: 'Бюджет', points: 20, tone: 'coral', description: '20 баллов — только когда весь диапазон бюджета возможности помещается в диапазон компании. Частичное пересечение не засчитывается.', example: 'Весь диапазон закупки внутри вашего' },
+    { number: '01', title: 'Категория / отрасль', points: 30, tone: 'teal', description: '30 баллов за точное совпадение поля «Основная отрасль / категория» с категорией возможности; иначе 0.', example: 'Строительство → Строительство' },
+    { number: '02', title: 'Регион', points: 25, tone: 'gold', description: '25 баллов, если регион закупки совпадает с домашним регионом или включён в целевые регионы.', example: 'Домашний или целевой регион' },
+    { number: '03', title: 'Товары, услуги и ключевые слова', points: 25, tone: 'blue', description: 'Термины из обоих полей ищутся как фразы без учёта регистра в названии, заказчике, описании, категории, регионе и тегах. Совпадение каждого термина учитывается один раз; балл — 25 × найденные / все непустые термины.', example: '25 × доля найденных терминов' },
+    { number: '04', title: 'Бюджет', points: 20, tone: 'coral', description: '20 баллов, только если бюджет закупки полностью помещается между минимальным и максимальным бюджетом компании. Частичное пересечение — 0.', example: 'Весь диапазон закупки внутри вашего' },
   ];
   return <div className="page-enter">
     <div className="page-heading-row scoring-heading">
-      <div><div className="overline"><span className="overline-mark" /> ПОНЯТНЫЙ АЛГОРИТМ</div><h1 className="page-title font-display">Как считаем<span className="title-period">.</span></h1><p className="page-subtitle">Никакой магии: четыре явных сигнала, прозрачные веса и воспроизводимый результат.</p></div>
+      <div><div className="overline"><span className="overline-mark" /> ПОНЯТНЫЙ АЛГОРИТМ</div><h1 className="page-title font-display">Как считаем<span className="title-period">.</span></h1><p className="page-subtitle">Никакой магии: явные сигналы, прозрачные веса и воспроизводимый результат.</p></div>
       <div className="score-total-emblem"><div className="emblem-number">100</div><span>БАЛЛОВ МАКСИМУМ</span></div>
     </div>
-    <div className="scoring-intro"><div className="scoring-intro-mark"><Gauge size={20} /></div><div><strong>Оценка — ориентир для принятия решения</strong><p>Каждая возможность оценивается заново при изменении профиля. Балл рассчитывается в браузере и не сохраняется в записи.</p></div></div>
+    <div className="scoring-intro"><div className="scoring-intro-mark"><Gauge size={20} /></div><div><strong>Оценка — ориентир для принятия решения</strong><p>Счёт рассчитывается детерминированно на основе профиля и демонстрационной записи. Итог ограничен диапазоном от 0 до 100.</p></div></div>
     <div className="scoring-layout">
       <section className="factor-list" aria-label="Факторы оценки">
         {factors.map((factor) => <article className="factor-card" key={factor.number} data-testid={`factor-${factor.number}`}>
@@ -240,30 +274,56 @@ function ScoringPage() {
         </article>)}
       </section>
       <aside className="formula-aside">
-        <div className="formula-card"><div className="mini-label">ФОРМУЛА</div><h3>Ваш fit-score</h3><div className="formula-equation"><span>30</span><i>+</i><span>25</span><i>+</i><span>25</span><i>+</i><span>20</span></div><div className="formula-labels"><span>отрасль</span><span>регион</span><span>слова</span><span>бюджет</span></div><div className="formula-result"><span>ИТОГОВАЯ ОЦЕНКА</span><strong>0—100</strong></div></div>
-        <div className="deterministic-card"><div><ShieldCheck size={17} /><strong>Детерминированная логика</strong></div><p>При одинаковом профиле и данных результат всегда одинаков. Без случайных коэффициентов и скрытых факторов.</p><div className="deterministic-badge"><Check size={13} /> Пересчитывается на каждом изменении</div></div>
+        <div className="formula-card"><div className="mini-label">ФОРМУЛА</div><h3>Оценка соответствия</h3><div className="formula-equation"><span>30</span><i>+</i><span>25</span><i>+</i><span>25</span><i>+</i><span>20</span></div><div className="formula-labels"><span>категория</span><span>регион</span><span>термины</span><span>бюджет</span></div><div className="formula-result"><span>ИТОГ С УЧЁТОМ ШТРАФА</span><strong>0—100</strong></div></div>
+        <div className="deterministic-card"><div><ShieldCheck size={17} /><strong>Исключающие термины</strong></div><p>Каждый термин из поля исключений, найденный в карточке, вычитает 15 баллов. Суммарный штраф ограничен 35 баллами; итог ограничен диапазоном 0–100.</p><div className="deterministic-badge"><Check size={13} /> Штраф применяется за каждое слово один раз</div></div>
+        <div className="deterministic-card"><div><ShieldCheck size={17} /><strong>Детерминированная логика</strong></div><p>При одинаковом профиле и данных результат всегда одинаков. Без случайных коэффициентов и скрытых факторов.</p><div className="deterministic-badge"><Check size={13} /> Пересчитывается при изменении профиля</div></div>
       </aside>
     </div>
-    <div className="scoring-bottom-note"><Database size={15} /><span><strong>Только демонстрационные записи.</strong> Все 20 возможностей вымышлены и не связаны с реальными закупками или источниками данных.</span><Link href="/" data-testid="link-back-opportunities">К возможностям <ChevronRight size={14} /></Link></div>
+    <div className="scoring-bottom-note"><Database size={15} /><span><strong>Только демонстрационные записи.</strong> Все 20 возможностей вымышлены и не связаны с реальными закупками или источниками данных.</span><Link href="/" data-testid="link-back-opportunities">К закупкам <ChevronRight size={14} /></Link></div>
   </div>;
 }
 
+function WorkspaceLoading() {
+  return <main className="workspace-message"><div className="workspace-message-mark"><span /><span /><span /><span /></div><div className="skeleton-line skeleton-long" /><div className="skeleton-line skeleton-short" /><div className="skeleton-card" role="status" aria-label="Загружаем рабочее пространство" /><span>Загружаем рабочее пространство…</span></main>;
+}
+
+function WorkspaceError({ message, retry }: { message: string; retry: () => void }) {
+  return <main className="workspace-message workspace-error"><div className="error-mark"><Database size={20} /></div><h1>Не удалось загрузить рабочее пространство</h1><p>{message}</p><button className="button-primary" onClick={retry} data-testid="button-retry-workspace">Повторить загрузку</button></main>;
+}
+
 function AppBody() {
-  const [profile, setProfile] = useState<CompanyProfile>(initialProfile);
-  const updateProfile = (next: CompanyProfile) => {
-    setProfile(next);
-    try { localStorage.setItem('dealpilot-company-profile', JSON.stringify(next)); } catch { /* In-memory editing still works. */ }
+  const queryClient = useQueryClient();
+  const workspaceQuery = useGetDealPilotWorkspace();
+  const saveProfile = useSaveDealPilotProfile();
+  const updateOpportunity = useUpdateDealPilotOpportunity();
+  const workspace = workspaceQuery.data;
+  const profile = workspace?.profile ?? defaultProfile;
+  const states = workspace?.states ?? [];
+  const changeState = (opportunityId: string, state: Pick<OpportunityState, 'favorite' | 'status'>) => {
+    updateOpportunity.mutate({ opportunityId, data: state }, {
+      onSuccess: (updated) => {
+        queryClient.setQueryData(getGetDealPilotWorkspaceQueryKey(), (old: typeof workspace) => old ? { ...old, states: [...old.states.filter((item) => item.opportunityId !== updated.opportunityId), updated] } : old);
+        void queryClient.invalidateQueries({ queryKey: getGetDealPilotWorkspaceQueryKey() });
+      },
+    });
   };
+  if (workspaceQuery.isLoading) return <WorkspaceLoading />;
+  if (workspaceQuery.isError || !workspace) return <WorkspaceError message={workspaceQuery.error ? errorText(workspaceQuery.error) : 'Ответ сервера пустой. Попробуйте загрузить данные ещё раз.'} retry={() => void workspaceQuery.refetch()} />;
   return <Shell profile={profile}><Switch>
-    <Route path="/" component={() => <Dashboard profile={profile} />} />
-    <Route path="/profile" component={() => <ProfilePage profile={profile} updateProfile={updateProfile} />} />
+    <Route path="/"><Dashboard profile={profile} states={states} onChangeState={changeState} statePending={updateOpportunity.isPending} stateError={updateOpportunity.isError ? errorText(updateOpportunity.error) : ''} /></Route>
+    <Route path="/favorites"><Dashboard profile={profile} states={states} onChangeState={changeState} statePending={updateOpportunity.isPending} stateError={updateOpportunity.isError ? errorText(updateOpportunity.error) : ''} favoritesOnly /></Route>
+    <Route path="/profile"><ProfilePage profile={profile} onSave={(input, done) => saveProfile.mutate({ data: input }, { onSuccess: (updated) => {
+      queryClient.setQueryData(getGetDealPilotWorkspaceQueryKey(), (old: typeof workspace) => old ? { ...old, profile: updated } : old);
+      void queryClient.invalidateQueries({ queryKey: getGetDealPilotWorkspaceQueryKey() });
+      done();
+    } })} isSaving={saveProfile.isPending} saveError={saveProfile.isError ? errorText(saveProfile.error) : ''} /></Route>
     <Route path="/scoring" component={ScoringPage} />
     <Route component={NotFound} />
   </Switch></Shell>;
 }
 
 function App() {
-  return <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><AppBody /></WouterRouter>;
+  return <QueryClientProvider client={queryClient}><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><AppBody /></WouterRouter></QueryClientProvider>;
 }
 
 export default App;
