@@ -5,8 +5,9 @@ const cookieName = "dealpilot_workspace";
 const workspaceIdPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export const dealpilotWorkspace: RequestHandler = (_req, res, next) => {
-  const signedId = res.req.signedCookies?.[cookieName];
+export const dealpilotWorkspace: RequestHandler = (req, res, next) => {
+  res.setHeader("Cache-Control", "private, no-store");
+  const signedId = req.signedCookies?.[cookieName];
   const workspaceId =
     typeof signedId === "string" && workspaceIdPattern.test(signedId)
       ? signedId

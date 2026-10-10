@@ -41,6 +41,13 @@ test('product and service terms participate in positive text matches', () => {
   assert.deepEqual(result.matchedProducts, ['пусконаладкой']);
 });
 
+test('the same positive term in both profile fields counts only once', () => {
+  const profile = baseProfile();
+  profile.keywords = 'вентиляции, космический двигатель';
+  profile.productsServices = 'вентиляции';
+  assert.equal(scoreOpportunity(opportunity, profile).keywords, 12.5);
+});
+
 test('exact industry match scores while another category does not', () => {
   const profile = baseProfile();
   assert.equal(scoreOpportunity(opportunity, profile).industry, 30);

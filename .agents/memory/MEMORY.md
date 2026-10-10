@@ -1,0 +1,1 @@
+- [Anonymous company workspaces](anonymous-workspaces.md) — why persisted company settings must stay isolated by browser until accounts are requested.

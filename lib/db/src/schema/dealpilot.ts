@@ -1,6 +1,6 @@
 import {
   boolean,
-  integer,
+  bigint,
   pgTable,
   primaryKey,
   text,
@@ -16,8 +16,8 @@ export const dealpilotCompanyProfiles = pgTable("dealpilot_company_profiles", {
   productsServices: text("products_services").notNull().default(""),
   keywords: text("keywords").notNull().default(""),
   targetRegions: text("target_regions").array().notNull().default([]),
-  minBudgetRub: integer("min_budget_rub").notNull().default(0),
-  maxBudgetRub: integer("max_budget_rub").notNull().default(0),
+  minBudgetRub: bigint("min_budget_rub", { mode: "number" }).notNull().default(0),
+  maxBudgetRub: bigint("max_budget_rub", { mode: "number" }).notNull().default(0),
   exclusionKeywords: text("exclusion_keywords").notNull().default(""),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
