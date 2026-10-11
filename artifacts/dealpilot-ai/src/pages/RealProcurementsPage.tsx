@@ -1,17 +1,19 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, Building2, CalendarDays, Database, Download, FileUp, FilterX, Heart, MapPin, Search, ShieldCheck } from 'lucide-react';
-import { getGetImportedProcurementsQueryKey, useGetImportedProcurements, useImportProcurementsCsv, useUpdateImportedProcurementState, type ImportedProcurement, type OpportunityStatus, type ProcurementImportReport } from '@workspace/api-client-react';
-import { CSV_IMPORT_HEADERS, CSV_INDUSTRIES, parseProcurementCsv } from '@workspace/api-zod/csv';
+import { getGetImportedProcurementsQueryKey, getGetProcurementImportLogsQueryKey, useGetImportedProcurements, useImportProcurementsCsv, useUpdateImportedProcurementState, type ImportedProcurement, type OpportunityStatus, type ProcurementImportReport } from '@workspace/api-client-react';
+import { CSV_IMPORT_HEADERS, CSV_REAL_HEADERS, CSV_CURRENCIES, CSV_INDUSTRIES, parseProcurementCsv, inspectProcurementSource } from '@workspace/api-zod/csv';
 import { toImportedOpportunity as toOpportunity } from '../lib/imported-opportunities';
 import { scoreOpportunity, type CompanyProfile } from '../lib/scoring';
 import { fetchTestCsv, saveTestCsv } from '../lib/test-csv-download';
+import { saveCsv } from '../lib/csv-export';
+import ImportHistory from './ImportHistory';
 import { BudgetAmount, OpportunityDetails, ScorePill } from '../App';
 import './real.css';
 
 const statuses: OpportunityStatus[] = ['Новая', 'Изучаю', 'Готовлю предложение', 'Отправлено', 'Закрыта'];
 const date = (value: string | null) => value ? value.split('-').reverse().join('.') : 'Не указана';
-const rubText = (v: number | null) => v === null ? 'Не указана' : `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(v)} ₽`;
+const priceText = (v: number | null, currency: string) => v === null ? 'Бюджет неизвестен' : `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(v)} ${currency === 'RUB' ? '₽' : currency}`;
 const safeUrl = (url: string) => /^https:\/\//i.test(url) ? url : '';
 type Sort = 'score' | 'budget-asc' | 'budget-desc' | 'deadline-asc' | 'deadline-desc';
 
@@ -42,6 +44,12 @@ export default function RealProcurementsPage({ profile, importSection = false, f
   const [onlySuitable, setOnlySuitable] = useState(false);
   const [region, setRegion] = useState('');
   const [category, setCategory] = useState('');
+  const [sourceFilter, setSourceFilter] = useState('');
+  const [publicationFrom, setPublicationFrom] = useState('');
+  const [publicationTo, setPublicationTo] = useState('');
+  const [deadlineFrom, setDeadlineFrom] = useState('');
+  const [deadlineTo, setDeadlineTo] = useState('');
+  const [verificationFilter, setVerificationFilter] = useState('');
   const [minBudget, setMinBudget] = useState('');
   const [maxBudget, setMaxBudget] = useState('');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
@@ -73,14 +81,16 @@ export default function RealProcurementsPage({ profile, importSection = false, f
       if (version === readVersion.current) setReading(false);
     }
   };
-  const runImport = () => {
-    if (!file || !canImport) return;
-    importer.mutate({ data: { csv: file.text, isTest, ...(defaultIndustry ? { defaultIndustry } : {}) } }, { onSuccess: (report) => {
+  const submitImport = () => {
+    if (!file || importer.isPending) return;
+    importer.mutate({ data: { csv: file.text, fileName: file.name.slice(0, 255), isTest, ...(defaultIndustry ? { defaultIndustry } : {}) } }, { onSuccess: (report) => {
       setResult(report);
       if (!report.issues.some((issue) => issue.kind === 'error')) setMode(isTest ? 'test' : 'real');
       invalidate();
+      void queryClient.invalidateQueries({ queryKey: getGetProcurementImportLogsQueryKey() });
     } });
   };
+  const runImport = () => { if (canImport) submitImport(); };
 
   const all = list.data?.opportunities ?? [];
   const realCount = all.filter((i) => !i.isTest).length;
@@ -91,20 +101,25 @@ export default function RealProcurementsPage({ profile, importSection = false, f
     const budget = (p: number | null, dir: 1 | -1) => p === null ? Infinity : p * dir;
     return scored.filter(({ item, breakdown }) => (!q || [item.title, item.buyer, item.description, item.industry, item.region, item.procurementNumber, item.platform, item.sourceUrl].join(' ').toLocaleLowerCase('ru').includes(q))
       && (!region || item.region === region) && (!category || item.industry === category)
-      && (!minBudget || (item.price !== null && item.price >= Number(minBudget)))
-      && (!maxBudget || (item.price !== null && item.price <= Number(maxBudget)))
+      && (!sourceFilter || item.sourceCheck.domain === sourceFilter)
+      && (!publicationFrom || (!!item.publicationDate && item.publicationDate >= publicationFrom))
+      && (!publicationTo || (!!item.publicationDate && item.publicationDate <= publicationTo))
+      && (!deadlineFrom || item.deadline >= deadlineFrom) && (!deadlineTo || item.deadline <= deadlineTo)
+      && (!verificationFilter || item.verificationStatus === verificationFilter)
+      && (!minBudget || (item.currency === 'RUB' && item.price !== null && item.price >= Number(minBudget)))
+      && (!maxBudget || (item.currency === 'RUB' && item.price !== null && item.price <= Number(maxBudget)))
       && (!onlyFavorites || item.favorite)
       && (!minScore || (breakdown.total !== null && breakdown.total >= Number(minScore))) && (!onlySuitable || breakdown.suitable))
       .sort((a, b) => {
-        if (sort === 'budget-asc') return budget(a.item.price, 1) - budget(b.item.price, 1) || 0;
-        if (sort === 'budget-desc') { if (a.item.price === null || b.item.price === null) return (a.item.price === null ? 1 : 0) - (b.item.price === null ? 1 : 0); return b.item.price - a.item.price; }
+        if (sort === 'budget-asc') return budget(a.opp.budgetPrice ?? null, 1) - budget(b.opp.budgetPrice ?? null, 1) || 0;
+        if (sort === 'budget-desc') { const pa = a.opp.budgetPrice ?? null, pb = b.opp.budgetPrice ?? null; if (pa === null || pb === null) return (pa === null ? 1 : 0) - (pb === null ? 1 : 0); return pb - pa; }
         if (sort === 'deadline-asc') return a.item.deadline.localeCompare(b.item.deadline);
         if (sort === 'deadline-desc') return b.item.deadline.localeCompare(a.item.deadline);
         return (b.breakdown.total ?? -1) - (a.breakdown.total ?? -1) || a.item.deadline.localeCompare(b.item.deadline);
       });
-  }, [scored, query, minScore, onlySuitable, sort, region, category, minBudget, maxBudget, onlyFavorites]);
+  }, [scored, query, minScore, onlySuitable, sort, region, category, sourceFilter, publicationFrom, publicationTo, deadlineFrom, deadlineTo, verificationFilter, minBudget, maxBudget, onlyFavorites]);
   const strong = rows.filter((r) => r.breakdown.suitable && (r.breakdown.total ?? 0) >= 70).length;
-  const hasFilters = !!(query || minScore || onlySuitable || region || category || minBudget || maxBudget || onlyFavorites);
+  const hasFilters = !!(query || minScore || onlySuitable || region || category || sourceFilter || publicationFrom || publicationTo || deadlineFrom || deadlineTo || verificationFilter || minBudget || maxBudget || onlyFavorites);
   const change = (id: string, favorite: boolean, status: OpportunityStatus) => updater.mutate({ id, data: { favorite, status } }, { onSuccess: (updated) => {
     queryClient.setQueryData(getGetImportedProcurementsQueryKey(), (old: typeof list.data) => old ? {
       ...old, opportunities: old.opportunities.map((record) => record.id === updated.id ? updated : record),
@@ -136,13 +151,17 @@ export default function RealProcurementsPage({ profile, importSection = false, f
     <div className="real-grid">
       <section className="real-card">
         <h2>Формат CSV</h2>
-        <p>UTF-8, до 1 МБ и 1000 строк, разделитель — запятая или точка с запятой. Обязательные столбцы:</p>
+        <p className="text-xs text-muted-foreground">Расширенный формат реальных данных (12 столбцов):</p>
+        <code>{CSV_REAL_HEADERS.join(' · ')}</code>
+        <p className="text-xs text-muted-foreground">Валюта — {CSV_CURRENCIES.join(', ')}. Валютный бюджет требует проверки: пересчёт не выполняется. Дата получения CSV фиксируется сервером и не считается датой публикации.</p>
+        <details><summary>Где брать CSV и как импортировать</summary><p>Используйте разрешённую выгрузку площадки, заказчика или вашей системы закупок. Приведите столбцы к формату выше, сохраните исходный номер и полную HTTPS-ссылку на извещение. Не заменяйте отсутствующие данные тестовыми. Выберите файл, проверьте предпросмотр, оставьте тестовый режим выключенным для собственных реальных данных и нажмите «Импортировать». Категория нужна явно; цена и описание могут быть пустыми.</p><p>Проверка домена и формата номера не подтверждает существование закупки. Текущий статус не запрашивается: «Статус не проверен» остаётся даже после повторного импорта. Сверьте извещение вручную по кнопке первоисточника.</p><p>У ЕИС есть официальные сервисы отдачи машиночитаемых данных и регистрация/авторизация. Интеграция не подключена. <a href="https://zakupki.gov.ru/pmd/auth/welcome" target="_blank" rel="noopener noreferrer">Официальная страница доступа ЕИС</a>. Наличие свободного CSV-экспорта ЕИС не предполагается.</p></details>
+        <p>UTF-8, до 1 МБ и 1000 строк, разделитель — запятая или точка с запятой. Прежний формат также поддерживается:</p>
         <p style={{ fontFamily: 'var(--app-font-mono)' }}>{CSV_IMPORT_HEADERS.join(' · ')}</p>
         <ul>
           <li>Столбец «категория» необязателен, только если ниже вы явно выбираете категорию для всего файла. Категория не угадывается.</li>
           <li>Старый CSV-формат также поддерживается. «Дата публикации» необязательна и не подставляется, если её нет. В новом формате укажите площадку.</li>
           <li>Цена и описание могут быть пустыми; пустая цена показывается как «Бюджет неизвестен» и не подставляется.</li>
-          <li>Цена — одна сумма в рублях без знака ₽: 900000 или 900000,25. Даты: ГГГГ-ММ-ДД или ДД.ММ.ГГГГ; дедлайн не раньше публикации. Ссылка — полный HTTPS-адрес.</li>
+          <li>Цена — одна сумма без знака валюты: 900000 или 900000,25. В прежних CSV валюта — RUB. Даты: ГГГГ-ММ-ДД или ДД.ММ.ГГГГ; дедлайн не раньше публикации. Ссылка — полный HTTPS-адрес.</li>
           <li>Пока вы не нажмёте «Импортировать», данные не сохраняются.</li>
           <li>По источнику и номеру обновляются уже сохранённые закупки. Избранное, статус и дата первого импорта сохраняются. Повторы внутри файла пропускаются.</li>
           <li>Любая ошибка в файле — ничего не сохраняется (всё или ничего).</li>
@@ -164,17 +183,23 @@ export default function RealProcurementsPage({ profile, importSection = false, f
         {preview && <>
           <div className="real-summary" data-testid="csv-preview-summary"><span>строк: {preview.totalRows}</span><span>валидных строк: {preview.rows.length}</span><span>дубликатов в файле: {preview.duplicates}</span><span className={errors.length ? 'bad' : ''}>ошибок: {errors.length}</span></div>
           <p>Дубликаты уже сохранённых записей дополнительно проверяются сервером при импорте.</p>
-          {preview.issues.length > 0 && <div className="real-issues" data-testid="csv-issues"><table><thead><tr><th>СТРОКА</th><th>ПОЛЕ</th><th>ТИП</th><th>СООБЩЕНИЕ</th></tr></thead><tbody>{preview.issues.map((i, n) => <tr key={n} data-testid={`csv-issue-${n}`}><td>{i.row > 0 ? i.row : 'Файл'}</td><td>{i.field}</td><td>{i.kind === 'error' ? 'Ошибка' : 'Дубликат'}</td><td>{i.message}</td></tr>)}</tbody></table></div>}
-          {errors.length > 0 && <div className="form-error" role="alert">Исправьте ошибки в файле: пока они есть, импорт недоступен и ничего не сохранится.</div>}
+          {preview.issues.length > 0 && <div className="real-issues" data-testid="csv-issues"><table><thead><tr><th>СТРОКА</th><th>ПОЛЕ</th><th>ТИП</th><th>СООБЩЕНИЕ</th></tr></thead><tbody>{preview.issues.map((i, n) => <tr key={n} data-testid={`csv-issue-${n}`}><td>{i.row > 0 ? i.row : 'Файл'}</td><td>{i.field}</td><td>{i.kind === 'error' ? 'Ошибка' : i.kind === 'warning' ? 'Предупреждение' : 'Дубликат'}</td><td>{i.message}</td></tr>)}</tbody></table></div>}
+          {errors.length > 0 && <div className="form-error" role="alert">Исправьте ошибки в файле: пока они есть, закупки не сохранятся. Ошибки можно отдельно записать в журнал.</div>}
+          {errors.length > 0 && <button type="button" className="button-secondary" disabled={importer.isPending} data-testid="log-csv-errors" onClick={submitImport}>Записать ошибки в журнал</button>}
           {preview.rows.length > 50 && <p>В предпросмотре первые 50 записей из {preview.rows.length}. Проверены все строки файла.</p>}
-          {preview.rows.length > 0 && <div className="real-preview" data-testid="csv-preview"><table><thead><tr><th>СТРОКА</th><th>НАЗВАНИЕ</th><th>ЗАКАЗЧИК</th><th>РЕГИОН</th><th>КАТЕГОРИЯ</th><th>ЦЕНА</th><th>ПУБЛИКАЦИЯ</th><th>ДЕДЛАЙН</th><th>НОМЕР</th><th>ПЛОЩАДКА / ССЫЛКА</th></tr></thead><tbody>{preview.rows.slice(0, 50).map((r) => <tr key={r.row}><td>{r.row}</td><td>{r.title}</td><td>{r.buyer}</td><td>{r.region}</td><td>{r.industry}</td><td>{rubText(r.price)}</td><td>{date(r.publicationDate)}</td><td>{date(r.deadline)}</td><td>{r.procurementNumber}</td><td>{r.platform || 'Не указана'} · {r.sourceUrl}</td></tr>)}</tbody></table></div>}
+          {preview.rows.length > 0 && <div className="real-preview" data-testid="csv-preview"><table><thead><tr><th>СТРОКА</th><th>НАЗВАНИЕ</th><th>ЗАКАЗЧИК</th><th>РЕГИОН</th><th>КАТЕГОРИЯ</th><th>ЦЕНА</th><th>ПУБЛИКАЦИЯ</th><th>ДЕДЛАЙН</th><th>НОМЕР</th><th>ПЛОЩАДКА / ССЫЛКА</th></tr></thead><tbody>{preview.rows.slice(0, 50).map((r) => <tr key={r.row}><td>{r.row}</td><td>{r.title}</td><td>{r.buyer}</td><td>{r.region}</td><td>{r.industry}</td><td>{priceText(r.price, r.currency)}</td><td>{date(r.publicationDate)}</td><td>{date(r.deadline)}</td><td>{r.procurementNumber}</td><td>{r.platform || 'Не указана'} · {r.sourceUrl}</td></tr>)}</tbody></table></div>}
         </>}
+        {preview && preview.rows.length > 0 && <details data-testid="csv-source-preview"><summary>Проверка источников (не подтверждение подлинности)</summary>{preview.rows.slice(0, 50).map((r) => { const check = inspectProcurementSource(r.sourceUrl, r.procurementNumber); return <p key={r.row}>Строка {r.row}: {check.domain} · {check.domainLabel} · {check.numberLabel} · {priceText(r.price, r.currency)} · Статус не проверен. Дата получения будет записана при импорте.</p>; })}</details>}
         <div className="real-actions"><button className="button-primary" disabled={!canImport} onClick={runImport} data-testid="csv-import">{importer.isPending ? 'Импортируем…' : isTest ? 'Импортировать как тестовые' : 'Импортировать'}</button>{!file && <span className="text-xs text-muted-foreground">Сначала выберите файл</span>}</div>
         {importer.isError && <div className="form-error" role="alert" data-testid="csv-import-error">{importer.error instanceof Error ? importer.error.message : 'Импорт не выполнен.'} <button className="reset-filter" onClick={runImport}>Повторить</button></div>}
         {result && <div className={result.issues.some((i) => i.kind === 'error') ? 'form-error' : 'real-ok'} role="status" data-testid="csv-import-result">Импортировано: {result.imported}; обновлено: {result.updated}; повторов внутри файла пропущено: {result.duplicates}; всего строк: {result.totalRows}.{result.issues.some((i) => i.kind === 'error') && ' Файл содержит ошибки, данные не сохранены.'}</div>}
+        {result && <button type="button" className="button-secondary" data-testid="export-import-report" onClick={() => saveCsv('dealpilot-import-report.csv',
+          ['файл', 'добавлено', 'обновлено', 'дубликатов', 'всего строк', 'строка', 'поле', 'тип', 'сообщение'],
+          (result.issues.length ? result.issues : [{ row: 0, field: '', kind: '', message: 'Без ошибок; текущий статус не проверен' }]).map((issue) =>
+            [file?.name, result.imported, result.updated, result.duplicates, result.totalRows, issue.row, issue.field, issue.kind, issue.message]))}>Скачать результат импорта CSV</button>}
         {result && result.issues.length > 0 && <div className="real-issues" data-testid="csv-server-issues"><table><thead><tr><th>СТРОКА</th><th>ПОЛЕ</th><th>СООБЩЕНИЕ СЕРВЕРА</th></tr></thead><tbody>{result.issues.map((issue, index) => <tr key={index}><td>{issue.row || 'Файл'}</td><td>{issue.field}</td><td>{issue.message}</td></tr>)}</tbody></table></div>}
       </section>
-    </div></>}
+    </div><ImportHistory /></>}
 
     <section className="opportunity-panel">
       <div className="panel-heading">
@@ -182,6 +207,12 @@ export default function RealProcurementsPage({ profile, importSection = false, f
         <label className="real-sort"><span className="sr-only">Режим данных</span><select value={mode} onChange={(e) => { setMode(e.target.value as 'real' | 'test'); setSelectedId(null); }} data-testid="csv-data-mode"><option value="real">Реальные ({realCount})</option><option value="test">Тестовые ({testCount})</option></select></label>
       </div>
       <div className="filter-bar">
+        <label className="real-sort"><span className="sr-only">Источник</span><select value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)} data-testid="imported-source"><option value="">Все источники</option>{[...new Set(scored.map((r) => r.item.sourceCheck.domain))].sort().map((domain) => <option key={domain}>{domain}</option>)}</select></label>
+        <label className="real-sort">Публикация с <input type="date" value={publicationFrom} onChange={(e) => setPublicationFrom(e.target.value)} data-testid="publication-from" /></label>
+        <label className="real-sort">по <input type="date" aria-label="Дата публикации до" value={publicationTo} onChange={(e) => setPublicationTo(e.target.value)} data-testid="publication-to" /></label>
+        <label className="real-sort">Дедлайн с <input type="date" value={deadlineFrom} onChange={(e) => setDeadlineFrom(e.target.value)} data-testid="deadline-from" /></label>
+        <label className="real-sort">по <input type="date" aria-label="Дедлайн до" value={deadlineTo} onChange={(e) => setDeadlineTo(e.target.value)} data-testid="deadline-to" /></label>
+        <label className="real-sort"><span className="sr-only">Статус проверки</span><select value={verificationFilter} onChange={(e) => setVerificationFilter(e.target.value)} data-testid="verification-filter"><option value="">Все статусы проверки</option><option value="unverified">Статус не проверен</option><option value="verified">Подтверждён первоисточником (пока нет)</option></select></label>
         <label className="search-field"><Search size={16} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Поиск по названию, заказчику, номеру…" data-testid="imported-search" /></label>
         <label className="minimum-score"><span>Балл от</span><input type="number" min="0" max="100" value={minScore} onChange={(e) => setMinScore(e.target.value)} aria-label="Минимальный балл" placeholder="0" data-testid="imported-min-score" /><b>%</b></label>
         <label className="suitable-filter"><input type="checkbox" checked={onlySuitable} onChange={(e) => setOnlySuitable(e.target.checked)} data-testid="imported-only-suitable" /><span>Только подходящие</span></label>
@@ -191,7 +222,10 @@ export default function RealProcurementsPage({ profile, importSection = false, f
         <label className="budget-filter"><span className="budget-prefix">до</span><input type="number" min="0" value={maxBudget} onChange={(e) => setMaxBudget(e.target.value)} aria-label="Максимальный бюджет" data-testid="imported-max-budget" /><span className="budget-prefix">₽</span></label>
         {!favoritesOnly && <label className="suitable-filter"><input type="checkbox" checked={onlyFavorites} onChange={(e) => setOnlyFavorites(e.target.checked)} data-testid="imported-only-favorites" /><span>Избранное</span></label>}
         <label className="real-sort"><span className="text-xs text-muted-foreground">Сортировка</span><select value={sort} onChange={(e) => setSort(e.target.value as Sort)} data-testid="csv-sort"><option value="score">Балл: по убыванию</option><option value="budget-asc">Бюджет: по возрастанию</option><option value="budget-desc">Бюджет: по убыванию</option><option value="deadline-asc">Срок: по возрастанию</option><option value="deadline-desc">Срок: по убыванию</option></select></label>
-        {hasFilters && <button className="reset-filter" onClick={() => { setQuery(''); setMinScore(''); setOnlySuitable(false); setRegion(''); setCategory(''); setMinBudget(''); setMaxBudget(''); setOnlyFavorites(false); }}><FilterX size={14} /><span>Сбросить</span></button>}
+        {hasFilters && <button className="reset-filter" onClick={() => { setQuery(''); setMinScore(''); setOnlySuitable(false); setRegion(''); setCategory(''); setSourceFilter(''); setPublicationFrom(''); setPublicationTo(''); setDeadlineFrom(''); setDeadlineTo(''); setVerificationFilter(''); setMinBudget(''); setMaxBudget(''); setOnlyFavorites(false); }}><FilterX size={14} /><span>Сбросить</span></button>}
+        <button type="button" className="button-secondary" disabled={!rows.length} data-testid="export-imported" onClick={() => saveCsv(`dealpilot-${mode}-results.csv`,
+          [...CSV_REAL_HEADERS, 'домен источника', 'статус проверки', 'дата первого импорта', 'дата последнего получения CSV', 'тип данных', 'избранное', 'пользовательский статус', 'соответствие'],
+          rows.map(({ item, breakdown }) => [item.procurementNumber, item.title, item.buyer, item.region, item.price, item.currency, item.publicationDate, item.deadline, item.industry, item.description, item.platform, item.sourceUrl, item.sourceCheck.domain, 'Статус не проверен', item.importedAt, item.receivedAt, item.isTest ? 'ТЕСТ' : 'Импорт пользователя', item.favorite ? 'Да' : 'Нет', item.status, breakdown.total ?? 'Не подходит']))}>Экспорт результатов CSV</button>
       </div>
       {updater.isError && <div className="form-error state-error" role="alert">{updater.error instanceof Error ? updater.error.message : 'Не удалось сохранить изменения.'}</div>}
       {list.isLoading ? <div style={{ padding: 20 }} role="status" aria-label="Загрузка"><div className="skeleton-line" /><div className="skeleton-card" style={{ marginTop: 12 }} /></div>
@@ -204,10 +238,10 @@ export default function RealProcurementsPage({ profile, importSection = false, f
               <td><div className="opp-title-cell"><strong>{item.title}{item.isTest && <span className="test-badge">ТЕСТ</span>}</strong><span>№ {item.procurementNumber} · опубликовано {date(item.publicationDate)}</span></div></td>
               <td className="buyer-cell">{item.buyer}</td>
               <td><div className="industry-region"><span>{item.industry}</span><small><MapPin size={11} />{item.region}</small></div></td>
-              <td className="budget-cell" title={breakdown.budget.explanation}><BudgetAmount opportunity={opp} />{breakdown.budget.status !== 'unknown' && <span className={`budget-assessment budget-${breakdown.budget.status}`}>{breakdown.budget.label}</span>}</td>
+              <td className="budget-cell" title={breakdown.budget.explanation}>{item.currency === 'RUB' ? <BudgetAmount opportunity={opp} /> : <><strong>{priceText(item.price, item.currency)}</strong><span className="budget-assessment">Рублёвый бюджет требует проверки</span></>}{breakdown.budget.status !== 'unknown' && <span className={`budget-assessment budget-${breakdown.budget.status}`}>{breakdown.budget.label}</span>}</td>
               <td className="deadline-cell"><CalendarDays size={13} />{date(item.deadline)}</td>
-              <td onClick={(e) => e.stopPropagation()}><select className="row-status-select" value={item.status} aria-label={`Статус: ${item.title}`} onChange={(e) => change(item.id, item.favorite, e.target.value as OpportunityStatus)} disabled={updater.isPending} data-testid={`imported-status-${item.id}`}>{statuses.map((s) => <option key={s}>{s}</option>)}</select></td>
-              <td onClick={(e) => e.stopPropagation()}><SourceAction item={item} /></td>
+              <td onClick={(e) => e.stopPropagation()}><select className="row-status-select" value={item.status} aria-label={`Ваш рабочий статус: ${item.title}`} onChange={(e) => change(item.id, item.favorite, e.target.value as OpportunityStatus)} disabled={updater.isPending} data-testid={`imported-status-${item.id}`}>{statuses.map((s) => <option key={s}>{s}</option>)}</select><small>Статус не проверен</small></td>
+              <td onClick={(e) => e.stopPropagation()}><small>{item.sourceCheck.domain}</small><SourceAction item={item} /></td>
               <td onClick={(e) => e.stopPropagation()}><div className="row-actions"><button className={`row-favorite ${item.favorite ? 'is-favorite' : ''}`} aria-pressed={item.favorite} aria-label={item.favorite ? 'Убрать из избранного' : 'Добавить в избранное'} onClick={() => change(item.id, !item.favorite, item.status)} disabled={updater.isPending} data-testid={`imported-favorite-${item.id}`}><Heart size={15} fill={item.favorite ? 'currentColor' : 'none'} /></button></div></td>
             </tr>)}
             {rows.length === 0 && <tr><td colSpan={9}><div className="empty-state"><div className="empty-icon"><Building2 size={19} /></div><strong>{hasFilters ? 'Ничего не подошло под фильтры' : mode === 'real' ? 'Реальные закупки ещё не импортированы' : 'Тестовых записей нет'}</strong><p>{hasFilters ? 'Измените условия поиска.' : 'Загрузите CSV выше. До импорта данные нигде не сохраняются.'}</p></div></td></tr>}
@@ -220,6 +254,6 @@ export default function RealProcurementsPage({ profile, importSection = false, f
       state={{ opportunityId: selected.opp.id, favorite: selected.item.favorite, status: selected.item.status, updatedAt: '' }}
       onClose={() => setSelectedId(null)} onChangeState={(_id, s) => change(selected.item.id, s.favorite, s.status)} statePending={updater.isPending}
       dataNotice={selected.item.isTest ? { title: 'Тестовая запись — вымышленные данные', footnote: 'Тестовая запись не является реальной закупкой и не входит в реальную статистику.' } : { title: 'Импортировано из вашего CSV', footnote: 'Подлинность записи и ссылки автоматически не проверялась. Сверьте данные с первоисточником.' }}
-      metadata={<div className="real-meta" data-testid="imported-metadata"><span>Дата публикации: {date(selected.item.publicationDate)}</span><span>Номер закупки: {selected.item.procurementNumber}</span><span>Цена: {rubText(selected.item.price)}</span><span>Площадка: {selected.item.platform || 'Не указана'}</span><span>Источник: {selected.item.sourceUrl}</span><span>Дата первого импорта: {new Date(selected.item.importedAt).toLocaleString('ru-RU')}</span><SourceAction item={selected.item} /></div>} />}
+      metadata={<div className="real-meta" data-testid="imported-metadata"><strong>Статус не проверен</strong><span>«{selected.item.status}» — ваш рабочий статус, не статус извещения.</span><span>Дата публикации: {date(selected.item.publicationDate)}</span><span>Номер закупки: {selected.item.procurementNumber}</span><span>{selected.item.sourceCheck.numberLabel}</span><span>НМЦК: {priceText(selected.item.price, selected.item.currency)}</span>{selected.item.currency !== 'RUB' && <span>Без проверенного курса сравнение с рублёвым бюджетом невозможно.</span>}<span>Площадка: {selected.item.platform || 'Не указана'}</span><span>Домен: {selected.item.sourceCheck.domain} · {selected.item.sourceCheck.domainLabel}</span><span>Источник: {selected.item.sourceUrl}</span><span>Дата первого импорта: {new Date(selected.item.importedAt).toLocaleString('ru-RU')}</span><span>Последнее получение CSV: {selected.item.receivedAt ? new Date(selected.item.receivedAt).toLocaleString('ru-RU') : 'Не указано (запись до добавления журнала)'}</span><SourceAction item={selected.item} /></div>} />}
   </div>;
 }

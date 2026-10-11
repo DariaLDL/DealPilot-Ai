@@ -6,6 +6,7 @@ export function toImportedOpportunity(item: ImportedProcurement): Opportunity {
   return {
     id: `csv-${item.id}`, title: item.title, buyer: item.buyer,
     region: item.region, industry: item.industry, description: item.description,
-    keywords: [], budgetPrice: item.price, deadline: item.deadline,
+    // Company budgets are RUB. A foreign-currency amount is not a RUB price.
+    keywords: [], budgetPrice: item.currency && item.currency !== 'RUB' ? null : item.price, deadline: item.deadline,
   };
 }

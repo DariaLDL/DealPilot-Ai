@@ -1,5 +1,10 @@
 .real-card { margin-bottom:16px; padding:18px 20px; border:1px solid hsl(var(--border)); border-radius:9px; background:hsl(var(--card)); }
 .real-card h2 { margin:0 0 6px; font-family:var(--app-font-serif); font-size:15px; font-weight:800; }
+.real-card code { display:block; overflow-wrap:anywhere; font-size:10px; line-height:1.7; }
+.real-card summary { cursor:pointer; font-size:11px; line-height:1.6; }
+.real-import-log { padding:8px 0; border-top:1px solid hsl(var(--border)); }
+.real-sort input[type=date] { min-width:115px; max-width:140px; padding:5px; border:1px solid hsl(var(--border)); border-radius:4px; background:hsl(var(--card)); color:hsl(var(--foreground)); font-size:10px; }
+.opportunity-table td > small { display:block; font-size:9px; color:hsl(var(--muted-foreground)); }
 .real-card p, .real-card li { color:hsl(var(--muted-foreground)); font-size:10px; line-height:1.7; }
 .real-card ul { margin:6px 0 0; padding-left:16px; }
 .real-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }

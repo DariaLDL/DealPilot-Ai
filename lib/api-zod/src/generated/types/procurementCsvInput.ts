@@ -15,4 +15,6 @@ export interface ProcurementCsvInput {
   isTest: boolean;
   /** @maxLength 120 */
   defaultIndustry?: string;
+  /** @maxLength 255 */
+  fileName?: string;
 }

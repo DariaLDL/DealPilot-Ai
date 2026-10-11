@@ -20,3 +20,15 @@ Repeated imports must update procurement fields identified by source and number,
 **Why:** The user explicitly changed the repeated-import requirement from skipping saved records to updating them, while requiring existing working functions and data to be preserved.
 
 **How to apply:** Keep the original import timestamp and URL provenance visible. A missing publication date is unknown, not the import date. Never promote fictional test records into the real statistics through a repeated import.
+
+«Не считай закупку подтверждённой только потому, что ссылка похожа на ЕИС. Не маркируй закупку как действующую без проверки её текущего статуса».
+
+**Why:** The user requires a clear distinction between imported claims, syntactic source checks and authoritative verification. A future deadline or a valid EIS domain cannot prove the current procurement status.
+
+**How to apply:** Keep personal workflow statuses separate from the notice's verification status. Receiving a CSV means receiving user-supplied data, not retrieving or authenticating information from EIS. Do not accept an imported verification claim as authoritative.
+
+Keep foreign-currency prices in their original currency; do not compare them numerically against RUB company budgets without a verified conversion basis.
+
+**Why:** The user requested currency support while retaining the existing fit algorithm. Treating USD or another currency as RUB would fabricate budget compatibility.
+
+**How to apply:** Currency uncertainty must require budget review, not an invented exchange rate. Preserve the original amount and disclose the limitation in filters, sorting and procurement details.

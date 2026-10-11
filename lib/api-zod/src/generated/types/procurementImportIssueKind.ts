@@ -12,4 +12,5 @@ export type ProcurementImportIssueKind = typeof ProcurementImportIssueKind[keyof
 export const ProcurementImportIssueKind = {
   error: 'error',
   duplicate: 'duplicate',
+  warning: 'warning',
 } as const;

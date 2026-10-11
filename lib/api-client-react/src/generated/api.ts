@@ -30,6 +30,7 @@ import type {
   OpportunityState,
   OpportunityStateInput,
   ProcurementCsvInput,
+  ProcurementImportLogList,
   ProcurementImportReport
 } from './api.schemas';
 
@@ -59,6 +60,77 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetProcurementImportLogsUrl = () => {
+
+
+
+
+  return `/api/dealpilot/imported/logs`
+}
+
+export const getProcurementImportLogs = async ( options?: Parameters<typeof customFetch>[1]): Promise<ProcurementImportLogList> => {
+
+  return customFetch<ProcurementImportLogList>(getGetProcurementImportLogsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProcurementImportLogsQueryKey = () => {
+    return [
+    `/api/dealpilot/imported/logs`
+    ] as const;
+    }
+
+
+export const getGetProcurementImportLogsQueryOptions = <TData = Awaited<ReturnType<typeof getProcurementImportLogs>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProcurementImportLogs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProcurementImportLogsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProcurementImportLogs>>> = ({ signal }) => getProcurementImportLogs({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProcurementImportLogs>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetProcurementImportLogsQueryResult = NonNullable<Awaited<ReturnType<typeof getProcurementImportLogs>>>
+export type GetProcurementImportLogsQueryError = ErrorType<unknown>
+
+
+
+export function useGetProcurementImportLogs<TData = Awaited<ReturnType<typeof getProcurementImportLogs>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProcurementImportLogs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetProcurementImportLogsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetImportedProcurementsUrl = () => {
 

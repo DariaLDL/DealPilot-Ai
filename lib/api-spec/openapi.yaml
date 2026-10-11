@@ -13,6 +13,16 @@ tags:
   - name: dealpilot
     description: DealPilot workspace data
 paths:
+  /dealpilot/imported/logs:
+    get:
+      operationId: getProcurementImportLogs
+      tags: [dealpilot]
+      responses:
+        "200":
+          description: Latest 100 workspace import attempts; no CSV contents stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProcurementImportLogList" }
   /dealpilot/imported:
     get:
       operationId: getImportedProcurements
@@ -160,6 +170,7 @@ components:
         csv: { type: string, minLength: 1, maxLength: 1048576 }
         isTest: { type: boolean }
         defaultIndustry: { type: string, maxLength: 120 }
+        fileName: { type: string, maxLength: 255 }
     ProcurementImportIssue:
       type: object
       required: [row, field, message, kind]
@@ -167,7 +178,23 @@ components:
         row: { type: integer }
         field: { type: string }
         message: { type: string }
-        kind: { type: string, enum: [error, duplicate] }
+        kind: { type: string, enum: [error, duplicate, warning] }
+    ProcurementImportLog:
+      type: object
+      required: [id, fileName, isTest, receivedAt, report]
+      properties:
+        id: { type: string, format: uuid }
+        fileName: { type: string }
+        isTest: { type: boolean }
+        receivedAt: { type: string, format: date-time }
+        report: { $ref: "#/components/schemas/ProcurementImportReport" }
+    ProcurementImportLogList:
+      type: object
+      required: [logs]
+      properties:
+        logs:
+          type: array
+          items: { $ref: "#/components/schemas/ProcurementImportLog" }
     ProcurementImportReport:
       type: object
       required: [imported, updated, duplicates, totalRows, issues]
@@ -188,13 +215,25 @@ components:
           items: { $ref: "#/components/schemas/ImportedProcurement" }
     ImportedProcurement:
       type: object
-      required: [id, title, buyer, region, price, publicationDate, platform, deadline, procurementNumber, sourceUrl, sourceKey, description, industry, isTest, favorite, status, importedAt]
+      required: [id, title, buyer, region, price, currency, receivedAt, verificationStatus, sourceCheck, publicationDate, platform, deadline, procurementNumber, sourceUrl, sourceKey, description, industry, isTest, favorite, status, importedAt]
       properties:
         id: { type: string, format: uuid }
         title: { type: string }
         buyer: { type: string }
         region: { type: string }
         price: { type: [number, "null"] }
+        currency: { type: string }
+        receivedAt: { type: [string, "null"], format: date-time }
+        verificationStatus: { type: string, enum: [unverified] }
+        sourceCheck:
+          type: object
+          required: [domain, isEisDomain, numberFormatValid, domainLabel, numberLabel]
+          properties:
+            domain: { type: string }
+            isEisDomain: { type: boolean }
+            numberFormatValid: { type: boolean }
+            domainLabel: { type: string }
+            numberLabel: { type: string }
         publicationDate: { type: [string, "null"] }
         platform: { type: string }
         deadline: { type: string }

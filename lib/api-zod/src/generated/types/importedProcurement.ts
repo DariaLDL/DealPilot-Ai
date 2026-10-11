@@ -5,6 +5,8 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ImportedProcurementSourceCheck } from './importedProcurementSourceCheck';
+import type { ImportedProcurementVerificationStatus } from './importedProcurementVerificationStatus';
 import type { OpportunityStatus } from './opportunityStatus';
 
 export interface ImportedProcurement {
@@ -14,6 +16,11 @@ export interface ImportedProcurement {
   region: string;
   /** @nullable */
   price: number | null;
+  currency: string;
+  /** @nullable */
+  receivedAt: Date | null;
+  verificationStatus: ImportedProcurementVerificationStatus;
+  sourceCheck: ImportedProcurementSourceCheck;
   /** @nullable */
   publicationDate: string | null;
   platform: string;

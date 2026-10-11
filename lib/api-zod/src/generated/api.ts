@@ -8,6 +8,28 @@
 import * as zod from 'zod';
 
 
+export const GetProcurementImportLogsResponse = zod.object({
+  "logs": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "fileName": zod.string(),
+  "isTest": zod.boolean(),
+  "receivedAt": zod.coerce.date(),
+  "report": zod.object({
+  "imported": zod.number().int(),
+  "updated": zod.number().int(),
+  "duplicates": zod.number().int(),
+  "totalRows": zod.number().int(),
+  "issues": zod.array(zod.object({
+  "row": zod.number().int(),
+  "field": zod.string(),
+  "message": zod.string(),
+  "kind": zod.enum(['error', 'duplicate', 'warning'])
+}))
+})
+}))
+})
+
+
 export const GetImportedProcurementsResponse = zod.object({
   "opportunities": zod.array(zod.object({
   "id": zod.string().uuid(),
@@ -15,6 +37,16 @@ export const GetImportedProcurementsResponse = zod.object({
   "buyer": zod.string(),
   "region": zod.string(),
   "price": zod.number().nullable(),
+  "currency": zod.string(),
+  "receivedAt": zod.coerce.date().nullable(),
+  "verificationStatus": zod.enum(['unverified']),
+  "sourceCheck": zod.object({
+  "domain": zod.string(),
+  "isEisDomain": zod.boolean(),
+  "numberFormatValid": zod.boolean(),
+  "domainLabel": zod.string(),
+  "numberLabel": zod.string()
+}),
   "publicationDate": zod.string().nullable(),
   "platform": zod.string(),
   "deadline": zod.string(),
@@ -35,12 +67,15 @@ export const importProcurementsCsvBodyCsvMax = 1048576;
 
 export const importProcurementsCsvBodyDefaultIndustryMax = 120;
 
+export const importProcurementsCsvBodyFileNameMax = 255;
+
 
 
 export const ImportProcurementsCsvBody = zod.object({
   "csv": zod.string().min(1).max(importProcurementsCsvBodyCsvMax),
   "isTest": zod.boolean(),
-  "defaultIndustry": zod.string().max(importProcurementsCsvBodyDefaultIndustryMax).optional()
+  "defaultIndustry": zod.string().max(importProcurementsCsvBodyDefaultIndustryMax).optional(),
+  "fileName": zod.string().max(importProcurementsCsvBodyFileNameMax).optional()
 })
 
 export const ImportProcurementsCsvResponse = zod.object({
@@ -52,7 +87,7 @@ export const ImportProcurementsCsvResponse = zod.object({
   "row": zod.number().int(),
   "field": zod.string(),
   "message": zod.string(),
-  "kind": zod.enum(['error', 'duplicate'])
+  "kind": zod.enum(['error', 'duplicate', 'warning'])
 }))
 })
 
@@ -72,6 +107,16 @@ export const UpdateImportedProcurementStateResponse = zod.object({
   "buyer": zod.string(),
   "region": zod.string(),
   "price": zod.number().nullable(),
+  "currency": zod.string(),
+  "receivedAt": zod.coerce.date().nullable(),
+  "verificationStatus": zod.enum(['unverified']),
+  "sourceCheck": zod.object({
+  "domain": zod.string(),
+  "isEisDomain": zod.boolean(),
+  "numberFormatValid": zod.boolean(),
+  "domainLabel": zod.string(),
+  "numberLabel": zod.string()
+}),
   "publicationDate": zod.string().nullable(),
   "platform": zod.string(),
   "deadline": zod.string(),

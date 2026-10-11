@@ -35,6 +35,16 @@ test('unknown CSV price stays unknown and requires review, no invented range', (
   assert.equal(opportunity.budgetMax, undefined);
   assert.equal(scoreOpportunity(opportunity, profile).budget.status, 'unknown');
 });
+
+test('foreign currency is not compared numerically to RUB company budget', () => {
+  const original = { ...item, currency: 'USD', price: 450000 };
+  const opportunity = toImportedOpportunity(original);
+  assert.equal(opportunity.budgetPrice, null);
+  const score = scoreOpportunity(opportunity, profile);
+  assert.equal(score.budget.status, 'unknown');
+  assert.equal(score.budget.requiresReview, true);
+  assert.equal(original.price, 450000);
+});
 test('IT CSV entries remain rejected for furniture companies', () => {
   const scored = scoreOpportunity(toImportedOpportunity({ ...item, industry: 'ИТ и телеком', title: 'ТЕСТ — поставка серверов', description: 'ТЕСТ — серверное оборудование' }), profile);
   assert.equal(scored.suitable, false);

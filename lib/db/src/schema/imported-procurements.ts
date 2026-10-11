@@ -8,6 +8,8 @@ export const importedProcurements = pgTable('dealpilot_imported_procurements', {
   buyer: text('buyer').notNull(),
   region: text('region').notNull(),
   price: numeric('price', { precision: 18, scale: 2, mode: 'number' }),
+  currency: text('currency').notNull().default('RUB'),
+  receivedAt: timestamp('received_at', { withTimezone: true }),
   publicationDate: date('publication_date', { mode: 'string' }),
   platform: text('platform').notNull().default(''),
   deadline: date('deadline', { mode: 'string' }).notNull(),

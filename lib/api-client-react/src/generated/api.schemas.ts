@@ -14,6 +14,8 @@ export interface ProcurementCsvInput {
   isTest: boolean;
   /** @maxLength 120 */
   defaultIndustry?: string;
+  /** @maxLength 255 */
+  fileName?: string;
 }
 
 export type ProcurementImportIssueKind = typeof ProcurementImportIssueKind[keyof typeof ProcurementImportIssueKind];
@@ -22,6 +24,7 @@ export type ProcurementImportIssueKind = typeof ProcurementImportIssueKind[keyof
 export const ProcurementImportIssueKind = {
   error: 'error',
   duplicate: 'duplicate',
+  warning: 'warning',
 } as const;
 
 export interface ProcurementImportIssue {
@@ -39,6 +42,25 @@ export interface ProcurementImportReport {
   issues: ProcurementImportIssue[];
 }
 
+export interface ProcurementImportLog {
+  id: string;
+  fileName: string;
+  isTest: boolean;
+  receivedAt: string;
+  report: ProcurementImportReport;
+}
+
+export interface ProcurementImportLogList {
+  logs: ProcurementImportLog[];
+}
+
+export type ImportedProcurementVerificationStatus = typeof ImportedProcurementVerificationStatus[keyof typeof ImportedProcurementVerificationStatus];
+
+
+export const ImportedProcurementVerificationStatus = {
+  unverified: 'unverified',
+} as const;
+
 export type OpportunityStatus = typeof OpportunityStatus[keyof typeof OpportunityStatus];
 
 
@@ -50,6 +72,14 @@ export const OpportunityStatus = {
   Закрыта: 'Закрыта',
 } as const;
 
+export type ImportedProcurementSourceCheck = {
+  domain: string;
+  isEisDomain: boolean;
+  numberFormatValid: boolean;
+  domainLabel: string;
+  numberLabel: string;
+};
+
 export interface ImportedProcurement {
   id: string;
   title: string;
@@ -57,6 +87,11 @@ export interface ImportedProcurement {
   region: string;
   /** @nullable */
   price: number | null;
+  currency: string;
+  /** @nullable */
+  receivedAt: string | null;
+  verificationStatus: ImportedProcurementVerificationStatus;
+  sourceCheck: ImportedProcurementSourceCheck;
   /** @nullable */
   publicationDate: string | null;
   platform: string;

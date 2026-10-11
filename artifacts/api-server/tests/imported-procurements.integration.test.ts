@@ -54,10 +54,14 @@ test('CSV upsert is persistent and atomic, preserving state, identity and proven
   assert.deepEqual((await request('imported')).opportunities, after);
   const concurrent = await Promise.all([1, 2].map(() => request('imported/import', 'POST', { csv: changedCsv, isTest: true })));
   assert.ok(concurrent.every((r) => r.imported === 0 && r.updated === 3));
-  assert.deepEqual((await request('imported')).opportunities, after);
+  const concurrentlyUpdated = (await request('imported')).opportunities;
+  // Last CSV receipt changes on reimport; every procurement field and user state stays intact.
+  const withoutReceipt = (rows: any[]) => rows.map(({ receivedAt: _receivedAt, ...row }) => row);
+  assert.deepEqual(withoutReceipt(concurrentlyUpdated), withoutReceipt(after));
+  assert.ok(concurrentlyUpdated.every((r: any) => r.receivedAt >= after.find((old: any) => old.id === r.id).receivedAt));
   assert.equal((await request('workspace')).profile.companyName, profile.companyName);
   // A test record on a syntactically public domain must not become real.
-  const publicTest = csv.trim().split('\n').slice(0, 2).join('\n').replace('TEST-IMPORT-001', 'TEST-ONLY-PROVENANCE').replaceAll('example.invalid', 'zakupki.gov.ru');
+  const publicTest = csv.trim().split('\n').slice(0, 2).join('\n').replace('TEST-IMPORT-001', '0000000000000000000').replaceAll('example.invalid', 'zakupki.gov.ru');
   assert.equal((await request('imported/import', 'POST', { csv: publicTest, isTest: true })).imported, 1);
   const asReal = await request('imported/import', 'POST', { csv: publicTest, isTest: false });
   assert.equal(asReal.imported, 0);
