@@ -14,7 +14,9 @@ export interface ImportedProcurement {
   region: string;
   /** @nullable */
   price: number | null;
-  publicationDate: string;
+  /** @nullable */
+  publicationDate: string | null;
+  platform: string;
   deadline: string;
   procurementNumber: string;
   sourceUrl: string;

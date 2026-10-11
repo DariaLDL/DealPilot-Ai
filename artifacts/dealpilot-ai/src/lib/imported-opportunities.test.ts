@@ -13,7 +13,7 @@ const item: ImportedProcurement = {
   publicationDate: '2026-10-01', deadline: '2026-12-01', procurementNumber: 'TEST-ONLY-001',
   sourceUrl: 'https://example.invalid/test', sourceKey: 'example.invalid',
   description: 'ТЕСТ — офисная мебель и шкафы', industry: 'Мебель и оснащение',
-  isTest: true, favorite: false, status: 'Новая', importedAt: '2026-10-11T00:00:00Z',
+  isTest: true, favorite: false, status: 'Новая', platform: '', importedAt: '2026-10-11T00:00:00Z',
 };
 const profile = {
   companyName: 'ТЕСТ — мебель', industry: 'Мебель и оснащение', homeRegion: 'Москва',

@@ -33,6 +33,7 @@ export interface ProcurementImportIssue {
 
 export interface ProcurementImportReport {
   imported: number;
+  updated: number;
   duplicates: number;
   totalRows: number;
   issues: ProcurementImportIssue[];
@@ -56,7 +57,9 @@ export interface ImportedProcurement {
   region: string;
   /** @nullable */
   price: number | null;
-  publicationDate: string;
+  /** @nullable */
+  publicationDate: string | null;
+  platform: string;
   deadline: string;
   procurementNumber: string;
   sourceUrl: string;

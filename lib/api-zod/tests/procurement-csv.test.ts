@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseProcurementCsv, parseCsvDate, parseCsvMoney, parseSourceUrl, CSV_HEADERS } from '../src/procurement-csv.ts';
+import { parseProcurementCsv, parseCsvDate, parseCsvMoney, parseSourceUrl, CSV_HEADERS, CSV_IMPORT_HEADERS } from '../src/procurement-csv.ts';
 
 const fixture = readFileSync(new URL('../../../artifacts/dealpilot-ai/public/csv/dealpilot-test-only.csv', import.meta.url), 'utf8');
 const options = { isTest: true };
 const fiveFixture = readFileSync(new URL('../../../artifacts/dealpilot-ai/public/csv/dealpilot-test-five.csv', import.meta.url), 'utf8');
+const modernFixture = readFileSync(new URL('../../../artifacts/dealpilot-ai/public/csv/dealpilot-import-test-three.csv', import.meta.url), 'utf8');
 const header = CSV_HEADERS.join(';') + ';категория\n';
 const line = 'ТЕСТ — офисная мебель;ТЕСТ — заказчик;Москва;900000;2026-10-01;2026-12-01;TEST-001;https://example.invalid/a;Офисная мебель;Мебель и оснащение';
 
@@ -113,4 +114,32 @@ test('mixed valid and invalid file reports the bad row for atomic server rejecti
   const parsed = parseProcurementCsv(header + line + '\n' + line.replace('TEST-001', 'TEST-002').replace(';900000;', ';wrong;'), options);
   assert.equal(parsed.rows.length, 1);
   assert.ok(parsed.issues.some((i) => i.kind === 'error' && i.row === 3));
+});
+
+test('new procurement format imports three fictional rows without inventing publication dates', () => {
+  assert.deepEqual(modernFixture.split('\n')[0]?.split(';'), [...CSV_IMPORT_HEADERS, 'категория']);
+  const parsed = parseProcurementCsv(modernFixture, options);
+  assert.deepEqual(parsed.issues, []);
+  assert.equal(parsed.rows.length, 3);
+  assert.ok(parsed.rows.every((r) => r.publicationDate === null && r.platform === 'ТЕСТ — вымышленная площадка' && r.description.startsWith('Все данные вымышленные')));
+  assert.equal(parsed.rows[0]?.sourceUrl, 'https://example.invalid/import/TEST-IMPORT-001?version=1#details');
+  assert.equal(parsed.rows[0]?.sourceKey, 'example.invalid');
+  assert.equal(parseProcurementCsv(modernFixture, { isTest: false }).rows.length, 0);
+});
+
+test('exact nine-column format accepts explicit file category and validates platform', () => {
+  const csv = modernFixture.trim().split('\n').map((line) => line.split(';').slice(0, -1).join(';')).join('\n');
+  assert.equal(parseProcurementCsv(csv, { ...options, defaultIndustry: 'Мебель и оснащение' }).rows.length, 3);
+  assert.ok(parseProcurementCsv(csv, options).issues.some((i) => i.field === 'категория'));
+  const missingPlatform = modernFixture.replace(';ТЕСТ — вымышленная площадка;', ';;');
+  assert.ok(parseProcurementCsv(missingPlatform, options).issues.some((i) => i.row === 2 && i.field === 'площадка'));
+});
+
+test('new headers retain row-specific errors for numbers, calendar dates, links and missing fields', () => {
+  for (const [old, bad, field] of [
+    [';450000;', ';-1;', 'цена'],
+    [';2026-11-15;', ';2026-02-30;', 'дедлайн'],
+    ['https://example.invalid/import/TEST-IMPORT-001?version=1#details', 'javascript:alert(1)', 'ссылка'],
+    ['TEST-IMPORT-001;', ';', 'номер закупки'],
+  ]) assert.ok(parseProcurementCsv(modernFixture.replace(old, bad), options).issues.some((i) => i.row === 2 && i.field === field));
 });

@@ -170,9 +170,10 @@ components:
         kind: { type: string, enum: [error, duplicate] }
     ProcurementImportReport:
       type: object
-      required: [imported, duplicates, totalRows, issues]
+      required: [imported, updated, duplicates, totalRows, issues]
       properties:
         imported: { type: integer }
+        updated: { type: integer }
         duplicates: { type: integer }
         totalRows: { type: integer }
         issues:
@@ -187,14 +188,15 @@ components:
           items: { $ref: "#/components/schemas/ImportedProcurement" }
     ImportedProcurement:
       type: object
-      required: [id, title, buyer, region, price, publicationDate, deadline, procurementNumber, sourceUrl, sourceKey, description, industry, isTest, favorite, status, importedAt]
+      required: [id, title, buyer, region, price, publicationDate, platform, deadline, procurementNumber, sourceUrl, sourceKey, description, industry, isTest, favorite, status, importedAt]
       properties:
         id: { type: string, format: uuid }
         title: { type: string }
         buyer: { type: string }
         region: { type: string }
         price: { type: [number, "null"] }
-        publicationDate: { type: string }
+        publicationDate: { type: [string, "null"] }
+        platform: { type: string }
         deadline: { type: string }
         procurementNumber: { type: string }
         sourceUrl: { type: string }

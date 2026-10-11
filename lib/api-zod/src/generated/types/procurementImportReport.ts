@@ -9,6 +9,7 @@ import type { ProcurementImportIssue } from './procurementImportIssue';
 
 export interface ProcurementImportReport {
   imported: number;
+  updated: number;
   duplicates: number;
   totalRows: number;
   issues: ProcurementImportIssue[];

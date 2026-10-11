@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Link, Route, Router as WouterRouter, Switch, useLocation } from 'wouter';
-import { ArrowDownRight, ArrowUpRight, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, ClipboardList, Database, FilterX, Gauge, Heart, MapPin, Menu, Search, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, ClipboardList, Database, FileUp, FilterX, Gauge, Heart, MapPin, Menu, Search, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { getGetDealPilotWorkspaceQueryKey, useGetDealPilotWorkspace, useSaveDealPilotProfile, useUpdateDealPilotOpportunity, type CompanyProfileInput, type OpportunityState, type OpportunityStatus } from '@workspace/api-client-react';
 import { opportunities, industries, regions, type Opportunity } from './data/opportunities';
 import { defaultProfile, scoreOpportunity, type CompanyProfile, type ScoreBreakdown } from './lib/scoring';
@@ -50,11 +50,12 @@ function Shell({ children, profile }: { children: ReactNode; profile: CompanyPro
   const nav = [
     { href: '/', label: 'Закупки', icon: ClipboardList },
     { href: '/real', label: 'Реальные закупки', icon: Database },
+    { href: '/import', label: 'Импорт закупок', icon: FileUp },
     { href: '/favorites', label: 'Избранное', icon: Heart },
     { href: '/profile', label: 'Профиль компании', icon: Building2 },
     { href: '/scoring', label: 'Как считаем', icon: Gauge },
   ];
-  const pageLabel = location === '/profile' ? 'Профиль компании' : location === '/scoring' ? 'Логика оценки' : location === '/real' ? 'Реальные закупки' : location === '/favorites' ? 'Избранное' : 'Закупки';
+  const pageLabel = location === '/import' ? 'Импорт закупок' : location === '/profile' ? 'Профиль компании' : location === '/scoring' ? 'Логика оценки' : location === '/real' ? 'Реальные закупки' : location === '/favorites' ? 'Избранное' : 'Закупки';
   return <div className="min-h-[100dvh] bg-background">
     <aside className={`app-sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
       <div className="sidebar-brand"><BrandMark /><button className="mobile-close" aria-label="Закрыть меню" onClick={() => setMobileOpen(false)} data-testid="button-close-menu"><X size={18} /></button></div>
@@ -329,13 +330,14 @@ function AppBody() {
   if (workspaceQuery.isError || !workspace) return <WorkspaceError message={workspaceQuery.error ? errorText(workspaceQuery.error) : 'Ответ сервера пустой. Попробуйте загрузить данные ещё раз.'} retry={() => void workspaceQuery.refetch()} />;
   return <Shell profile={profile}><Switch>
     <Route path="/"><Dashboard profile={profile} states={states} onChangeState={changeState} statePending={updateOpportunity.isPending} stateError={updateOpportunity.isError ? errorText(updateOpportunity.error) : ''} /></Route>
-    <Route path="/favorites"><Dashboard profile={profile} states={states} onChangeState={changeState} statePending={updateOpportunity.isPending} stateError={updateOpportunity.isError ? errorText(updateOpportunity.error) : ''} favoritesOnly /></Route>
+    <Route path="/favorites"><Dashboard profile={profile} states={states} onChangeState={changeState} statePending={updateOpportunity.isPending} stateError={updateOpportunity.isError ? errorText(updateOpportunity.error) : ''} favoritesOnly /><RealProcurementsPage profile={profile} favoritesOnly /></Route>
     <Route path="/profile"><ProfilePage profile={profile} onSave={(input, done) => saveProfile.mutate({ data: input }, { onSuccess: (updated) => {
       queryClient.setQueryData(getGetDealPilotWorkspaceQueryKey(), (old: typeof workspace) => old ? { ...old, profile: updated } : old);
       void queryClient.invalidateQueries({ queryKey: getGetDealPilotWorkspaceQueryKey() });
       done();
     } })} isSaving={saveProfile.isPending} saveError={saveProfile.isError ? errorText(saveProfile.error) : ''} /></Route>
     <Route path="/real"><RealProcurementsPage profile={profile} /></Route>
+    <Route path="/import"><RealProcurementsPage profile={profile} importSection /></Route>
     <Route path="/scoring" component={ScoringPage} />
     <Route component={NotFound} />
   </Switch></Shell>;

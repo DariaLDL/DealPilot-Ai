@@ -14,3 +14,9 @@ Require an explicitly supplied procurement category, either per CSV row or throu
 **Why:** Category agreement is a critical gate in the existing fit algorithm. Copying the company's category into an unclassified procurement would manufacture a match and undermine the user's requirement to preserve the algorithm.
 
 **How to apply:** Missing or unsupported categories need actionable import errors, not a guessed classification. Missing prices must likewise remain unknown. Future classification changes require a separately justified approach rather than silently removing a critical gate.
+
+Repeated imports must update procurement fields identified by source and number, without resetting favorites, workflow status, or changing test/real provenance.
+
+**Why:** The user explicitly changed the repeated-import requirement from skipping saved records to updating them, while requiring existing working functions and data to be preserved.
+
+**How to apply:** Keep the original import timestamp and URL provenance visible. A missing publication date is unknown, not the import date. Never promote fictional test records into the real statistics through a repeated import.

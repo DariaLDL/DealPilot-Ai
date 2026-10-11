@@ -1,9 +1,10 @@
 export const CSV_INDUSTRIES = ['Строительство', 'Мебель и оснащение', 'ИТ и телеком', 'Медицина', 'Энергетика', 'Одежда и текстиль', 'Образование', 'Промышленное оборудование', 'Клининг и услуги'].sort((a, b) => a.localeCompare(b, 'ru'));
 export const CSV_HEADERS = ['название', 'заказчик', 'регион', 'цена', 'дата публикации', 'дедлайн', 'номер закупки', 'ссылка на официальный источник', 'описание'];
+export const CSV_IMPORT_HEADERS = ['номер закупки', 'название', 'заказчик', 'НМЦК', 'дата окончания подачи заявок', 'регион', 'площадка', 'ссылка на источник', 'описание'];
 export type CsvIssue = { row: number; field: string; message: string; kind: 'error' | 'duplicate' };
 export type ParsedProcurement = {
   row: number; title: string; buyer: string; region: string; price: number | null;
-  publicationDate: string; deadline: string; procurementNumber: string;
+  publicationDate: string | null; platform: string; deadline: string; procurementNumber: string;
   sourceUrl: string; sourceKey: string; description: string; industry: string;
 };
 export type CsvPreview = { rows: ParsedProcurement[]; issues: CsvIssue[]; duplicates: number; totalRows: number };
@@ -11,12 +12,13 @@ const aliases: Record<string, string> = {
   название: 'title', title: 'title', заказчик: 'buyer', buyer: 'buyer',
   регион: 'region', region: 'region', цена: 'price', нмцк: 'price', 'цена или нмцк': 'price', price: 'price',
   'дата публикации': 'publicationDate', publication_date: 'publicationDate',
-  дедлайн: 'deadline', deadline: 'deadline', 'номер закупки': 'procurementNumber', procurement_number: 'procurementNumber',
-  'ссылка на официальный источник': 'sourceUrl', ссылка: 'sourceUrl', source_url: 'sourceUrl',
+  дедлайн: 'deadline', deadline: 'deadline', 'дата окончания подачи заявок': 'deadline', 'номер закупки': 'procurementNumber', procurement_number: 'procurementNumber',
+  'ссылка на официальный источник': 'sourceUrl', 'ссылка на источник': 'sourceUrl', ссылка: 'sourceUrl', source_url: 'sourceUrl',
+  площадка: 'platform', platform: 'platform',
   описание: 'description', description: 'description', категория: 'industry', отрасль: 'industry', industry: 'industry',
 };
 const normalize = (value: string) => value.toLocaleLowerCase('ru').replace(/ё/g, 'е').trim().replace(/\s+/g, ' ');
-const fieldLabel = (field: string) => CSV_HEADERS.find((header) => aliases[header] === field) ?? field;
+const fieldLabel = (field: string) => CSV_HEADERS.find((header) => aliases[normalize(header)] === field) ?? CSV_IMPORT_HEADERS.find((header) => aliases[normalize(header)] === field) ?? field;
 
 function csvRows(text: string): { line: number; cells: string[] }[] {
   const firstLine = text.split(/\r?\n/, 1)[0] ?? '';
@@ -81,8 +83,7 @@ export function parseSourceUrl(value: string, isTest: boolean): { url: string; k
       /^\d+\.\d+\.\d+\.\d+$/.test(host) || host.includes(':') || /(?:^|\.)(localhost|local|internal|lan)$/.test(host)) return null;
     const testHost = /(?:^|\.)(invalid|example|test)$/.test(host) || /^(?:.*\.)?example\.(?:com|org|net)$/.test(host);
     if (testHost && !isTest) return null;
-    url.hash = '';
-    return { url: url.href, key: host };
+    return { url: value, key: host };
   } catch { return null; }
 }
 
@@ -101,7 +102,10 @@ export function parseProcurementCsv(csv: string, options: { isTest: boolean; def
     if (!columns[index]) error(header.line, 'заголовок', `Неизвестный столбец «${cell}».`);
     else if (columns.indexOf(columns[index]!) !== index) error(header.line, 'заголовок', `Повторяющийся столбец «${cell}».`);
   });
-  for (const name of CSV_HEADERS) if (!columns.includes(aliases[name]!)) error(header.line, 'заголовок', `Отсутствует столбец «${name}».`);
+  const modern = header.cells.some((cell) => normalize(cell) === 'дата окончания подачи заявок' || normalize(cell) === 'площадка');
+  for (const name of (modern ? CSV_IMPORT_HEADERS : CSV_HEADERS.filter((name) => name !== 'дата публикации'))) {
+    if (!columns.includes(aliases[normalize(name)]!)) error(header.line, 'заголовок', `Отсутствует столбец «${name}».`);
+  }
   if (result.issues.length) return result;
   result.totalRows = raw.length;
   if (!raw.length) { error(header.line, 'файл', 'Нет строк закупок.'); return result; }
@@ -111,10 +115,10 @@ export function parseProcurementCsv(csv: string, options: { isTest: boolean; def
     if (row.cells.length !== columns.length) { error(row.line, 'CSV', `Ожидается ${columns.length} столбцов, получено ${row.cells.length}.`); continue; }
     const values: Record<string, string> = {};
     columns.forEach((column, index) => { values[column] = row.cells[index]?.trim() ?? ''; });
-    for (const field of ['title', 'buyer', 'region', 'publicationDate', 'deadline', 'procurementNumber', 'sourceUrl']) {
+    for (const field of ['title', 'buyer', 'region', 'deadline', 'procurementNumber', 'sourceUrl', ...(modern ? ['platform'] : []), ...(columns.includes('publicationDate') ? ['publicationDate'] : [])]) {
       if (!values[field]) error(row.line, fieldLabel(field), 'Обязательное поле не заполнено.');
     }
-    for (const [field, length] of [['title', 500], ['buyer', 300], ['region', 120], ['procurementNumber', 100], ['sourceUrl', 2048], ['description', 10000]] as const) {
+    for (const [field, length] of [['title', 500], ['buyer', 300], ['region', 120], ['platform', 300], ['procurementNumber', 100], ['sourceUrl', 2048], ['description', 10000]] as const) {
       if ((values[field]?.length ?? 0) > length) error(row.line, fieldLabel(field), `Не более ${length} символов.`);
     }
     const industry = CSV_INDUSTRIES.find((item) => normalize(item) === normalize(values.industry || options.defaultIndustry || ''));
@@ -123,13 +127,13 @@ export function parseProcurementCsv(csv: string, options: { isTest: boolean; def
     if (price === undefined) error(row.line, 'цена', 'Нужна неотрицательная сумма в рублях, до двух знаков после запятой; либо пустое поле.');
     const publicationDate = parseCsvDate(values.publicationDate ?? '');
     const deadline = parseCsvDate(values.deadline ?? '');
-    if (!publicationDate) error(row.line, 'дата публикации', 'Нужна корректная дата ГГГГ-ММ-ДД или ДД.ММ.ГГГГ.');
+    if (columns.includes('publicationDate') && !publicationDate) error(row.line, 'дата публикации', 'Нужна корректная дата ГГГГ-ММ-ДД или ДД.ММ.ГГГГ.');
     if (!deadline) error(row.line, 'дедлайн', 'Нужна корректная дата ГГГГ-ММ-ДД или ДД.ММ.ГГГГ.');
     if (publicationDate && deadline && deadline < publicationDate) error(row.line, 'дедлайн', 'Дедлайн не может быть раньше даты публикации.');
     const source = parseSourceUrl(values.sourceUrl ?? '', options.isTest);
     if (!source) error(row.line, 'ссылка', 'Нужна HTTPS-ссылка на внешний источник без логина/пароля. Тестовые домены разрешены только в тестовом режиме.');
     const procurementNumber = (values.procurementNumber ?? '').replace(/\s+/g, '').toUpperCase();
-    if (result.issues.length !== before || !source || !industry || !publicationDate || !deadline || price === undefined) continue;
+    if (result.issues.length !== before || !source || !industry || !deadline || price === undefined) continue;
     const key = `${source.key}\0${procurementNumber}`;
     if (seen.has(key)) {
       result.duplicates++;
@@ -139,7 +143,7 @@ export function parseProcurementCsv(csv: string, options: { isTest: boolean; def
     seen.add(key);
     result.rows.push({
       row: row.line, title: values.title!, buyer: values.buyer!, region: values.region!,
-      price, publicationDate, deadline, procurementNumber, sourceUrl: source.url, sourceKey: source.key,
+      price, publicationDate, platform: values.platform ?? '', deadline, procurementNumber, sourceUrl: source.url, sourceKey: source.key,
       description: values.description ?? '', industry,
     });
   }

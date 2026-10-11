@@ -15,7 +15,8 @@ export const GetImportedProcurementsResponse = zod.object({
   "buyer": zod.string(),
   "region": zod.string(),
   "price": zod.number().nullable(),
-  "publicationDate": zod.string(),
+  "publicationDate": zod.string().nullable(),
+  "platform": zod.string(),
   "deadline": zod.string(),
   "procurementNumber": zod.string(),
   "sourceUrl": zod.string(),
@@ -44,6 +45,7 @@ export const ImportProcurementsCsvBody = zod.object({
 
 export const ImportProcurementsCsvResponse = zod.object({
   "imported": zod.number().int(),
+  "updated": zod.number().int(),
   "duplicates": zod.number().int(),
   "totalRows": zod.number().int(),
   "issues": zod.array(zod.object({
@@ -70,7 +72,8 @@ export const UpdateImportedProcurementStateResponse = zod.object({
   "buyer": zod.string(),
   "region": zod.string(),
   "price": zod.number().nullable(),
-  "publicationDate": zod.string(),
+  "publicationDate": zod.string().nullable(),
+  "platform": zod.string(),
   "deadline": zod.string(),
   "procurementNumber": zod.string(),
   "sourceUrl": zod.string(),
