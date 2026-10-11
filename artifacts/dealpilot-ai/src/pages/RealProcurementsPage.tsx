@@ -5,7 +5,7 @@ import { getGetImportedProcurementsQueryKey, getGetProcurementImportLogsQueryKey
 import { CSV_IMPORT_HEADERS, CSV_REAL_HEADERS, CSV_CURRENCIES, CSV_INDUSTRIES, parseProcurementCsv, inspectProcurementSource } from '@workspace/api-zod/csv';
 import { toImportedOpportunity as toOpportunity } from '../lib/imported-opportunities';
 import { scoreOpportunity, type CompanyProfile } from '../lib/scoring';
-import { fetchTestCsv, saveTestCsv } from '../lib/test-csv-download';
+import { fetchTestCsv, saveTestCsv, TEST_CSV_FILENAME, FIVE_TEST_CSV_FILENAME } from '../lib/test-csv-download';
 import { saveCsv } from '../lib/csv-export';
 import ImportHistory from './ImportHistory';
 import { BudgetAmount, OpportunityDetails, ScorePill } from '../App';
@@ -128,12 +128,12 @@ export default function RealProcurementsPage({ profile, importSection = false, f
   } });
   const selected = selectedId ? scored.find((r) => r.item.id === selectedId) ?? null : null;
   const base = import.meta.env.BASE_URL;
-  const downloadTestCsv = async () => {
+  const downloadTestCsv = async (filename: typeof TEST_CSV_FILENAME | typeof FIVE_TEST_CSV_FILENAME = TEST_CSV_FILENAME) => {
     if (downloading) return;
     setDownloading(true);
     setDownloadError('');
     try {
-      saveTestCsv(await fetchTestCsv(base, window.location.href));
+      saveTestCsv(await fetchTestCsv(base, window.location.href, filename), filename);
     } catch (error) {
       setDownloadError(error instanceof Error ? error.message : 'Не удалось скачать CSV. Повторите попытку.');
     } finally {
@@ -169,7 +169,7 @@ export default function RealProcurementsPage({ profile, importSection = false, f
       </section>
       <section className="real-card">
         <h2>Импорт файла</h2>
-        <div className="real-actions"><a className="button-secondary real-link" href={`${base}csv/dealpilot-test-five.csv`} download data-testid="csv-test-download"><Download size={13} /> Скачать тестовый CSV</a><span className="text-xs text-muted-foreground">5 вымышленных закупок — импортируйте только в тестовом режиме.</span></div>
+        <div className="real-actions"><button type="button" className="button-secondary real-link" onClick={(event) => { event.preventDefault(); event.stopPropagation(); void downloadTestCsv(FIVE_TEST_CSV_FILENAME); }} disabled={downloading} aria-busy={downloading} data-testid="csv-test-download"><Download size={13} /> Скачать тестовый CSV</button><span className="text-xs text-muted-foreground">5 вымышленных закупок — импортируйте только в тестовом режиме.</span></div>
         <div className="real-actions"><button type="button" className="button-secondary real-link" onClick={(event) => { event.preventDefault(); event.stopPropagation(); void downloadTestCsv(); }} disabled={downloading} aria-busy={downloading} data-testid="csv-modern-test-download"><Download size={13} />{downloading ? 'Скачиваем CSV…' : 'Скачать CSV нового формата — 3 тестовые закупки'}</button></div>
         {downloadError && <div className="form-error" role="alert" data-testid="csv-download-error">{downloadError}</div>}
         <div className="real-controls">

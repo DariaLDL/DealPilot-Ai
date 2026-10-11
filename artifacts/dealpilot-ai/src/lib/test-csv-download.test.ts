@@ -1,9 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fetchTestCsv, TEST_CSV_FILENAME } from './test-csv-download.ts';
+import { fetchTestCsv, TEST_CSV_FILENAME, FIVE_TEST_CSV_FILENAME } from './test-csv-download.ts';
 
 const csv = readFileSync(new URL('../../public/csv/dealpilot-import-test-three.csv', import.meta.url), 'utf8');
+const fiveCsv = readFileSync(new URL('../../public/csv/dealpilot-test-five.csv', import.meta.url), 'utf8');
+
+test('five-record download returns the existing file unchanged with same-origin redirect protection', async (t) => {
+  let requested = '';
+  let options: RequestInit | undefined;
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    requested = url; options = init;
+    return new Response(fiveCsv, { headers: { 'content-type': 'text/csv; charset=utf-8' } });
+  });
+  const blob = await fetchTestCsv('/dealpilot/', 'https://app.replit.dev/dealpilot/import', FIVE_TEST_CSV_FILENAME);
+  assert.equal(requested, 'https://app.replit.dev/dealpilot/csv/dealpilot-test-five.csv');
+  assert.equal(options?.redirect, 'error');
+  assert.equal(await blob.text(), fiveCsv);
+});
+
+test('five-record download rejects the three-record file', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response(csv, { headers: { 'content-type': 'text/csv' } }));
+  await assert.rejects(fetchTestCsv('/', 'https://app.replit.dev/import', FIVE_TEST_CSV_FILENAME), /5 корректные/);
+});
 
 test('test CSV download fetches the actual same-origin static file and disables redirects', async (t) => {
   let requested = '';
