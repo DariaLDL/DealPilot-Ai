@@ -5,6 +5,7 @@ import { getGetImportedProcurementsQueryKey, useGetImportedProcurements, useImpo
 import { CSV_IMPORT_HEADERS, CSV_INDUSTRIES, parseProcurementCsv } from '@workspace/api-zod/csv';
 import { toImportedOpportunity as toOpportunity } from '../lib/imported-opportunities';
 import { scoreOpportunity, type CompanyProfile } from '../lib/scoring';
+import { fetchTestCsv, saveTestCsv } from '../lib/test-csv-download';
 import { BudgetAmount, OpportunityDetails, ScorePill } from '../App';
 import './real.css';
 
@@ -28,6 +29,8 @@ export default function RealProcurementsPage({ profile, importSection = false, f
   const updater = useUpdateImportedProcurementState();
   const [file, setFile] = useState<{ name: string; text: string } | null>(null);
   const [fileError, setFileError] = useState('');
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
   const [reading, setReading] = useState(false);
   const readVersion = useRef(0);
   const [isTest, setIsTest] = useState(false);
@@ -110,6 +113,18 @@ export default function RealProcurementsPage({ profile, importSection = false, f
   } });
   const selected = selectedId ? scored.find((r) => r.item.id === selectedId) ?? null : null;
   const base = import.meta.env.BASE_URL;
+  const downloadTestCsv = async () => {
+    if (downloading) return;
+    setDownloading(true);
+    setDownloadError('');
+    try {
+      saveTestCsv(await fetchTestCsv(base, window.location.href));
+    } catch (error) {
+      setDownloadError(error instanceof Error ? error.message : 'Не удалось скачать CSV. Повторите попытку.');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   return <div className="page-enter real-page">
     {!favoritesOnly && <><div className="page-heading-row">
@@ -136,7 +151,8 @@ export default function RealProcurementsPage({ profile, importSection = false, f
       <section className="real-card">
         <h2>Импорт файла</h2>
         <div className="real-actions"><a className="button-secondary real-link" href={`${base}csv/dealpilot-test-five.csv`} download data-testid="csv-test-download"><Download size={13} /> Скачать тестовый CSV</a><span className="text-xs text-muted-foreground">5 вымышленных закупок — импортируйте только в тестовом режиме.</span></div>
-        <div className="real-actions"><a className="button-secondary real-link" href={`${base}csv/dealpilot-import-test-three.csv`} download data-testid="csv-modern-test-download"><Download size={13} /> Скачать CSV нового формата — 3 тестовые закупки</a></div>
+        <div className="real-actions"><button type="button" className="button-secondary real-link" onClick={(event) => { event.preventDefault(); event.stopPropagation(); void downloadTestCsv(); }} disabled={downloading} aria-busy={downloading} data-testid="csv-modern-test-download"><Download size={13} />{downloading ? 'Скачиваем CSV…' : 'Скачать CSV нового формата — 3 тестовые закупки'}</button></div>
+        {downloadError && <div className="form-error" role="alert" data-testid="csv-download-error">{downloadError}</div>}
         <div className="real-controls">
           <label><FileUp size={14} /><input type="file" accept=".csv,text/csv" onChange={onFile} disabled={importer.isPending || reading} data-testid="csv-file" /></label>
           <label>Категория файла<select value={defaultIndustry} disabled={importer.isPending || reading} onChange={(e) => { setDefaultIndustry(e.target.value); resetReport(); }} data-testid="csv-default-industry"><option value="">Не выбрана (из столбца)</option>{CSV_INDUSTRIES.map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
