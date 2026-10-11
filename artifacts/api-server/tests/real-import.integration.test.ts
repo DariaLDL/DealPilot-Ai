@@ -49,6 +49,16 @@ test('extended import and persistent audit never assert verified status or reset
   assert.equal(logs[0].fileName, 'ТЕСТ-ошибка.csv');
   assert.ok(logs[0].report.issues.some((i: any) => i.kind === 'error'));
   assert.ok(logs.every((r: any) => !('workspaceId' in r) && !('csv' in r)));
+  // Existing fictional rows must not become real through a plausible official domain.
+  const disguised = old.replaceAll('example.invalid', 'zakupki.gov.ru')
+    .replace(/TEST-IMPORT-\d{3}/g, '0000000000000000000');
+  const blocked = await request('imported/import', 'POST', { csv: disguised, isTest: false, fileName: 'ТЕСТ-защита-источника.csv' });
+  assert.equal(blocked.imported, 0);
+  assert.equal(blocked.updated, 0);
+  assert.ok(blocked.issues.some((i: any) => i.field === 'источник данных' && i.kind === 'error'));
+  const unchanged = (await request('imported')).opportunities;
+  assert.deepEqual(unchanged, after);
+  assert.equal(unchanged.filter((r: any) => !r.isTest).length, 0);
   const independent = await fetch('http://localhost:80/api/dealpilot/imported/logs');
   assert.equal((await independent.json()).logs.length, 0);
 });

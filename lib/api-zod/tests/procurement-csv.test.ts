@@ -24,6 +24,29 @@ test('test sample cannot be imported as real data', () => {
   assert.equal(parsed.issues.filter((item) => item.field === 'ссылка').length, 3);
 });
 
+test('existing CSV samples stay importable only as test data even with an official-looking source', () => {
+  for (const csv of [fiveFixture, modernFixture]) {
+    const valid = parseProcurementCsv(csv, { isTest: true });
+    assert.deepEqual(valid.issues, []);
+    // Reuse existing fictional rows; only alter the link/number for this rejection check.
+    const disguised = csv.replaceAll('example.invalid', 'zakupki.gov.ru')
+      .replace(/TEST-(?:FIVE|IMPORT)-\d{3}/g, (number) => number.slice(-3).padStart(19, '0'));
+    const rejected = parseProcurementCsv(disguised, { isTest: false });
+    assert.equal(rejected.rows.length, 0);
+    assert.equal(rejected.issues.filter((i) => i.field === 'источник данных' && i.kind === 'error').length, valid.rows.length);
+    assert.deepEqual(parseProcurementCsv(disguised, { isTest: true }).issues, []);
+  }
+});
+
+test('TEST procurement-number prefix cannot be promoted by removing other fictional markers', () => {
+  const parsed = parseProcurementCsv(header + line
+    .replace('ТЕСТ — офисная мебель', 'офисная мебель')
+    .replace('ТЕСТ — заказчик', 'заказчик')
+    .replace('https://example.invalid/a', 'https://supplier.example.ru/a'), { isTest: false });
+  assert.equal(parsed.rows.length, 0);
+  assert.ok(parsed.issues.some((i) => i.field === 'источник данных'));
+});
+
 test('five-record download uses exact headers, explicit categories and fictional provenance', () => {
   assert.deepEqual(fiveFixture.split('\n')[0]?.split(';'), [...CSV_HEADERS, 'категория']);
   const parsed = parseProcurementCsv(fiveFixture, options);

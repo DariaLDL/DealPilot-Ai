@@ -154,6 +154,11 @@ export function parseProcurementCsv(csv: string, options: { isTest: boolean; def
     const source = parseSourceUrl(values.sourceUrl ?? '', options.isTest);
     if (!source) error(row.line, 'ссылка', 'Нужна HTTPS-ссылка на внешний источник без логина/пароля. Тестовые домены разрешены только в тестовом режиме.');
     const procurementNumber = (values.procurementNumber ?? '').replace(/\s+/g, '').toUpperCase();
+    // A public-looking link cannot turn explicitly fictional input into real data.
+    const markedTest = /^TEST[-_/]/i.test(procurementNumber)
+      || [values.title, values.buyer, values.platform].some((value) => /^(?:ТЕСТ|TEST)\s*[—–:]/iu.test(value ?? ''))
+      || /(?:все\s+данные\s+вымышленные|вымышленные\s+данные|вымышленная\s+закупка)/iu.test(`${values.title ?? ''}\n${values.description ?? ''}`);
+    if (markedTest && !options.isTest) error(row.line, 'источник данных', 'Строка явно помечена как тестовая или вымышленная. Включите тестовый режим; такая запись не может попасть в реальные закупки.');
     const sourceCheck = inspectProcurementSource(values.sourceUrl ?? '', procurementNumber);
     if (!sourceCheck.numberFormatValid && procurementNumber) error(row.line, 'номер закупки', sourceCheck.isEisDomain
       ? 'Для домена ЕИС ожидается 19 цифр (44-ФЗ) или 11 цифр (223-ФЗ). Это проверка формата, не существования извещения.'
