@@ -4,16 +4,22 @@ import {
   db,
   dealpilotCompanyProfiles,
   dealpilotEconomicsScenarios,
+  dealpilotOpportunityRiskChecklists,
   dealpilotOpportunityEconomics,
   dealpilotOpportunityStates,
 } from "@workspace/db";
 import {
   GetDealPilotEconomicsScenariosParams,
   GetDealPilotEconomicsScenariosResponse,
+  GetDealPilotOpportunityRiskChecklistParams,
+  GetDealPilotOpportunityRiskChecklistResponse,
   GetDealPilotOpportunityEconomicsResponse,
   SaveDealPilotEconomicsScenarioBody,
   SaveDealPilotEconomicsScenarioParams,
   SaveDealPilotEconomicsScenarioResponse,
+  SaveDealPilotOpportunityRiskChecklistBody,
+  SaveDealPilotOpportunityRiskChecklistParams,
+  SaveDealPilotOpportunityRiskChecklistResponse,
   GetDealPilotWorkspaceResponse,
   SaveDealPilotOpportunityEconomicsBody,
   SaveDealPilotOpportunityEconomicsParams,
@@ -114,6 +120,53 @@ router.post("/dealpilot/opportunities/:opportunityId/economics-scenarios", async
     })
     .returning();
   res.status(201).json(SaveDealPilotEconomicsScenarioResponse.parse(serializeEconomicsScenario(saved!)));
+});
+
+router.get("/dealpilot/opportunities/:opportunityId/risk-checklist", async (req, res): Promise<void> => {
+  const params = GetDealPilotOpportunityRiskChecklistParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: "Некорректный идентификатор закупки." });
+    return;
+  }
+  const [saved] = await db.select().from(dealpilotOpportunityRiskChecklists)
+    .where(and(
+      eq(dealpilotOpportunityRiskChecklists.workspaceId, res.locals.workspaceId as string),
+      eq(dealpilotOpportunityRiskChecklists.opportunityId, params.data.opportunityId),
+    ));
+  res.json(GetDealPilotOpportunityRiskChecklistResponse.parse({
+    opportunityId: params.data.opportunityId,
+    checkedItemIds: saved?.checkedItemIds ?? [],
+    updatedAt: saved?.updatedAt.toISOString() ?? null,
+  }));
+});
+
+router.put("/dealpilot/opportunities/:opportunityId/risk-checklist", async (req, res): Promise<void> => {
+  const params = SaveDealPilotOpportunityRiskChecklistParams.safeParse(req.params);
+  const parsed = SaveDealPilotOpportunityRiskChecklistBody.safeParse(req.body);
+  if (!params.success || !parsed.success) {
+    res.status(400).json({ error: "Некорректный идентификатор закупки или пункт чек-листа." });
+    return;
+  }
+  const [saved] = await db.insert(dealpilotOpportunityRiskChecklists)
+    .values({
+      workspaceId: res.locals.workspaceId as string,
+      opportunityId: params.data.opportunityId,
+      checkedItemIds: [...new Set(parsed.data.checkedItemIds)],
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: [dealpilotOpportunityRiskChecklists.workspaceId, dealpilotOpportunityRiskChecklists.opportunityId],
+      set: {
+        checkedItemIds: [...new Set(parsed.data.checkedItemIds)],
+        updatedAt: new Date(),
+      },
+    })
+    .returning();
+  res.json(SaveDealPilotOpportunityRiskChecklistResponse.parse({
+    opportunityId: saved!.opportunityId,
+    checkedItemIds: saved!.checkedItemIds,
+    updatedAt: saved!.updatedAt.toISOString(),
+  }));
 });
 
 router.put("/dealpilot/opportunities/:opportunityId/economics", async (req, res): Promise<void> => {

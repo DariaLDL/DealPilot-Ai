@@ -228,6 +228,61 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /dealpilot/opportunities/{opportunityId}/risk-checklist:
+    get:
+      operationId: getDealPilotOpportunityRiskChecklist
+      tags: [dealpilot]
+      summary: Read checklist state for one opportunity
+      parameters:
+        - name: opportunityId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^(?:dp-0(?:0[1-9]|1[0-9]|20)|csv-[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})$"
+      responses:
+        "200":
+          description: Saved checklist state, or an empty checklist state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpportunityRiskChecklist"
+        "400":
+          description: Invalid opportunity identifier
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      operationId: saveDealPilotOpportunityRiskChecklist
+      tags: [dealpilot]
+      summary: Save checked checklist items for one opportunity
+      parameters:
+        - name: opportunityId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^(?:dp-0(?:0[1-9]|1[0-9]|20)|csv-[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpportunityRiskChecklistInput"
+      responses:
+        "200":
+          description: Saved checklist state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpportunityRiskChecklist"
+        "400":
+          description: Invalid opportunity identifier or checklist item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /dealpilot/opportunities/{opportunityId}:
     put:
       operationId: updateDealPilotOpportunity
@@ -530,4 +585,26 @@ components:
         scenarios:
           type: array
           items: { $ref: "#/components/schemas/EconomicsScenario" }
+    OpportunityRiskChecklistInput:
+      type: object
+      required: [checkedItemIds]
+      properties:
+        checkedItemIds:
+          type: array
+          uniqueItems: true
+          maxItems: 7
+          items:
+            type: string
+            enum: [source-status, documents, qualifications, security, execution, economics, record-data]
+    OpportunityRiskChecklist:
+      type: object
+      required: [opportunityId, checkedItemIds, updatedAt]
+      properties:
+        opportunityId: { type: string }
+        checkedItemIds:
+          type: array
+          items:
+            type: string
+            enum: [source-status, documents, qualifications, security, execution, economics, record-data]
+        updatedAt: { type: [string, "null"], format: date-time }
 

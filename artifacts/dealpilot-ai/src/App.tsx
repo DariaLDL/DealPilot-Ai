@@ -7,8 +7,10 @@ import { opportunities, industries, regions, type Opportunity } from './data/opp
 import { defaultProfile, scoreOpportunity, type CompanyProfile, type ScoreBreakdown } from './lib/scoring';
 import { readBudget, matchesBudgetFilter } from './lib/budget';
 import OpportunityEconomicsPanel from './components/OpportunityEconomicsPanel';
+import OpportunityRiskPanel from './components/OpportunityRiskPanel';
 import NotFound from '@/pages/not-found';
 import RealProcurementsPage from '@/pages/RealProcurementsPage';
+import type { RiskSourceContext } from './lib/risk-analysis';
 import './scoring.css';
 
 const queryClient = new QueryClient();
@@ -108,8 +110,10 @@ export function ScoreBreakdownView({ breakdown }: { breakdown: ScoreBreakdown })
   </div>;
 }
 
-export function OpportunityDetails({ opportunity, profile, state, onClose, onChangeState, statePending, metadata, dataNotice }: { metadata?: ReactNode; dataNotice?: { title: string; footnote: string } | null; opportunity: Opportunity; profile: CompanyProfile; state: OpportunityState; onClose: () => void; onChangeState: (id: string, state: Pick<OpportunityState, 'favorite' | 'status'>) => void; statePending: boolean }) {
+export function OpportunityDetails({ opportunity, profile, state, onClose, onChangeState, statePending, metadata, dataNotice, riskContext }: { metadata?: ReactNode; dataNotice?: { title: string; footnote: string } | null; riskContext?: RiskSourceContext; opportunity: Opportunity; profile: CompanyProfile; state: OpportunityState; onClose: () => void; onChangeState: (id: string, state: Pick<OpportunityState, 'favorite' | 'status'>) => void; statePending: boolean }) {
   const score = scoreOpportunity(opportunity, profile);
+  const [activeTab, setActiveTab] = useState<'overview' | 'risks'>('overview');
+  const riskSource = riskContext ?? { kind: 'demo' as const };
   return <div className="drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }} data-testid="opportunity-detail-overlay">
     <section className="detail-drawer page-enter" role="dialog" aria-modal="true" aria-labelledby="detail-title">
       <div className="drawer-top"><div className="drawer-eyebrow"><span className="eyebrow-dot" /> КАРТОЧКА ВОЗМОЖНОСТИ</div><button className="icon-button" onClick={onClose} aria-label="Закрыть карточку" data-testid="button-close-details"><X size={19} /></button></div>
@@ -118,23 +122,33 @@ export function OpportunityDetails({ opportunity, profile, state, onClose, onCha
         <h2 id="detail-title" className="detail-title font-display">{opportunity.title}</h2>
         <div className="buyer-line"><Building2 size={15} /><span>{opportunity.buyer}</span></div>
         {dataNotice !== null && <div className="detail-demo-note"><Database size={14} /><span>{dataNotice === undefined ? 'Демо-данные — не реальные закупки' : dataNotice?.title}</span></div>}
-        {metadata}
         <div className="detail-state-controls">
           <button className={`favorite-control ${state.favorite ? 'is-favorite' : ''}`} aria-pressed={state.favorite} aria-label={state.favorite ? 'Убрать из избранного' : 'Добавить в избранное'} onClick={() => onChangeState(opportunity.id, { favorite: !state.favorite, status: state.status })} disabled={statePending} data-testid="button-detail-favorite"><Heart size={16} fill={state.favorite ? 'currentColor' : 'none'} />{state.favorite ? 'В избранном' : 'В избранное'}</button>
           <label className="status-control"><span>Статус</span><select value={state.status} onChange={(event) => onChangeState(opportunity.id, { favorite: state.favorite, status: event.target.value as OpportunityStatus })} disabled={statePending} aria-label="Статус возможности" data-testid="select-detail-status">{statuses.map((status) => <option key={status}>{status}</option>)}</select><ChevronDown size={13} /></label>
         </div>
-        <div className="detail-score-card">
-          <div className="detail-score-heading"><div><div className="mini-label">СОВПАДЕНИЕ С ПРОФИЛЕМ</div><div className="text-xs text-muted-foreground">Оценка обновляется с профилем</div></div><ScorePill score={score.total} large reason={score.blockingReasons.join(' ')} /></div>
-          <ScoreBreakdownView breakdown={score} />
+        <div className="opportunity-detail-tabs" role="tablist" aria-label="Разделы карточки закупки">
+          <button type="button" role="tab" id="opportunity-overview-tab" aria-selected={activeTab === 'overview'} aria-controls="opportunity-detail-tabpanel" className={activeTab === 'overview' ? 'is-active' : ''} onClick={() => setActiveTab('overview')} data-testid="tab-opportunity-overview">Обзор</button>
+          <button type="button" role="tab" id="opportunity-risks-tab" aria-selected={activeTab === 'risks'} aria-controls="opportunity-detail-tabpanel" className={activeTab === 'risks' ? 'is-active' : ''} onClick={() => setActiveTab('risks')} data-testid="tab-opportunity-risks"><ShieldCheck size={14} />Риски</button>
         </div>
-        <div className="detail-info-grid">
-          <div className="detail-info-block"><span className="mini-label">БЮДЖЕТ ЗАКУПКИ</span><strong><BudgetAmount inline opportunity={opportunity} /></strong>{score.budget.status !== 'unknown' && <span className={`budget-assessment budget-${score.budget.status}`} title={score.budget.explanation}>{score.budget.label}</span>}</div>
-          <div className="detail-info-block"><span className="mini-label">СРОК ПОДАЧИ</span><strong><CalendarDays size={14} />{deadlineLabel(opportunity.deadline)}</strong></div>
+        <div id="opportunity-detail-tabpanel" role="tabpanel" aria-labelledby={activeTab === 'overview' ? 'opportunity-overview-tab' : 'opportunity-risks-tab'}>
+          {activeTab === 'risks'
+            ? <OpportunityRiskPanel key={opportunity.id} opportunity={opportunity} source={riskSource} />
+            : <div data-testid="opportunity-overview-panel">
+              {metadata}
+              <div className="detail-score-card">
+                <div className="detail-score-heading"><div><div className="mini-label">СОВПАДЕНИЕ С ПРОФИЛЕМ</div><div className="text-xs text-muted-foreground">Оценка обновляется с профилем</div></div><ScorePill score={score.total} large reason={score.blockingReasons.join(' ')} /></div>
+                <ScoreBreakdownView breakdown={score} />
+              </div>
+              <div className="detail-info-grid">
+                <div className="detail-info-block"><span className="mini-label">БЮДЖЕТ ЗАКУПКИ</span><strong><BudgetAmount inline opportunity={opportunity} /></strong>{score.budget.status !== 'unknown' && <span className={`budget-assessment budget-${score.budget.status}`} title={score.budget.explanation}>{score.budget.label}</span>}</div>
+                <div className="detail-info-block"><span className="mini-label">СРОК ПОДАЧИ</span><strong><CalendarDays size={14} />{deadlineLabel(opportunity.deadline)}</strong></div>
+              </div>
+              <section className="detail-section"><h3>О возможности</h3><p>{opportunity.description}</p></section>
+              <OpportunityEconomicsPanel key={opportunity.id} opportunityId={opportunity.id} initialPrice={opportunity.budgetPrice ?? null} />
+              <section className="detail-section"><h3>Ключевые слова</h3><div className="flex flex-wrap gap-2">{opportunity.keywords.map((item) => <span className="keyword-chip" key={item}>{item}</span>)}</div></section>
+              {dataNotice !== null && <div className="detail-footnote">{dataNotice === undefined ? 'Запись создана для демонстрации работы DealPilot AI. Она не является официальным объявлением о закупке.' : dataNotice.footnote}</div>}
+            </div>}
         </div>
-        <section className="detail-section"><h3>О возможности</h3><p>{opportunity.description}</p></section>
-        <OpportunityEconomicsPanel key={opportunity.id} opportunityId={opportunity.id} initialPrice={opportunity.budgetPrice ?? null} />
-        <section className="detail-section"><h3>Ключевые слова</h3><div className="flex flex-wrap gap-2">{opportunity.keywords.map((item) => <span className="keyword-chip" key={item}>{item}</span>)}</div></section>
-        {dataNotice !== null && <div className="detail-footnote">{dataNotice === undefined ? 'Запись создана для демонстрации работы DealPilot AI. Она не является официальным объявлением о закупке.' : dataNotice.footnote}</div>}
       </div>
     </section>
   </div>;

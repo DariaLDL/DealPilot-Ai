@@ -1378,6 +1378,13 @@ export default function RealProcurementsPage({
             change(selected.item.id, s.favorite, s.status)
           }
           statePending={updater.isPending}
+          riskContext={{
+            kind: selected.item.isTest ? "test-import" : "user-import",
+            sourceUrl: selected.item.sourceUrl,
+            receivedAt: selected.item.receivedAt,
+            sourceVerified: false,
+            statusVerified: false,
+          }}
           dataNotice={
             selected.item.isTest
               ? {

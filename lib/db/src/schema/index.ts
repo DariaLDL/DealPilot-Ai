@@ -22,3 +22,4 @@ export * from "./imported-procurements";
 export * from "./procurement-import-log";
 export * from "./dealpilot-opportunity-economics";
 export * from "./dealpilot-economics-scenarios";
+export * from "./dealpilot-opportunity-risk-checklists";

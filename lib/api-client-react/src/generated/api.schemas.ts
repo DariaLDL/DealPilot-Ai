@@ -230,3 +230,41 @@ export interface EconomicsScenarioList {
   scenarios: EconomicsScenario[];
 }
 
+export type OpportunityRiskChecklistInputCheckedItemIdsItem = typeof OpportunityRiskChecklistInputCheckedItemIdsItem[keyof typeof OpportunityRiskChecklistInputCheckedItemIdsItem];
+
+
+export const OpportunityRiskChecklistInputCheckedItemIdsItem = {
+  'source-status': 'source-status',
+  documents: 'documents',
+  qualifications: 'qualifications',
+  security: 'security',
+  execution: 'execution',
+  economics: 'economics',
+  'record-data': 'record-data',
+} as const;
+
+export interface OpportunityRiskChecklistInput {
+  /** @maxItems 7 */
+  checkedItemIds: OpportunityRiskChecklistInputCheckedItemIdsItem[];
+}
+
+export type OpportunityRiskChecklistCheckedItemIdsItem = typeof OpportunityRiskChecklistCheckedItemIdsItem[keyof typeof OpportunityRiskChecklistCheckedItemIdsItem];
+
+
+export const OpportunityRiskChecklistCheckedItemIdsItem = {
+  'source-status': 'source-status',
+  documents: 'documents',
+  qualifications: 'qualifications',
+  security: 'security',
+  execution: 'execution',
+  economics: 'economics',
+  'record-data': 'record-data',
+} as const;
+
+export interface OpportunityRiskChecklist {
+  opportunityId: string;
+  checkedItemIds: OpportunityRiskChecklistCheckedItemIdsItem[];
+  /** @nullable */
+  updatedAt: string | null;
+}
+

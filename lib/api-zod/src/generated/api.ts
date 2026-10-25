@@ -520,6 +520,48 @@ export const SaveDealPilotEconomicsScenarioResponse = zod.object({
 
 
 /**
+ * @summary Read checklist state for one opportunity
+ */
+export const getDealPilotOpportunityRiskChecklistPathOpportunityIdRegExp = new RegExp('^(?:dp-0(?:0[1-9]|1[0-9]|20)|csv-[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})$');
+
+
+export const GetDealPilotOpportunityRiskChecklistParams = zod.object({
+  "opportunityId": zod.coerce.string().regex(getDealPilotOpportunityRiskChecklistPathOpportunityIdRegExp)
+})
+
+export const GetDealPilotOpportunityRiskChecklistResponse = zod.object({
+  "opportunityId": zod.string(),
+  "checkedItemIds": zod.array(zod.enum(['source-status', 'documents', 'qualifications', 'security', 'execution', 'economics', 'record-data'])),
+  "updatedAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Save checked checklist items for one opportunity
+ */
+export const saveDealPilotOpportunityRiskChecklistPathOpportunityIdRegExp = new RegExp('^(?:dp-0(?:0[1-9]|1[0-9]|20)|csv-[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})$');
+
+
+export const SaveDealPilotOpportunityRiskChecklistParams = zod.object({
+  "opportunityId": zod.coerce.string().regex(saveDealPilotOpportunityRiskChecklistPathOpportunityIdRegExp)
+})
+
+export const saveDealPilotOpportunityRiskChecklistBodyCheckedItemIdsMax = 7;
+
+
+
+export const SaveDealPilotOpportunityRiskChecklistBody = zod.object({
+  "checkedItemIds": zod.array(zod.enum(['source-status', 'documents', 'qualifications', 'security', 'execution', 'economics', 'record-data'])).max(saveDealPilotOpportunityRiskChecklistBodyCheckedItemIdsMax)
+})
+
+export const SaveDealPilotOpportunityRiskChecklistResponse = zod.object({
+  "opportunityId": zod.string(),
+  "checkedItemIds": zod.array(zod.enum(['source-status', 'documents', 'qualifications', 'security', 'execution', 'economics', 'record-data'])),
+  "updatedAt": zod.coerce.date().nullable()
+})
+
+
+/**
  * @summary Save a favorite flag and workflow status
  */
 export const updateDealPilotOpportunityPathOpportunityIdRegExp = new RegExp('^dp-0(?:0[1-9]|1[0-9]|20)$');

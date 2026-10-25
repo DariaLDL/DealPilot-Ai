@@ -3,3 +3,4 @@
 - [Browser library compatibility](browser-library-compatibility.md) — passing Node tests and a production build does not prove a new library works in Vite preview.
 - [CSV provenance](csv-provenance.md) — separate demo, test and user-imported data; never infer procurement categories from the company profile.
 - [Preview verification](preview-verification.md) — distinguish working app URLs and simulated iframe downloads from the user's actual editor Preview.
+- [DealPilot additive changes](dealpilot-additive-changes.md) — extend the existing procurement workflows without replacing or deleting working features.
