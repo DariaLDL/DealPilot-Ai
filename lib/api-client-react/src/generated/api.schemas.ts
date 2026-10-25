@@ -164,3 +164,33 @@ export interface DealPilotWorkspace {
   states: OpportunityState[];
 }
 
+/**
+ * @minimum 0
+ * @maximum 999999999999.99
+ * @nullable
+ */
+export type EconomicsAmount = number | null;
+
+export interface OpportunityEconomicsInput {
+  initialPrice: EconomicsAmount | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  plannedDiscountPercent: number;
+  productCost: EconomicsAmount | null;
+  logistics: EconomicsAmount | null;
+  installation: EconomicsAmount | null;
+  bankGuarantee: EconomicsAmount | null;
+  otherCosts: EconomicsAmount | null;
+}
+
+export type OpportunityEconomics = OpportunityEconomicsInput & {
+  opportunityId: string;
+  updatedAt: string;
+};
+
+export interface OpportunityEconomicsList {
+  economics: OpportunityEconomics[];
+}
+

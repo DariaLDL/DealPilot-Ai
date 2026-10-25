@@ -27,6 +27,9 @@ import type {
   HealthStatus,
   ImportedProcurement,
   ImportedProcurementList,
+  OpportunityEconomics,
+  OpportunityEconomicsInput,
+  OpportunityEconomicsList,
   OpportunityState,
   OpportunityStateInput,
   ProcurementCsvInput,
@@ -609,6 +612,172 @@ export const useSaveDealPilotProfile = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getSaveDealPilotProfileMutationOptions(options));
+    }
+
+export const getGetDealPilotOpportunityEconomicsUrl = () => {
+
+
+
+
+  return `/api/dealpilot/opportunities/economics`
+}
+
+/**
+ * @summary List saved procurement economics for the current workspace
+ */
+export const getDealPilotOpportunityEconomics = async ( options?: Parameters<typeof customFetch>[1]): Promise<OpportunityEconomicsList> => {
+
+  return customFetch<OpportunityEconomicsList>(getGetDealPilotOpportunityEconomicsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDealPilotOpportunityEconomicsQueryKey = () => {
+    return [
+    `/api/dealpilot/opportunities/economics`
+    ] as const;
+    }
+
+
+export const getGetDealPilotOpportunityEconomicsQueryOptions = <TData = Awaited<ReturnType<typeof getDealPilotOpportunityEconomics>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDealPilotOpportunityEconomics>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDealPilotOpportunityEconomicsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDealPilotOpportunityEconomics>>> = ({ signal }) => getDealPilotOpportunityEconomics({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDealPilotOpportunityEconomics>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDealPilotOpportunityEconomicsQueryResult = NonNullable<Awaited<ReturnType<typeof getDealPilotOpportunityEconomics>>>
+export type GetDealPilotOpportunityEconomicsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List saved procurement economics for the current workspace
+ */
+
+export function useGetDealPilotOpportunityEconomics<TData = Awaited<ReturnType<typeof getDealPilotOpportunityEconomics>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDealPilotOpportunityEconomics>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDealPilotOpportunityEconomicsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveDealPilotOpportunityEconomicsUrl = (opportunityId: string,) => {
+
+
+
+
+  return `/api/dealpilot/opportunities/${opportunityId}/economics`
+}
+
+/**
+ * @summary Save planning economics for one opportunity
+ */
+export const saveDealPilotOpportunityEconomics = async (opportunityId: string,
+    opportunityEconomicsInput: OpportunityEconomicsInput, options?: Parameters<typeof customFetch>[1]): Promise<OpportunityEconomics> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OpportunityEconomics>(getSaveDealPilotOpportunityEconomicsUrl(opportunityId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(opportunityEconomicsInput)
+  }
+);}
+
+
+
+
+
+export const getSaveDealPilotOpportunityEconomicsMutationKey = () => ['saveDealPilotOpportunityEconomics'] as const;
+
+export const getSaveDealPilotOpportunityEconomicsMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveDealPilotOpportunityEconomics>>, TError,SaveDealPilotOpportunityEconomicsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveDealPilotOpportunityEconomics>>, TError,SaveDealPilotOpportunityEconomicsMutationVariables, TContext> => {
+
+const mutationKey = getSaveDealPilotOpportunityEconomicsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveDealPilotOpportunityEconomics>>, SaveDealPilotOpportunityEconomicsMutationVariables> = (props) => {
+          const {opportunityId,data} = props ?? {};
+
+          return  saveDealPilotOpportunityEconomics(opportunityId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveDealPilotOpportunityEconomicsMutationResult = NonNullable<Awaited<ReturnType<typeof saveDealPilotOpportunityEconomics>>>
+    export type SaveDealPilotOpportunityEconomicsMutationBody = BodyType<OpportunityEconomicsInput>
+    export type SaveDealPilotOpportunityEconomicsMutationError = ErrorType<Error>
+    export type SaveDealPilotOpportunityEconomicsMutationVariables = {opportunityId: string;data: BodyType<OpportunityEconomicsInput>}
+
+    /**
+ * @summary Save planning economics for one opportunity
+ */
+export const useSaveDealPilotOpportunityEconomics = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveDealPilotOpportunityEconomics>>, TError,SaveDealPilotOpportunityEconomicsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof saveDealPilotOpportunityEconomics>>,
+        TError,
+        SaveDealPilotOpportunityEconomicsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveDealPilotOpportunityEconomicsMutationOptions(options));
     }
 
 export const getUpdateDealPilotOpportunityUrl = (opportunityId: string,) => {

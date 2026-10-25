@@ -20,3 +20,4 @@
 export * from "./dealpilot";
 export * from "./imported-procurements";
 export * from "./procurement-import-log";
+export * from "./dealpilot-opportunity-economics";

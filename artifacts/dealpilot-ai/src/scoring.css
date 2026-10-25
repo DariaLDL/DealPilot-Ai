@@ -20,3 +20,38 @@
 .detail-info-block .budget-assessment { font-size: 11px; line-height: 1.5; margin-top: 6px; }
 .fit-criterion p { margin-top: 5px; color: hsl(var(--muted-foreground)); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
 .formula-labels { grid-template-columns: repeat(3, 1fr); }
+.economics-panel { padding:15px; border:1px solid hsl(var(--border)); border-radius:8px; background:hsl(var(--card)); }
+.economics-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.economics-heading h3 { margin:0; font-family:var(--app-font-serif); font-size:14px; font-weight:800; }
+.economics-heading p { margin:4px 0 0; color:hsl(var(--muted-foreground)); font-size:9px; }
+.economics-saved-mark { color:hsl(var(--muted-foreground)); font-size:8px; }
+.economics-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; margin-top:14px; }
+.economics-field { display:flex; min-width:0; flex-direction:column; gap:5px; color:#68746e; font-size:9px; font-weight:600; }
+.economics-field small { color:#92968f; font-size:8px; font-weight:400; line-height:1.45; }
+.economics-input-wrap { display:flex; min-width:0; align-items:center; gap:6px; height:36px; padding:0 9px; border:1px solid hsl(var(--input)); border-radius:5px; background:#fffefa; }
+.economics-input-wrap:focus-within { border-color:hsl(var(--primary)); box-shadow:0 0 0 2px hsl(var(--primary) / .08); }
+.economics-input-wrap input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:hsl(var(--foreground)); font-family:var(--app-font-mono); font-size:10px; }
+.economics-input-wrap > span { color:#89938a; font-size:9px; }
+.economics-help { margin:10px 0 0; color:hsl(var(--muted-foreground)); font-size:9px; line-height:1.55; }
+.economics-results { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:13px; }
+.economics-results > div { display:flex; min-width:0; flex-direction:column; gap:5px; padding:9px; border:1px solid hsl(var(--border)); border-radius:6px; background:hsl(var(--background)); }
+.economics-results > div:last-child { grid-column:1 / -1; }
+.economics-results span { color:hsl(var(--muted-foreground)); font-size:8px; line-height:1.45; }
+.economics-results strong { color:#344b4a; font-family:var(--app-font-mono); font-size:10px; overflow-wrap:anywhere; }
+.economics-results .economics-result-loss { border-color:#edc9bd; background:#fbf1ed; }
+.economics-results .economics-result-loss strong { color:#a33e30; }
+.economics-results .economics-result-profit strong { color:#236950; }
+.economics-warning,.economics-success,.economics-error,.economics-inline-message { margin-top:9px; padding:9px 10px; border-radius:5px; font-size:9px; line-height:1.55; }
+.economics-warning { border:1px solid #edc9bd; background:#fbf1ed; color:#a33e30; font-weight:700; }
+.economics-success { border:1px solid #cfe3d6; background:#eef6f0; color:#236950; }
+.economics-error { border:1px solid #edc9bd; background:#fbf1ed; color:#a33e30; }
+.economics-error button { margin-left:4px; color:#28574c; text-decoration:underline; }
+.economics-actions { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-top:12px; padding-top:11px; border-top:1px solid hsl(var(--border)); }
+.economics-actions > span { max-width:310px; color:hsl(var(--muted-foreground)); font-size:8px; line-height:1.5; }
+@media(max-width:480px) {
+  .economics-panel { padding:12px; }
+  .economics-fields,.economics-results { grid-template-columns:minmax(0,1fr); }
+  .economics-results > div:last-child { grid-column:auto; }
+  .economics-actions { align-items:stretch; flex-direction:column; }
+  .economics-actions .button-primary { width:100%; }
+}

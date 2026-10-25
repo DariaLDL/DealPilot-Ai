@@ -264,6 +264,149 @@ export const SaveDealPilotProfileResponse = zod.object({
 
 
 /**
+ * @summary List saved procurement economics for the current workspace
+ */
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneInitialPriceMin = 0;
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneInitialPriceMax = 999999999999.99;
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneInitialPriceMultipleOf = 0.01;
+
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOnePlannedDiscountPercentMin = 0;
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOnePlannedDiscountPercentMax = 100;
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOnePlannedDiscountPercentMultipleOf = 0.01;
+
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneProductCostMin = 0;
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneProductCostMax = 999999999999.99;
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneProductCostMultipleOf = 0.01;
+
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneLogisticsMin = 0;
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneLogisticsMax = 999999999999.99;
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneLogisticsMultipleOf = 0.01;
+
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneInstallationMin = 0;
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneInstallationMax = 999999999999.99;
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneInstallationMultipleOf = 0.01;
+
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneBankGuaranteeMin = 0;
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneBankGuaranteeMax = 999999999999.99;
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneBankGuaranteeMultipleOf = 0.01;
+
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneOtherCostsMin = 0;
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneOtherCostsMax = 999999999999.99;
+export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneOtherCostsMultipleOf = 0.01;
+
+
+
+export const GetDealPilotOpportunityEconomicsResponse = zod.object({
+  "economics": zod.array(zod.object({
+  "initialPrice": zod.number().min(getDealPilotOpportunityEconomicsResponseEconomicsItemOneInitialPriceMin).max(getDealPilotOpportunityEconomicsResponseEconomicsItemOneInitialPriceMax).multipleOf(getDealPilotOpportunityEconomicsResponseEconomicsItemOneInitialPriceMultipleOf).nullable(),
+  "plannedDiscountPercent": zod.number().min(getDealPilotOpportunityEconomicsResponseEconomicsItemOnePlannedDiscountPercentMin).max(getDealPilotOpportunityEconomicsResponseEconomicsItemOnePlannedDiscountPercentMax).multipleOf(getDealPilotOpportunityEconomicsResponseEconomicsItemOnePlannedDiscountPercentMultipleOf),
+  "productCost": zod.number().min(getDealPilotOpportunityEconomicsResponseEconomicsItemOneProductCostMin).max(getDealPilotOpportunityEconomicsResponseEconomicsItemOneProductCostMax).multipleOf(getDealPilotOpportunityEconomicsResponseEconomicsItemOneProductCostMultipleOf).nullable(),
+  "logistics": zod.number().min(getDealPilotOpportunityEconomicsResponseEconomicsItemOneLogisticsMin).max(getDealPilotOpportunityEconomicsResponseEconomicsItemOneLogisticsMax).multipleOf(getDealPilotOpportunityEconomicsResponseEconomicsItemOneLogisticsMultipleOf).nullable(),
+  "installation": zod.number().min(getDealPilotOpportunityEconomicsResponseEconomicsItemOneInstallationMin).max(getDealPilotOpportunityEconomicsResponseEconomicsItemOneInstallationMax).multipleOf(getDealPilotOpportunityEconomicsResponseEconomicsItemOneInstallationMultipleOf).nullable(),
+  "bankGuarantee": zod.number().min(getDealPilotOpportunityEconomicsResponseEconomicsItemOneBankGuaranteeMin).max(getDealPilotOpportunityEconomicsResponseEconomicsItemOneBankGuaranteeMax).multipleOf(getDealPilotOpportunityEconomicsResponseEconomicsItemOneBankGuaranteeMultipleOf).nullable(),
+  "otherCosts": zod.number().min(getDealPilotOpportunityEconomicsResponseEconomicsItemOneOtherCostsMin).max(getDealPilotOpportunityEconomicsResponseEconomicsItemOneOtherCostsMax).multipleOf(getDealPilotOpportunityEconomicsResponseEconomicsItemOneOtherCostsMultipleOf).nullable()
+}).and(zod.object({
+  "opportunityId": zod.string(),
+  "updatedAt": zod.coerce.date()
+})))
+})
+
+
+/**
+ * @summary Save planning economics for one opportunity
+ */
+export const saveDealPilotOpportunityEconomicsPathOpportunityIdRegExp = new RegExp('^(?:dp-0(?:0[1-9]|1[0-9]|20)|csv-[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})$');
+
+
+export const SaveDealPilotOpportunityEconomicsParams = zod.object({
+  "opportunityId": zod.coerce.string().regex(saveDealPilotOpportunityEconomicsPathOpportunityIdRegExp)
+})
+
+export const saveDealPilotOpportunityEconomicsBodyInitialPriceMin = 0;
+export const saveDealPilotOpportunityEconomicsBodyInitialPriceMax = 999999999999.99;
+export const saveDealPilotOpportunityEconomicsBodyInitialPriceMultipleOf = 0.01;
+
+export const saveDealPilotOpportunityEconomicsBodyPlannedDiscountPercentMin = 0;
+export const saveDealPilotOpportunityEconomicsBodyPlannedDiscountPercentMax = 100;
+export const saveDealPilotOpportunityEconomicsBodyPlannedDiscountPercentMultipleOf = 0.01;
+
+export const saveDealPilotOpportunityEconomicsBodyProductCostMin = 0;
+export const saveDealPilotOpportunityEconomicsBodyProductCostMax = 999999999999.99;
+export const saveDealPilotOpportunityEconomicsBodyProductCostMultipleOf = 0.01;
+
+export const saveDealPilotOpportunityEconomicsBodyLogisticsMin = 0;
+export const saveDealPilotOpportunityEconomicsBodyLogisticsMax = 999999999999.99;
+export const saveDealPilotOpportunityEconomicsBodyLogisticsMultipleOf = 0.01;
+
+export const saveDealPilotOpportunityEconomicsBodyInstallationMin = 0;
+export const saveDealPilotOpportunityEconomicsBodyInstallationMax = 999999999999.99;
+export const saveDealPilotOpportunityEconomicsBodyInstallationMultipleOf = 0.01;
+
+export const saveDealPilotOpportunityEconomicsBodyBankGuaranteeMin = 0;
+export const saveDealPilotOpportunityEconomicsBodyBankGuaranteeMax = 999999999999.99;
+export const saveDealPilotOpportunityEconomicsBodyBankGuaranteeMultipleOf = 0.01;
+
+export const saveDealPilotOpportunityEconomicsBodyOtherCostsMin = 0;
+export const saveDealPilotOpportunityEconomicsBodyOtherCostsMax = 999999999999.99;
+export const saveDealPilotOpportunityEconomicsBodyOtherCostsMultipleOf = 0.01;
+
+
+
+export const SaveDealPilotOpportunityEconomicsBody = zod.object({
+  "initialPrice": zod.number().min(saveDealPilotOpportunityEconomicsBodyInitialPriceMin).max(saveDealPilotOpportunityEconomicsBodyInitialPriceMax).multipleOf(saveDealPilotOpportunityEconomicsBodyInitialPriceMultipleOf).nullable(),
+  "plannedDiscountPercent": zod.number().min(saveDealPilotOpportunityEconomicsBodyPlannedDiscountPercentMin).max(saveDealPilotOpportunityEconomicsBodyPlannedDiscountPercentMax).multipleOf(saveDealPilotOpportunityEconomicsBodyPlannedDiscountPercentMultipleOf),
+  "productCost": zod.number().min(saveDealPilotOpportunityEconomicsBodyProductCostMin).max(saveDealPilotOpportunityEconomicsBodyProductCostMax).multipleOf(saveDealPilotOpportunityEconomicsBodyProductCostMultipleOf).nullable(),
+  "logistics": zod.number().min(saveDealPilotOpportunityEconomicsBodyLogisticsMin).max(saveDealPilotOpportunityEconomicsBodyLogisticsMax).multipleOf(saveDealPilotOpportunityEconomicsBodyLogisticsMultipleOf).nullable(),
+  "installation": zod.number().min(saveDealPilotOpportunityEconomicsBodyInstallationMin).max(saveDealPilotOpportunityEconomicsBodyInstallationMax).multipleOf(saveDealPilotOpportunityEconomicsBodyInstallationMultipleOf).nullable(),
+  "bankGuarantee": zod.number().min(saveDealPilotOpportunityEconomicsBodyBankGuaranteeMin).max(saveDealPilotOpportunityEconomicsBodyBankGuaranteeMax).multipleOf(saveDealPilotOpportunityEconomicsBodyBankGuaranteeMultipleOf).nullable(),
+  "otherCosts": zod.number().min(saveDealPilotOpportunityEconomicsBodyOtherCostsMin).max(saveDealPilotOpportunityEconomicsBodyOtherCostsMax).multipleOf(saveDealPilotOpportunityEconomicsBodyOtherCostsMultipleOf).nullable()
+})
+
+export const saveDealPilotOpportunityEconomicsResponseOneInitialPriceMin = 0;
+export const saveDealPilotOpportunityEconomicsResponseOneInitialPriceMax = 999999999999.99;
+export const saveDealPilotOpportunityEconomicsResponseOneInitialPriceMultipleOf = 0.01;
+
+export const saveDealPilotOpportunityEconomicsResponseOnePlannedDiscountPercentMin = 0;
+export const saveDealPilotOpportunityEconomicsResponseOnePlannedDiscountPercentMax = 100;
+export const saveDealPilotOpportunityEconomicsResponseOnePlannedDiscountPercentMultipleOf = 0.01;
+
+export const saveDealPilotOpportunityEconomicsResponseOneProductCostMin = 0;
+export const saveDealPilotOpportunityEconomicsResponseOneProductCostMax = 999999999999.99;
+export const saveDealPilotOpportunityEconomicsResponseOneProductCostMultipleOf = 0.01;
+
+export const saveDealPilotOpportunityEconomicsResponseOneLogisticsMin = 0;
+export const saveDealPilotOpportunityEconomicsResponseOneLogisticsMax = 999999999999.99;
+export const saveDealPilotOpportunityEconomicsResponseOneLogisticsMultipleOf = 0.01;
+
+export const saveDealPilotOpportunityEconomicsResponseOneInstallationMin = 0;
+export const saveDealPilotOpportunityEconomicsResponseOneInstallationMax = 999999999999.99;
+export const saveDealPilotOpportunityEconomicsResponseOneInstallationMultipleOf = 0.01;
+
+export const saveDealPilotOpportunityEconomicsResponseOneBankGuaranteeMin = 0;
+export const saveDealPilotOpportunityEconomicsResponseOneBankGuaranteeMax = 999999999999.99;
+export const saveDealPilotOpportunityEconomicsResponseOneBankGuaranteeMultipleOf = 0.01;
+
+export const saveDealPilotOpportunityEconomicsResponseOneOtherCostsMin = 0;
+export const saveDealPilotOpportunityEconomicsResponseOneOtherCostsMax = 999999999999.99;
+export const saveDealPilotOpportunityEconomicsResponseOneOtherCostsMultipleOf = 0.01;
+
+
+
+export const SaveDealPilotOpportunityEconomicsResponse = zod.object({
+  "initialPrice": zod.number().min(saveDealPilotOpportunityEconomicsResponseOneInitialPriceMin).max(saveDealPilotOpportunityEconomicsResponseOneInitialPriceMax).multipleOf(saveDealPilotOpportunityEconomicsResponseOneInitialPriceMultipleOf).nullable(),
+  "plannedDiscountPercent": zod.number().min(saveDealPilotOpportunityEconomicsResponseOnePlannedDiscountPercentMin).max(saveDealPilotOpportunityEconomicsResponseOnePlannedDiscountPercentMax).multipleOf(saveDealPilotOpportunityEconomicsResponseOnePlannedDiscountPercentMultipleOf),
+  "productCost": zod.number().min(saveDealPilotOpportunityEconomicsResponseOneProductCostMin).max(saveDealPilotOpportunityEconomicsResponseOneProductCostMax).multipleOf(saveDealPilotOpportunityEconomicsResponseOneProductCostMultipleOf).nullable(),
+  "logistics": zod.number().min(saveDealPilotOpportunityEconomicsResponseOneLogisticsMin).max(saveDealPilotOpportunityEconomicsResponseOneLogisticsMax).multipleOf(saveDealPilotOpportunityEconomicsResponseOneLogisticsMultipleOf).nullable(),
+  "installation": zod.number().min(saveDealPilotOpportunityEconomicsResponseOneInstallationMin).max(saveDealPilotOpportunityEconomicsResponseOneInstallationMax).multipleOf(saveDealPilotOpportunityEconomicsResponseOneInstallationMultipleOf).nullable(),
+  "bankGuarantee": zod.number().min(saveDealPilotOpportunityEconomicsResponseOneBankGuaranteeMin).max(saveDealPilotOpportunityEconomicsResponseOneBankGuaranteeMax).multipleOf(saveDealPilotOpportunityEconomicsResponseOneBankGuaranteeMultipleOf).nullable(),
+  "otherCosts": zod.number().min(saveDealPilotOpportunityEconomicsResponseOneOtherCostsMin).max(saveDealPilotOpportunityEconomicsResponseOneOtherCostsMax).multipleOf(saveDealPilotOpportunityEconomicsResponseOneOtherCostsMultipleOf).nullable()
+}).and(zod.object({
+  "opportunityId": zod.string(),
+  "updatedAt": zod.coerce.date()
+}))
+
+
+/**
  * @summary Save a favorite flag and workflow status
  */
 export const updateDealPilotOpportunityPathOpportunityIdRegExp = new RegExp('^dp-0(?:0[1-9]|1[0-9]|20)$');

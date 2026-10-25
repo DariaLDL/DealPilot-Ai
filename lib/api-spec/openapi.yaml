@@ -130,6 +130,49 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CompanyProfile"
+  /dealpilot/opportunities/economics:
+    get:
+      operationId: getDealPilotOpportunityEconomics
+      tags: [dealpilot]
+      summary: List saved procurement economics for the current workspace
+      responses:
+        "200":
+          description: Per-opportunity planning inputs and update timestamps
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpportunityEconomicsList"
+  /dealpilot/opportunities/{opportunityId}/economics:
+    put:
+      operationId: saveDealPilotOpportunityEconomics
+      tags: [dealpilot]
+      summary: Save planning economics for one opportunity
+      parameters:
+        - name: opportunityId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^(?:dp-0(?:0[1-9]|1[0-9]|20)|csv-[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpportunityEconomicsInput"
+      responses:
+        "200":
+          description: Saved planning economics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpportunityEconomics"
+        "400":
+          description: Invalid opportunity identifier or economics values
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /dealpilot/opportunities/{opportunityId}:
     put:
       operationId: updateDealPilotOpportunity
@@ -362,4 +405,42 @@ components:
       required:
         - profile
         - states
+    OpportunityEconomicsInput:
+      type: object
+      required:
+        - initialPrice
+        - plannedDiscountPercent
+        - productCost
+        - logistics
+        - installation
+        - bankGuarantee
+        - otherCosts
+      properties:
+        initialPrice: { $ref: "#/components/schemas/EconomicsAmount" }
+        plannedDiscountPercent: { type: number, minimum: 0, maximum: 100, multipleOf: 0.01 }
+        productCost: { $ref: "#/components/schemas/EconomicsAmount" }
+        logistics: { $ref: "#/components/schemas/EconomicsAmount" }
+        installation: { $ref: "#/components/schemas/EconomicsAmount" }
+        bankGuarantee: { $ref: "#/components/schemas/EconomicsAmount" }
+        otherCosts: { $ref: "#/components/schemas/EconomicsAmount" }
+    EconomicsAmount:
+      type: [number, "null"]
+      minimum: 0
+      maximum: 999999999999.99
+      multipleOf: 0.01
+    OpportunityEconomics:
+      allOf:
+        - $ref: "#/components/schemas/OpportunityEconomicsInput"
+        - type: object
+          required: [opportunityId, updatedAt]
+          properties:
+            opportunityId: { type: string }
+            updatedAt: { type: string, format: date-time }
+    OpportunityEconomicsList:
+      type: object
+      required: [economics]
+      properties:
+        economics:
+          type: array
+          items: { $ref: "#/components/schemas/OpportunityEconomics" }
 

@@ -3,10 +3,15 @@ import { Router, type IRouter } from "express";
 import {
   db,
   dealpilotCompanyProfiles,
+  dealpilotOpportunityEconomics,
   dealpilotOpportunityStates,
 } from "@workspace/db";
 import {
+  GetDealPilotOpportunityEconomicsResponse,
   GetDealPilotWorkspaceResponse,
+  SaveDealPilotOpportunityEconomicsBody,
+  SaveDealPilotOpportunityEconomicsParams,
+  SaveDealPilotOpportunityEconomicsResponse,
   SaveDealPilotProfileBody,
   SaveDealPilotProfileResponse,
   UpdateDealPilotOpportunityBody,
@@ -18,6 +23,50 @@ import { dealpilotWorkspace } from "../middlewares/dealpilot-workspace";
 const router: IRouter = Router();
 
 router.use(dealpilotWorkspace);
+
+const serializeEconomics = (row: typeof dealpilotOpportunityEconomics.$inferSelect) => ({
+  ...row,
+  initialPrice: row.initialPrice === null ? null : Number(row.initialPrice),
+  productCost: row.productCost === null ? null : Number(row.productCost),
+  logistics: row.logistics === null ? null : Number(row.logistics),
+  installation: row.installation === null ? null : Number(row.installation),
+  bankGuarantee: row.bankGuarantee === null ? null : Number(row.bankGuarantee),
+  otherCosts: row.otherCosts === null ? null : Number(row.otherCosts),
+  plannedDiscountPercent: Number(row.plannedDiscountPercent),
+  updatedAt: row.updatedAt.toISOString(),
+});
+
+router.get("/dealpilot/opportunities/economics", async (_req, res): Promise<void> => {
+  const workspaceId = res.locals.workspaceId as string;
+  const rows = await db.select().from(dealpilotOpportunityEconomics)
+    .where(eq(dealpilotOpportunityEconomics.workspaceId, workspaceId));
+  res.json(GetDealPilotOpportunityEconomicsResponse.parse({
+    economics: rows.map(serializeEconomics),
+  }));
+});
+
+router.put("/dealpilot/opportunities/:opportunityId/economics", async (req, res): Promise<void> => {
+  const params = SaveDealPilotOpportunityEconomicsParams.safeParse(req.params);
+  const parsed = SaveDealPilotOpportunityEconomicsBody.safeParse(req.body);
+  if (!params.success || !parsed.success) {
+    res.status(400).json({ error: "Некорректный идентификатор закупки или значения экономики." });
+    return;
+  }
+  const workspaceId = res.locals.workspaceId as string;
+  const [saved] = await db.insert(dealpilotOpportunityEconomics)
+    .values({
+      workspaceId,
+      opportunityId: params.data.opportunityId,
+      ...parsed.data,
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: [dealpilotOpportunityEconomics.workspaceId, dealpilotOpportunityEconomics.opportunityId],
+      set: { ...parsed.data, updatedAt: new Date() },
+    })
+    .returning();
+  res.json(SaveDealPilotOpportunityEconomicsResponse.parse(serializeEconomics(saved!)));
+});
 
 router.get("/dealpilot/workspace", async (_req, res): Promise<void> => {
   const workspaceId = res.locals.workspaceId as string;

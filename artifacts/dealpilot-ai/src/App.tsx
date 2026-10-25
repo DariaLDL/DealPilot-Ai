@@ -6,6 +6,7 @@ import { getGetDealPilotWorkspaceQueryKey, useGetDealPilotWorkspace, useSaveDeal
 import { opportunities, industries, regions, type Opportunity } from './data/opportunities';
 import { defaultProfile, scoreOpportunity, type CompanyProfile, type ScoreBreakdown } from './lib/scoring';
 import { readBudget, matchesBudgetFilter } from './lib/budget';
+import OpportunityEconomicsPanel from './components/OpportunityEconomicsPanel';
 import NotFound from '@/pages/not-found';
 import RealProcurementsPage from '@/pages/RealProcurementsPage';
 import './scoring.css';
@@ -131,6 +132,7 @@ export function OpportunityDetails({ opportunity, profile, state, onClose, onCha
           <div className="detail-info-block"><span className="mini-label">СРОК ПОДАЧИ</span><strong><CalendarDays size={14} />{deadlineLabel(opportunity.deadline)}</strong></div>
         </div>
         <section className="detail-section"><h3>О возможности</h3><p>{opportunity.description}</p></section>
+        <OpportunityEconomicsPanel key={opportunity.id} opportunityId={opportunity.id} initialPrice={opportunity.budgetPrice ?? null} />
         <section className="detail-section"><h3>Ключевые слова</h3><div className="flex flex-wrap gap-2">{opportunity.keywords.map((item) => <span className="keyword-chip" key={item}>{item}</span>)}</div></section>
         {dataNotice !== null && <div className="detail-footnote">{dataNotice === undefined ? 'Запись создана для демонстрации работы DealPilot AI. Она не является официальным объявлением о закупке.' : dataNotice.footnote}</div>}
       </div>
