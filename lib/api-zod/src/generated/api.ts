@@ -407,6 +407,119 @@ export const SaveDealPilotOpportunityEconomicsResponse = zod.object({
 
 
 /**
+ * @summary List saved economics scenarios for one opportunity
+ */
+export const getDealPilotEconomicsScenariosPathOpportunityIdRegExp = new RegExp('^(?:dp-0(?:0[1-9]|1[0-9]|20)|csv-[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})$');
+
+
+export const GetDealPilotEconomicsScenariosParams = zod.object({
+  "opportunityId": zod.coerce.string().regex(getDealPilotEconomicsScenariosPathOpportunityIdRegExp)
+})
+
+export const getDealPilotEconomicsScenariosResponseScenariosItemOneDiscountPercentMin = 0;
+export const getDealPilotEconomicsScenariosResponseScenariosItemOneDiscountPercentMax = 50;
+export const getDealPilotEconomicsScenariosResponseScenariosItemOneDiscountPercentMultipleOf = 1;
+
+export const getDealPilotEconomicsScenariosResponseScenariosItemOneMinimumSalesMarginPercentMin = 0;
+export const getDealPilotEconomicsScenariosResponseScenariosItemOneMinimumSalesMarginPercentMax = 99.99;
+export const getDealPilotEconomicsScenariosResponseScenariosItemOneMinimumSalesMarginPercentMultipleOf = 0.01;
+
+export const getDealPilotEconomicsScenariosResponseScenariosItemTwoInitialPriceMin = 0;
+
+export const getDealPilotEconomicsScenariosResponseScenariosItemTwoProductCostMin = 0;
+
+export const getDealPilotEconomicsScenariosResponseScenariosItemTwoLogisticsMin = 0;
+
+export const getDealPilotEconomicsScenariosResponseScenariosItemTwoInstallationMin = 0;
+
+export const getDealPilotEconomicsScenariosResponseScenariosItemTwoBankGuaranteeMin = 0;
+
+export const getDealPilotEconomicsScenariosResponseScenariosItemTwoOtherCostsMin = 0;
+
+
+
+export const GetDealPilotEconomicsScenariosResponse = zod.object({
+  "scenarios": zod.array(zod.object({
+  "discountPercent": zod.number().min(getDealPilotEconomicsScenariosResponseScenariosItemOneDiscountPercentMin).max(getDealPilotEconomicsScenariosResponseScenariosItemOneDiscountPercentMax).multipleOf(getDealPilotEconomicsScenariosResponseScenariosItemOneDiscountPercentMultipleOf),
+  "minimumSalesMarginPercent": zod.number().min(getDealPilotEconomicsScenariosResponseScenariosItemOneMinimumSalesMarginPercentMin).max(getDealPilotEconomicsScenariosResponseScenariosItemOneMinimumSalesMarginPercentMax).multipleOf(getDealPilotEconomicsScenariosResponseScenariosItemOneMinimumSalesMarginPercentMultipleOf).nullable()
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "opportunityId": zod.string(),
+  "initialPrice": zod.number().min(getDealPilotEconomicsScenariosResponseScenariosItemTwoInitialPriceMin),
+  "productCost": zod.number().min(getDealPilotEconomicsScenariosResponseScenariosItemTwoProductCostMin),
+  "logistics": zod.number().min(getDealPilotEconomicsScenariosResponseScenariosItemTwoLogisticsMin),
+  "installation": zod.number().min(getDealPilotEconomicsScenariosResponseScenariosItemTwoInstallationMin),
+  "bankGuarantee": zod.number().min(getDealPilotEconomicsScenariosResponseScenariosItemTwoBankGuaranteeMin),
+  "otherCosts": zod.number().min(getDealPilotEconomicsScenariosResponseScenariosItemTwoOtherCostsMin),
+  "createdAt": zod.coerce.date()
+})))
+})
+
+
+/**
+ * @summary Save a scenario using the opportunity's current saved economics
+ */
+export const saveDealPilotEconomicsScenarioPathOpportunityIdRegExp = new RegExp('^(?:dp-0(?:0[1-9]|1[0-9]|20)|csv-[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})$');
+
+
+export const SaveDealPilotEconomicsScenarioParams = zod.object({
+  "opportunityId": zod.coerce.string().regex(saveDealPilotEconomicsScenarioPathOpportunityIdRegExp)
+})
+
+export const saveDealPilotEconomicsScenarioBodyDiscountPercentMin = 0;
+export const saveDealPilotEconomicsScenarioBodyDiscountPercentMax = 50;
+export const saveDealPilotEconomicsScenarioBodyDiscountPercentMultipleOf = 1;
+
+export const saveDealPilotEconomicsScenarioBodyMinimumSalesMarginPercentMin = 0;
+export const saveDealPilotEconomicsScenarioBodyMinimumSalesMarginPercentMax = 99.99;
+export const saveDealPilotEconomicsScenarioBodyMinimumSalesMarginPercentMultipleOf = 0.01;
+
+
+
+export const SaveDealPilotEconomicsScenarioBody = zod.object({
+  "discountPercent": zod.number().min(saveDealPilotEconomicsScenarioBodyDiscountPercentMin).max(saveDealPilotEconomicsScenarioBodyDiscountPercentMax).multipleOf(saveDealPilotEconomicsScenarioBodyDiscountPercentMultipleOf),
+  "minimumSalesMarginPercent": zod.number().min(saveDealPilotEconomicsScenarioBodyMinimumSalesMarginPercentMin).max(saveDealPilotEconomicsScenarioBodyMinimumSalesMarginPercentMax).multipleOf(saveDealPilotEconomicsScenarioBodyMinimumSalesMarginPercentMultipleOf).nullable()
+})
+
+export const saveDealPilotEconomicsScenarioResponseOneDiscountPercentMin = 0;
+export const saveDealPilotEconomicsScenarioResponseOneDiscountPercentMax = 50;
+export const saveDealPilotEconomicsScenarioResponseOneDiscountPercentMultipleOf = 1;
+
+export const saveDealPilotEconomicsScenarioResponseOneMinimumSalesMarginPercentMin = 0;
+export const saveDealPilotEconomicsScenarioResponseOneMinimumSalesMarginPercentMax = 99.99;
+export const saveDealPilotEconomicsScenarioResponseOneMinimumSalesMarginPercentMultipleOf = 0.01;
+
+export const saveDealPilotEconomicsScenarioResponseTwoInitialPriceMin = 0;
+
+export const saveDealPilotEconomicsScenarioResponseTwoProductCostMin = 0;
+
+export const saveDealPilotEconomicsScenarioResponseTwoLogisticsMin = 0;
+
+export const saveDealPilotEconomicsScenarioResponseTwoInstallationMin = 0;
+
+export const saveDealPilotEconomicsScenarioResponseTwoBankGuaranteeMin = 0;
+
+export const saveDealPilotEconomicsScenarioResponseTwoOtherCostsMin = 0;
+
+
+
+export const SaveDealPilotEconomicsScenarioResponse = zod.object({
+  "discountPercent": zod.number().min(saveDealPilotEconomicsScenarioResponseOneDiscountPercentMin).max(saveDealPilotEconomicsScenarioResponseOneDiscountPercentMax).multipleOf(saveDealPilotEconomicsScenarioResponseOneDiscountPercentMultipleOf),
+  "minimumSalesMarginPercent": zod.number().min(saveDealPilotEconomicsScenarioResponseOneMinimumSalesMarginPercentMin).max(saveDealPilotEconomicsScenarioResponseOneMinimumSalesMarginPercentMax).multipleOf(saveDealPilotEconomicsScenarioResponseOneMinimumSalesMarginPercentMultipleOf).nullable()
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "opportunityId": zod.string(),
+  "initialPrice": zod.number().min(saveDealPilotEconomicsScenarioResponseTwoInitialPriceMin),
+  "productCost": zod.number().min(saveDealPilotEconomicsScenarioResponseTwoProductCostMin),
+  "logistics": zod.number().min(saveDealPilotEconomicsScenarioResponseTwoLogisticsMin),
+  "installation": zod.number().min(saveDealPilotEconomicsScenarioResponseTwoInstallationMin),
+  "bankGuarantee": zod.number().min(saveDealPilotEconomicsScenarioResponseTwoBankGuaranteeMin),
+  "otherCosts": zod.number().min(saveDealPilotEconomicsScenarioResponseTwoOtherCostsMin),
+  "createdAt": zod.coerce.date()
+}))
+
+
+/**
  * @summary Save a favorite flag and workflow status
  */
 export const updateDealPilotOpportunityPathOpportunityIdRegExp = new RegExp('^dp-0(?:0[1-9]|1[0-9]|20)$');

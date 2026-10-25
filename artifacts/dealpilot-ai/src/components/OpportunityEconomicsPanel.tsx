@@ -4,6 +4,7 @@ import {
   getGetDealPilotOpportunityEconomicsQueryKey,
   useGetDealPilotOpportunityEconomics,
   useSaveDealPilotOpportunityEconomics,
+  type OpportunityEconomics,
   type OpportunityEconomicsInput,
 } from '@workspace/api-client-react';
 import {
@@ -11,6 +12,7 @@ import {
   MAX_ECONOMICS_AMOUNT,
   validateEconomicsInput,
 } from '@/lib/economics';
+import EconomicsScenarios from './EconomicsScenarios';
 
 const amountFields = [
   ['initialPrice', 'Начальная цена закупки'],
@@ -67,6 +69,12 @@ export default function OpportunityEconomicsPanel({ opportunityId, initialPrice 
 
   const result = useMemo(() => calculateEconomics(form), [form]);
   const validationError = validateEconomicsInput(form);
+  const savedEconomics = query.data?.economics.find((item) => item.opportunityId === opportunityId);
+  const baseFields: Array<keyof OpportunityEconomicsInput> = [
+    'initialPrice', 'plannedDiscountPercent', 'productCost', 'logistics',
+    'installation', 'bankGuarantee', 'otherCosts',
+  ];
+  const baseIsDirty = !savedEconomics || baseFields.some((field) => savedEconomics[field] !== form[field]);
   const updateAmount = (field: AmountField, raw: string) => {
     setSavedMessage(false);
     save.reset();
@@ -170,5 +178,6 @@ export default function OpportunityEconomicsPanel({ opportunityId, initialPrice 
         {save.isPending ? 'Сохраняем…' : 'Сохранить расчёт'}
       </button>
     </div>
+    <EconomicsScenarios opportunityId={opportunityId} savedEconomics={savedEconomics as OpportunityEconomics | undefined} baseIsDirty={baseIsDirty} />
   </section>;
 }

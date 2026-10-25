@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateEconomics, validateEconomicsInput, type EconomicsInput } from './economics.ts';
+import { calculateEconomics, calculateMaxDiscount, calculateScenario, STANDARD_SCENARIO_DISCOUNTS, validateEconomicsInput, type EconomicsInput } from './economics.ts';
 
 const example: EconomicsInput = {
   initialPrice: 1_000_000,
@@ -53,4 +53,31 @@ test('zero offer price has no undefined or infinite margin', () => {
   assert.equal(result.profit, 0);
   assert.equal(result.salesMarginPercent, null);
   assert.equal(result.unprofitable, false);
+});
+
+test('scenario calculations reuse the saved cost basis and cover the requested discounts', () => {
+  assert.deepEqual(STANDARD_SCENARIO_DISCOUNTS, [0, 5, 10, 15, 20, 25, 30]);
+  const at10 = calculateScenario(example, 10);
+  assert.equal(at10.offerPrice, 900_000);
+  assert.equal(at10.totalCosts, 555_000);
+  assert.equal(at10.profit, 345_000);
+  assert.equal(at10.salesMarginPercent, 38.33);
+  assert.equal(calculateScenario(example, 0).profit, 445_000);
+  assert.equal(calculateScenario(example, 50).profit, -55_000);
+});
+
+test('maximum break-even and target-margin discounts are solved and rounded', () => {
+  assert.deepEqual(calculateMaxDiscount(example), { maxDiscountPercent: 44.5, reason: null });
+  assert.deepEqual(calculateMaxDiscount(example, 10), { maxDiscountPercent: 38.33, reason: null });
+  assert.deepEqual(calculateMaxDiscount(example, 20), { maxDiscountPercent: 30.63, reason: null });
+  assert.deepEqual(calculateMaxDiscount({ ...example, productCost: 1_200_000 }, 10), { maxDiscountPercent: null, reason: 'unreachable' });
+});
+
+test('scenario bounds fail safely for zero price, incomplete expenses, and invalid margin goals', () => {
+  assert.deepEqual(calculateMaxDiscount({ ...example, initialPrice: 0 }), { maxDiscountPercent: null, reason: 'zero-price' });
+  assert.deepEqual(calculateMaxDiscount({ ...example, logistics: null }), { maxDiscountPercent: null, reason: 'incomplete' });
+  assert.deepEqual(calculateMaxDiscount(example, 100), { maxDiscountPercent: null, reason: 'target-not-set' });
+  const zeroPrice = calculateScenario({ ...example, initialPrice: 0 }, 50);
+  assert.equal(zeroPrice.profit, -555_000);
+  assert.equal(Number.isFinite(zeroPrice.profit), true);
 });

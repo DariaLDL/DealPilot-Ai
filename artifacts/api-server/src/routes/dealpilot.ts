@@ -1,13 +1,19 @@
-import { eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { Router, type IRouter } from "express";
 import {
   db,
   dealpilotCompanyProfiles,
+  dealpilotEconomicsScenarios,
   dealpilotOpportunityEconomics,
   dealpilotOpportunityStates,
 } from "@workspace/db";
 import {
+  GetDealPilotEconomicsScenariosParams,
+  GetDealPilotEconomicsScenariosResponse,
   GetDealPilotOpportunityEconomicsResponse,
+  SaveDealPilotEconomicsScenarioBody,
+  SaveDealPilotEconomicsScenarioParams,
+  SaveDealPilotEconomicsScenarioResponse,
   GetDealPilotWorkspaceResponse,
   SaveDealPilotOpportunityEconomicsBody,
   SaveDealPilotOpportunityEconomicsParams,
@@ -36,6 +42,19 @@ const serializeEconomics = (row: typeof dealpilotOpportunityEconomics.$inferSele
   updatedAt: row.updatedAt.toISOString(),
 });
 
+const serializeEconomicsScenario = (row: typeof dealpilotEconomicsScenarios.$inferSelect) => ({
+  ...row,
+  discountPercent: Number(row.discountPercent),
+  minimumSalesMarginPercent: row.minimumSalesMarginPercent === null ? null : Number(row.minimumSalesMarginPercent),
+  initialPrice: Number(row.initialPrice),
+  productCost: Number(row.productCost),
+  logistics: Number(row.logistics),
+  installation: Number(row.installation),
+  bankGuarantee: Number(row.bankGuarantee),
+  otherCosts: Number(row.otherCosts),
+  createdAt: row.createdAt.toISOString(),
+});
+
 router.get("/dealpilot/opportunities/economics", async (_req, res): Promise<void> => {
   const workspaceId = res.locals.workspaceId as string;
   const rows = await db.select().from(dealpilotOpportunityEconomics)
@@ -43,6 +62,58 @@ router.get("/dealpilot/opportunities/economics", async (_req, res): Promise<void
   res.json(GetDealPilotOpportunityEconomicsResponse.parse({
     economics: rows.map(serializeEconomics),
   }));
+});
+
+router.get("/dealpilot/opportunities/:opportunityId/economics-scenarios", async (req, res): Promise<void> => {
+  const params = GetDealPilotEconomicsScenariosParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: "Некорректный идентификатор закупки." });
+    return;
+  }
+  const rows = await db.select().from(dealpilotEconomicsScenarios)
+    .where(and(
+      eq(dealpilotEconomicsScenarios.workspaceId, res.locals.workspaceId as string),
+      eq(dealpilotEconomicsScenarios.opportunityId, params.data.opportunityId),
+    ))
+    .orderBy(asc(dealpilotEconomicsScenarios.createdAt));
+  res.json(GetDealPilotEconomicsScenariosResponse.parse({
+    scenarios: rows.map(serializeEconomicsScenario),
+  }));
+});
+
+router.post("/dealpilot/opportunities/:opportunityId/economics-scenarios", async (req, res): Promise<void> => {
+  const params = SaveDealPilotEconomicsScenarioParams.safeParse(req.params);
+  const parsed = SaveDealPilotEconomicsScenarioBody.safeParse(req.body);
+  if (!params.success || !parsed.success) {
+    res.status(400).json({ error: "Некорректный идентификатор закупки или параметры сценария." });
+    return;
+  }
+  const workspaceId = res.locals.workspaceId as string;
+  const [base] = await db.select().from(dealpilotOpportunityEconomics)
+    .where(and(
+      eq(dealpilotOpportunityEconomics.workspaceId, workspaceId),
+      eq(dealpilotOpportunityEconomics.opportunityId, params.data.opportunityId),
+    ));
+  const costs = base && [base.productCost, base.logistics, base.installation, base.bankGuarantee, base.otherCosts];
+  if (!base || base.initialPrice === null || base.initialPrice <= 0 || !costs || costs.some((value) => value === null)) {
+    res.status(409).json({ error: "Сначала сохраните цену больше нуля и все расходы в разделе «Экономика закупки»." });
+    return;
+  }
+  const [saved] = await db.insert(dealpilotEconomicsScenarios)
+    .values({
+      workspaceId,
+      opportunityId: params.data.opportunityId,
+      discountPercent: parsed.data.discountPercent,
+      minimumSalesMarginPercent: parsed.data.minimumSalesMarginPercent,
+      initialPrice: base.initialPrice,
+      productCost: base.productCost!,
+      logistics: base.logistics!,
+      installation: base.installation!,
+      bankGuarantee: base.bankGuarantee!,
+      otherCosts: base.otherCosts!,
+    })
+    .returning();
+  res.status(201).json(SaveDealPilotEconomicsScenarioResponse.parse(serializeEconomicsScenario(saved!)));
 });
 
 router.put("/dealpilot/opportunities/:opportunityId/economics", async (req, res): Promise<void> => {

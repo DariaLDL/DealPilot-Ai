@@ -173,6 +173,61 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /dealpilot/opportunities/{opportunityId}/economics-scenarios:
+    get:
+      operationId: getDealPilotEconomicsScenarios
+      tags: [dealpilot]
+      summary: List saved economics scenarios for one opportunity
+      parameters:
+        - name: opportunityId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^(?:dp-0(?:0[1-9]|1[0-9]|20)|csv-[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})$"
+      responses:
+        "200":
+          description: Saved scenarios based on the inputs at creation time
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EconomicsScenarioList"
+    post:
+      operationId: saveDealPilotEconomicsScenario
+      tags: [dealpilot]
+      summary: Save a scenario using the opportunity's current saved economics
+      parameters:
+        - name: opportunityId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^(?:dp-0(?:0[1-9]|1[0-9]|20)|csv-[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EconomicsScenarioInput"
+      responses:
+        "201":
+          description: Saved scenario with an immutable copy of its input assumptions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EconomicsScenario"
+        "400":
+          description: Invalid opportunity identifier or scenario values
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Base economics have not been saved completely or the price is zero
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /dealpilot/opportunities/{opportunityId}:
     put:
       operationId: updateDealPilotOpportunity
@@ -443,4 +498,36 @@ components:
         economics:
           type: array
           items: { $ref: "#/components/schemas/OpportunityEconomics" }
+    EconomicsScenarioInput:
+      type: object
+      required: [discountPercent, minimumSalesMarginPercent]
+      properties:
+        discountPercent: { type: number, minimum: 0, maximum: 50, multipleOf: 1 }
+        minimumSalesMarginPercent:
+          type: [number, "null"]
+          minimum: 0
+          maximum: 99.99
+          multipleOf: 0.01
+    EconomicsScenario:
+      allOf:
+        - $ref: "#/components/schemas/EconomicsScenarioInput"
+        - type: object
+          required: [id, opportunityId, initialPrice, productCost, logistics, installation, bankGuarantee, otherCosts, createdAt]
+          properties:
+            id: { type: string, format: uuid }
+            opportunityId: { type: string }
+            initialPrice: { type: number, minimum: 0 }
+            productCost: { type: number, minimum: 0 }
+            logistics: { type: number, minimum: 0 }
+            installation: { type: number, minimum: 0 }
+            bankGuarantee: { type: number, minimum: 0 }
+            otherCosts: { type: number, minimum: 0 }
+            createdAt: { type: string, format: date-time }
+    EconomicsScenarioList:
+      type: object
+      required: [scenarios]
+      properties:
+        scenarios:
+          type: array
+          items: { $ref: "#/components/schemas/EconomicsScenario" }
 

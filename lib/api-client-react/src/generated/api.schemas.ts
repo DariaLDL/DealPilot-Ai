@@ -194,3 +194,39 @@ export interface OpportunityEconomicsList {
   economics: OpportunityEconomics[];
 }
 
+export interface EconomicsScenarioInput {
+  /**
+     * @minimum 0
+     * @maximum 50
+     */
+  discountPercent: number;
+  /**
+     * @minimum 0
+     * @maximum 99.99
+     * @nullable
+     */
+  minimumSalesMarginPercent: number | null;
+}
+
+export type EconomicsScenario = EconomicsScenarioInput & {
+  id: string;
+  opportunityId: string;
+  /** @minimum 0 */
+  initialPrice: number;
+  /** @minimum 0 */
+  productCost: number;
+  /** @minimum 0 */
+  logistics: number;
+  /** @minimum 0 */
+  installation: number;
+  /** @minimum 0 */
+  bankGuarantee: number;
+  /** @minimum 0 */
+  otherCosts: number;
+  createdAt: string;
+};
+
+export interface EconomicsScenarioList {
+  scenarios: EconomicsScenario[];
+}
+

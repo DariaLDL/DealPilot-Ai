@@ -62,7 +62,60 @@ test('per-opportunity economics persist across reads and stay isolated by worksp
   const afterInvalid = await (await request('opportunities/economics')).json();
   assert.deepEqual(afterInvalid.economics, rows);
 
+  const scenarioRequest = { discountPercent: 5, minimumSalesMarginPercent: 10 };
+  const firstScenarioResponse = await request(`opportunities/${demoId}/economics-scenarios`, 'POST', scenarioRequest);
+  assert.equal(firstScenarioResponse.status, 201);
+  const firstScenario = await firstScenarioResponse.json();
+  assert.equal(firstScenario.discountPercent, 5);
+  assert.equal(firstScenario.minimumSalesMarginPercent, 10);
+  assert.equal(firstScenario.productCost, demoInput.productCost);
+  assert.equal(firstScenario.initialPrice, demoInput.initialPrice);
+
+  const secondScenarioResponse = await request(`opportunities/${demoId}/economics-scenarios`, 'POST', {
+    discountPercent: 17,
+    minimumSalesMarginPercent: null,
+  });
+  assert.equal(secondScenarioResponse.status, 201);
+  const secondScenario = await secondScenarioResponse.json();
+  assert.equal(secondScenario.discountPercent, 17);
+  assert.equal(secondScenario.minimumSalesMarginPercent, null);
+
+  const scenarioListResponse = await request(`opportunities/${demoId}/economics-scenarios`);
+  assert.equal(scenarioListResponse.status, 200);
+  const scenarios = (await scenarioListResponse.json()).scenarios;
+  assert.equal(scenarios.length, 2);
+  assert.deepEqual(new Set(scenarios.map((item: any) => item.discountPercent)), new Set([5, 17]));
+  assert.ok(scenarios.every((item: any) => item.productCost === demoInput.productCost));
+
+  const revisedBase = await request(`opportunities/${demoId}/economics`, 'PUT', { ...demoInput, productCost: 600_000 });
+  assert.equal(revisedBase.status, 200);
+  const scenariosAfterBaseEdit = (await (await request(`opportunities/${demoId}/economics-scenarios`)).json()).scenarios;
+  assert.ok(scenariosAfterBaseEdit.every((item: any) => item.productCost === demoInput.productCost));
+
+  const invalidScenario = await request(`opportunities/${demoId}/economics-scenarios`, 'POST', {
+    discountPercent: 51,
+    minimumSalesMarginPercent: 101,
+  });
+  assert.equal(invalidScenario.status, 400);
+  const incompleteBase = await request('opportunities/dp-004/economics-scenarios', 'POST', scenarioRequest);
+  assert.equal(incompleteBase.status, 409);
+  const zeroPriceBase = await request('opportunities/dp-005/economics', 'PUT', {
+    initialPrice: 0,
+    plannedDiscountPercent: 0,
+    productCost: 0,
+    logistics: 0,
+    installation: 0,
+    bankGuarantee: 0,
+    otherCosts: 0,
+  });
+  assert.equal(zeroPriceBase.status, 200);
+  const zeroPriceScenario = await request('opportunities/dp-005/economics-scenarios', 'POST', scenarioRequest);
+  assert.equal(zeroPriceScenario.status, 409);
+
   const otherWorkspace = await fetch('http://localhost:80/api/dealpilot/opportunities/economics');
   assert.equal(otherWorkspace.status, 200);
   assert.deepEqual((await otherWorkspace.json()).economics, []);
+  const otherWorkspaceScenarios = await fetch(`http://localhost:80/api/dealpilot/opportunities/${demoId}/economics-scenarios`);
+  assert.equal(otherWorkspaceScenarios.status, 200);
+  assert.deepEqual((await otherWorkspaceScenarios.json()).scenarios, []);
 });

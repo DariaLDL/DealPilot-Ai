@@ -17,6 +17,12 @@ export type EconomicsResult = {
   unprofitable: boolean;
 };
 
+export type DiscountLimit = {
+  maxDiscountPercent: number | null;
+  reason: 'incomplete' | 'zero-price' | 'unreachable' | 'target-not-set' | null;
+};
+
+export const STANDARD_SCENARIO_DISCOUNTS = [0, 5, 10, 15, 20, 25, 30] as const;
 export const MAX_ECONOMICS_AMOUNT = 999_999_999_999.99;
 
 const roundMoney = (amount: number) => Math.round((amount + Number.EPSILON) * 100) / 100;
@@ -42,6 +48,29 @@ export function calculateEconomics(input: EconomicsInput): EconomicsResult {
     salesMarginPercent,
     breakEvenOfferPrice: totalCosts,
     unprofitable: profit !== null && profit < 0,
+  };
+}
+
+export function calculateScenario(input: EconomicsInput, discountPercent: number): EconomicsResult {
+  return calculateEconomics({ ...input, plannedDiscountPercent: discountPercent });
+}
+
+export function calculateMaxDiscount(input: EconomicsInput, minimumSalesMarginPercent: number | null = null): DiscountLimit {
+  const base = calculateEconomics({ ...input, plannedDiscountPercent: 0 });
+  if (input.initialPrice === null || base.totalCosts === null) return { maxDiscountPercent: null, reason: 'incomplete' };
+  if (input.initialPrice <= 0) return { maxDiscountPercent: null, reason: 'zero-price' };
+  if (minimumSalesMarginPercent !== null && (!Number.isFinite(minimumSalesMarginPercent) || minimumSalesMarginPercent < 0 || minimumSalesMarginPercent >= 100)) {
+    return { maxDiscountPercent: null, reason: 'target-not-set' };
+  }
+
+  const requiredOffer = minimumSalesMarginPercent === null
+    ? base.totalCosts
+    : base.totalCosts / (1 - minimumSalesMarginPercent / 100);
+  const rawLimit = ((input.initialPrice - requiredOffer) / input.initialPrice) * 100;
+  if (rawLimit < -0.000001) return { maxDiscountPercent: null, reason: 'unreachable' };
+  return {
+    maxDiscountPercent: Math.round(Math.min(100, Math.max(0, rawLimit)) * 100) / 100,
+    reason: null,
   };
 }
 
