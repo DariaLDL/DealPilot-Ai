@@ -423,7 +423,7 @@ components:
           items: { $ref: "#/components/schemas/ImportedProcurement" }
     ImportedProcurement:
       type: object
-      required: [id, title, buyer, region, price, currency, receivedAt, verificationStatus, sourceCheck, publicationDate, platform, deadline, procurementNumber, sourceUrl, sourceKey, description, industry, isTest, favorite, status, importedAt]
+      required: [id, title, buyer, region, price, currency, receivedAt, verificationStatus, sourceCheck, publicationDate, platform, deadline, procurementNumber, sourceUrl, sourceKey, description, industry, isTest, favorite, status, favoritePriority, favoriteComment, favoriteWorkStatus, importedAt]
       properties:
         id: { type: string, format: uuid }
         title: { type: string }
@@ -453,6 +453,9 @@ components:
         isTest: { type: boolean }
         favorite: { type: boolean }
         status: { $ref: "#/components/schemas/OpportunityStatus" }
+        favoritePriority: { $ref: "#/components/schemas/FavoritePriority" }
+        favoriteComment: { type: string, maxLength: 2000 }
+        favoriteWorkStatus: { $ref: "#/components/schemas/FavoriteWorkStatus" }
         importedAt: { type: string, format: date-time }
     Error:
       type: object
@@ -476,6 +479,12 @@ components:
         - Готовлю предложение
         - Отправлено
         - Закрыта
+    FavoritePriority:
+      type: string
+      enum: [Высокий, Средний, Низкий]
+    FavoriteWorkStatus:
+      type: string
+      enum: [Изучаю, Готовлю заявку, Подана заявка, Отказались]
     CompanyProfileInput:
       type: object
       properties:
@@ -536,6 +545,13 @@ components:
           type: boolean
         status:
           $ref: "#/components/schemas/OpportunityStatus"
+        favoritePriority:
+          $ref: "#/components/schemas/FavoritePriority"
+        favoriteComment:
+          type: string
+          maxLength: 2000
+        favoriteWorkStatus:
+          $ref: "#/components/schemas/FavoriteWorkStatus"
       required:
         - favorite
         - status
@@ -548,6 +564,12 @@ components:
           type: boolean
         status:
           $ref: "#/components/schemas/OpportunityStatus"
+        favoritePriority:
+          $ref: "#/components/schemas/FavoritePriority"
+        favoriteComment:
+          type: string
+        favoriteWorkStatus:
+          $ref: "#/components/schemas/FavoriteWorkStatus"
         updatedAt:
           type: string
           format: date-time
@@ -555,6 +577,9 @@ components:
         - opportunityId
         - favorite
         - status
+        - favoritePriority
+        - favoriteComment
+        - favoriteWorkStatus
         - updatedAt
     DealPilotWorkspace:
       type: object

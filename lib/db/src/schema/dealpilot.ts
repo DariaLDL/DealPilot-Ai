@@ -31,6 +31,11 @@ export const dealpilotOpportunityStates = pgTable(
     opportunityId: text("opportunity_id").notNull(),
     favorite: boolean("favorite").notNull().default(false),
     status: text("status").notNull().default("Новая"),
+    favoritePriority: text("favorite_priority").notNull().default("Средний"),
+    favoriteComment: text("favorite_comment").notNull().default(""),
+    favoriteWorkStatus: text("favorite_work_status")
+      .notNull()
+      .default("Изучаю"),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

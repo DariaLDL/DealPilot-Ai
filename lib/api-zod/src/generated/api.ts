@@ -30,6 +30,10 @@ export const GetProcurementImportLogsResponse = zod.object({
 })
 
 
+export const getImportedProcurementsResponseOpportunitiesItemFavoriteCommentMax = 2000;
+
+
+
 export const GetImportedProcurementsResponse = zod.object({
   "opportunities": zod.array(zod.object({
   "id": zod.string().uuid(),
@@ -58,6 +62,9 @@ export const GetImportedProcurementsResponse = zod.object({
   "isTest": zod.boolean(),
   "favorite": zod.boolean(),
   "status": zod.enum(['Новая', 'Изучаю', 'Готовлю предложение', 'Отправлено', 'Закрыта']),
+  "favoritePriority": zod.enum(['Высокий', 'Средний', 'Низкий']),
+  "favoriteComment": zod.string().max(getImportedProcurementsResponseOpportunitiesItemFavoriteCommentMax),
+  "favoriteWorkStatus": zod.enum(['Изучаю', 'Готовлю заявку', 'Подана заявка', 'Отказались']),
   "importedAt": zod.coerce.date()
 }))
 })
@@ -96,10 +103,21 @@ export const UpdateImportedProcurementStateParams = zod.object({
   "id": zod.coerce.string().uuid()
 })
 
+export const updateImportedProcurementStateBodyFavoriteCommentMax = 2000;
+
+
+
 export const UpdateImportedProcurementStateBody = zod.object({
   "favorite": zod.boolean(),
-  "status": zod.enum(['Новая', 'Изучаю', 'Готовлю предложение', 'Отправлено', 'Закрыта'])
+  "status": zod.enum(['Новая', 'Изучаю', 'Готовлю предложение', 'Отправлено', 'Закрыта']),
+  "favoritePriority": zod.enum(['Высокий', 'Средний', 'Низкий']).optional(),
+  "favoriteComment": zod.string().max(updateImportedProcurementStateBodyFavoriteCommentMax).optional(),
+  "favoriteWorkStatus": zod.enum(['Изучаю', 'Готовлю заявку', 'Подана заявка', 'Отказались']).optional()
 })
+
+export const updateImportedProcurementStateResponseFavoriteCommentMax = 2000;
+
+
 
 export const UpdateImportedProcurementStateResponse = zod.object({
   "id": zod.string().uuid(),
@@ -128,6 +146,9 @@ export const UpdateImportedProcurementStateResponse = zod.object({
   "isTest": zod.boolean(),
   "favorite": zod.boolean(),
   "status": zod.enum(['Новая', 'Изучаю', 'Готовлю предложение', 'Отправлено', 'Закрыта']),
+  "favoritePriority": zod.enum(['Высокий', 'Средний', 'Низкий']),
+  "favoriteComment": zod.string().max(updateImportedProcurementStateResponseFavoriteCommentMax),
+  "favoriteWorkStatus": zod.enum(['Изучаю', 'Готовлю заявку', 'Подана заявка', 'Отказались']),
   "importedAt": zod.coerce.date()
 })
 
@@ -184,6 +205,9 @@ export const GetDealPilotWorkspaceResponse = zod.object({
   "opportunityId": zod.string(),
   "favorite": zod.boolean(),
   "status": zod.enum(['Новая', 'Изучаю', 'Готовлю предложение', 'Отправлено', 'Закрыта']),
+  "favoritePriority": zod.enum(['Высокий', 'Средний', 'Низкий']),
+  "favoriteComment": zod.string(),
+  "favoriteWorkStatus": zod.enum(['Изучаю', 'Готовлю заявку', 'Подана заявка', 'Отказались']),
   "updatedAt": zod.coerce.date()
 }))
 })
@@ -733,15 +757,25 @@ export const UpdateDealPilotOpportunityParams = zod.object({
   "opportunityId": zod.coerce.string().regex(updateDealPilotOpportunityPathOpportunityIdRegExp)
 })
 
+export const updateDealPilotOpportunityBodyFavoriteCommentMax = 2000;
+
+
+
 export const UpdateDealPilotOpportunityBody = zod.object({
   "favorite": zod.boolean(),
-  "status": zod.enum(['Новая', 'Изучаю', 'Готовлю предложение', 'Отправлено', 'Закрыта'])
+  "status": zod.enum(['Новая', 'Изучаю', 'Готовлю предложение', 'Отправлено', 'Закрыта']),
+  "favoritePriority": zod.enum(['Высокий', 'Средний', 'Низкий']).optional(),
+  "favoriteComment": zod.string().max(updateDealPilotOpportunityBodyFavoriteCommentMax).optional(),
+  "favoriteWorkStatus": zod.enum(['Изучаю', 'Готовлю заявку', 'Подана заявка', 'Отказались']).optional()
 })
 
 export const UpdateDealPilotOpportunityResponse = zod.object({
   "opportunityId": zod.string(),
   "favorite": zod.boolean(),
   "status": zod.enum(['Новая', 'Изучаю', 'Готовлю предложение', 'Отправлено', 'Закрыта']),
+  "favoritePriority": zod.enum(['Высокий', 'Средний', 'Низкий']),
+  "favoriteComment": zod.string(),
+  "favoriteWorkStatus": zod.enum(['Изучаю', 'Готовлю заявку', 'Подана заявка', 'Отказались']),
   "updatedAt": zod.coerce.date()
 })
 

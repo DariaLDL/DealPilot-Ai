@@ -21,6 +21,9 @@ export const importedProcurements = pgTable('dealpilot_imported_procurements', {
   isTest: boolean('is_test').notNull().default(false),
   favorite: boolean('favorite').notNull().default(false),
   status: text('status').notNull().default('Новая'),
+  favoritePriority: text('favorite_priority').notNull().default('Средний'),
+  favoriteComment: text('favorite_comment').notNull().default(''),
+  favoriteWorkStatus: text('favorite_work_status').notNull().default('Изучаю'),
   importedAt: timestamp('imported_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   uniqueIndex('dealpilot_imported_source_number_unique').on(table.workspaceId, table.sourceKey, table.procurementNumber),

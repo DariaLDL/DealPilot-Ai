@@ -5,11 +5,16 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { FavoritePriority } from './favoritePriority';
+import type { FavoriteWorkStatus } from './favoriteWorkStatus';
 import type { OpportunityStatus } from './opportunityStatus';
 
 export interface OpportunityState {
   opportunityId: string;
   favorite: boolean;
   status: OpportunityStatus;
+  favoritePriority: FavoritePriority;
+  favoriteComment: string;
+  favoriteWorkStatus: FavoriteWorkStatus;
   updatedAt: Date;
 }

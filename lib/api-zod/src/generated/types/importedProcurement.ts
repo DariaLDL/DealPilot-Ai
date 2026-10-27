@@ -5,6 +5,8 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { FavoritePriority } from './favoritePriority';
+import type { FavoriteWorkStatus } from './favoriteWorkStatus';
 import type { ImportedProcurementSourceCheck } from './importedProcurementSourceCheck';
 import type { ImportedProcurementVerificationStatus } from './importedProcurementVerificationStatus';
 import type { OpportunityStatus } from './opportunityStatus';
@@ -33,5 +35,9 @@ export interface ImportedProcurement {
   isTest: boolean;
   favorite: boolean;
   status: OpportunityStatus;
+  favoritePriority: FavoritePriority;
+  /** @maxLength 2000 */
+  favoriteComment: string;
+  favoriteWorkStatus: FavoriteWorkStatus;
   importedAt: Date;
 }

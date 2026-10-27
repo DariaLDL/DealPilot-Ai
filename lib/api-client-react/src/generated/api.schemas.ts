@@ -72,6 +72,25 @@ export const OpportunityStatus = {
   Закрыта: 'Закрыта',
 } as const;
 
+export type FavoritePriority = typeof FavoritePriority[keyof typeof FavoritePriority];
+
+
+export const FavoritePriority = {
+  Высокий: 'Высокий',
+  Средний: 'Средний',
+  Низкий: 'Низкий',
+} as const;
+
+export type FavoriteWorkStatus = typeof FavoriteWorkStatus[keyof typeof FavoriteWorkStatus];
+
+
+export const FavoriteWorkStatus = {
+  Изучаю: 'Изучаю',
+  Готовлю_заявку: 'Готовлю заявку',
+  Подана_заявка: 'Подана заявка',
+  Отказались: 'Отказались',
+} as const;
+
 export type ImportedProcurementSourceCheck = {
   domain: string;
   isEisDomain: boolean;
@@ -104,6 +123,10 @@ export interface ImportedProcurement {
   isTest: boolean;
   favorite: boolean;
   status: OpportunityStatus;
+  favoritePriority: FavoritePriority;
+  /** @maxLength 2000 */
+  favoriteComment: string;
+  favoriteWorkStatus: FavoriteWorkStatus;
   importedAt: string;
 }
 
@@ -150,12 +173,19 @@ export type CompanyProfile = CompanyProfileInput & {
 export interface OpportunityStateInput {
   favorite: boolean;
   status: OpportunityStatus;
+  favoritePriority?: FavoritePriority;
+  /** @maxLength 2000 */
+  favoriteComment?: string;
+  favoriteWorkStatus?: FavoriteWorkStatus;
 }
 
 export interface OpportunityState {
   opportunityId: string;
   favorite: boolean;
   status: OpportunityStatus;
+  favoritePriority: FavoritePriority;
+  favoriteComment: string;
+  favoriteWorkStatus: FavoriteWorkStatus;
   updatedAt: string;
 }
 

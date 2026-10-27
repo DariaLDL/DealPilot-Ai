@@ -14,6 +14,8 @@ export * from './economicsScenario';
 export * from './economicsScenarioInput';
 export * from './economicsScenarioList';
 export * from './error';
+export * from './favoritePriority';
+export * from './favoriteWorkStatus';
 export * from './financialAssessmentInput';
 export * from './financialAssessmentResponse';
 export * from './financialAssessmentScenario';

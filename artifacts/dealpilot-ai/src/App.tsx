@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Link, Route, Router as WouterRouter, Switch, useLocation } from 'wouter';
 import { ArrowDownRight, ArrowUpRight, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, ClipboardList, Database, FileUp, FilterX, Gauge, Heart, MapPin, Menu, Search, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, X } from 'lucide-react';
-import { getGetDealPilotWorkspaceQueryKey, useGetDealPilotWorkspace, useSaveDealPilotProfile, useUpdateDealPilotOpportunity, type CompanyProfileInput, type OpportunityState, type OpportunityStatus } from '@workspace/api-client-react';
+import { getGetDealPilotWorkspaceQueryKey, useGetDealPilotWorkspace, useSaveDealPilotProfile, useUpdateDealPilotOpportunity, type CompanyProfileInput, type FavoritePriority, type FavoriteWorkStatus, type OpportunityState, type OpportunityStatus } from '@workspace/api-client-react';
 import { opportunities, industries, regions, type Opportunity } from './data/opportunities';
 import { defaultProfile, scoreOpportunity, type CompanyProfile, type ScoreBreakdown } from './lib/scoring';
 import { readBudget, matchesBudgetFilter } from './lib/budget';
@@ -10,7 +10,9 @@ import OpportunityEconomicsPanel from './components/OpportunityEconomicsPanel';
 import FinancialAssessmentPanel from './components/FinancialAssessmentPanel';
 import OpportunityRiskPanel from './components/OpportunityRiskPanel';
 import OpportunityComparison from './components/OpportunityComparison';
+import { FavoriteWorkflowEditor } from './components/FavoriteWorkflowEditor';
 import { canCompareSelection, toggleComparisonSelection } from './lib/opportunity-comparison';
+import { favoritePriorities, favoriteWorkStatuses, matchesFavoriteWorkflowFilters, withFavoriteWorkflowDefaults } from './lib/favorite-workflow';
 import NotFound from '@/pages/not-found';
 import RealProcurementsPage from '@/pages/RealProcurementsPage';
 import type { RiskSourceContext } from './lib/risk-analysis';
@@ -21,12 +23,13 @@ const money = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
 const rub = (value: number) => `${money.format(value)} ₽`;
 const scoreText = (value: number) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(value);
 const statuses: OpportunityStatus[] = ['Новая', 'Изучаю', 'Готовлю предложение', 'Отправлено', 'Закрыта'];
+type OpportunityStatePatch = Partial<Pick<OpportunityState, 'favorite' | 'status' | 'favoritePriority' | 'favoriteComment' | 'favoriteWorkStatus'>>;
 const deadlineLabel = (value: string) => {
   const [year, month, day] = value.split('-').map(Number);
   return new Intl.DateTimeFormat('ru-RU').format(new Date(year, month - 1, day));
 };
 const initials = (name: string) => name.replace(/[^А-ЯA-Z]/g, '').slice(0, 2) || 'СГ';
-const getState = (states: OpportunityState[], id: string) => states.find((state) => state.opportunityId === id) ?? { opportunityId: id, favorite: false, status: 'Новая' as OpportunityStatus, updatedAt: '' };
+const getState = (states: OpportunityState[], id: string) => states.find((state) => state.opportunityId === id) ?? { opportunityId: id, favorite: false, status: 'Новая' as OpportunityStatus, ...withFavoriteWorkflowDefaults(), updatedAt: '' };
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'Не удалось выполнить запрос. Проверьте соединение и попробуйте ещё раз.';
 
 export function BudgetAmount({ opportunity, inline = false }: { opportunity: Opportunity; inline?: boolean }) {
@@ -160,7 +163,7 @@ export function OpportunityDetails({ opportunity, profile, state, onClose, onCha
   </div>;
 }
 
-function Dashboard({ profile, states, onChangeState, statePending, stateError = '', favoritesOnly = false }: { profile: CompanyProfile; states: OpportunityState[]; onChangeState: (id: string, state: Pick<OpportunityState, 'favorite' | 'status'>) => void; statePending: boolean; stateError?: string; favoritesOnly?: boolean }) {
+function Dashboard({ profile, states, onChangeState, statePending, stateError = '', favoritesOnly = false }: { profile: CompanyProfile; states: OpportunityState[]; onChangeState: (id: string, state: OpportunityStatePatch) => void; statePending: boolean; stateError?: string; favoritesOnly?: boolean }) {
   const [query, setQuery] = useState('');
   const [industry, setIndustry] = useState('');
   const [region, setRegion] = useState('');
@@ -168,6 +171,8 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
   const [maxBudget, setMaxBudget] = useState('');
   const [minScore, setMinScore] = useState('');
   const [onlySuitable, setOnlySuitable] = useState(false);
+  const [favoritePriority, setFavoritePriority] = useState<FavoritePriority | ''>('');
+  const [favoriteWorkStatus, setFavoriteWorkStatus] = useState<FavoriteWorkStatus | ''>('');
   const [selected, setSelected] = useState<Opportunity | null>(null);
   const [comparisonSelection, setComparisonSelection] = useState<string[]>([]);
   const [comparisonOpen, setComparisonOpen] = useState(false);
@@ -181,10 +186,11 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
         && matchesBudgetFilter(opportunity, minBudget ? Number(minBudget) : undefined, maxBudget ? Number(maxBudget) : undefined)
         && (!minScore || (breakdown.total !== null && breakdown.total >= Number(minScore)))
         && (!onlySuitable || breakdown.suitable)
-        && (!favoritesOnly || state.favorite);
-    }).sort((a, b) => (b.breakdown.total ?? -1) - (a.breakdown.total ?? -1) || a.opportunity.deadline.localeCompare(b.opportunity.deadline)), [query, industry, region, minBudget, maxBudget, minScore, onlySuitable, profileSignature, states, favoritesOnly]);
-  const reset = () => { setQuery(''); setIndustry(''); setRegion(''); setMinBudget(''); setMaxBudget(''); setMinScore(''); setOnlySuitable(false); };
-  const hasFilters = !!(query || industry || region || minBudget || maxBudget || minScore || onlySuitable);
+        && (!favoritesOnly || state.favorite)
+        && (!favoritesOnly || matchesFavoriteWorkflowFilters(state, { priority: favoritePriority, workStatus: favoriteWorkStatus }));
+    }).sort((a, b) => (b.breakdown.total ?? -1) - (a.breakdown.total ?? -1) || a.opportunity.deadline.localeCompare(b.opportunity.deadline)), [query, industry, region, minBudget, maxBudget, minScore, onlySuitable, favoritePriority, favoriteWorkStatus, profileSignature, states, favoritesOnly]);
+  const reset = () => { setQuery(''); setIndustry(''); setRegion(''); setMinBudget(''); setMaxBudget(''); setMinScore(''); setOnlySuitable(false); setFavoritePriority(''); setFavoriteWorkStatus(''); };
+  const hasFilters = !!(query || industry || region || minBudget || maxBudget || minScore || onlySuitable || favoritePriority || favoriteWorkStatus);
   const strongMatches = filtered.filter((item) => item.breakdown.suitable && (item.breakdown.total ?? 0) >= 70).length;
   useEffect(() => {
     const visibleIds = new Set(filtered.map((item) => item.opportunity.id));
@@ -218,6 +224,10 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
         <div className="budget-filter"><span className="budget-prefix">₽</span><input type="number" min="0" value={minBudget} onChange={(e) => setMinBudget(e.target.value)} placeholder="От" aria-label="Минимальный бюджет закупки" data-testid="filter-budget-min" /><span className="budget-separator">—</span><input type="number" min="0" value={maxBudget} onChange={(e) => setMaxBudget(e.target.value)} placeholder="До" aria-label="Максимальный бюджет закупки" data-testid="filter-budget-max" /></div>
         <label className="minimum-score"><span>Балл от</span><input type="number" min="0" max="100" value={minScore} onChange={(e) => setMinScore(e.target.value)} aria-label="Минимальный балл соответствия" placeholder="0" data-testid="filter-min-score" /><b>%</b></label>
         <label className="suitable-filter"><input type="checkbox" checked={onlySuitable} onChange={(event) => setOnlySuitable(event.target.checked)} data-testid="filter-only-suitable" /><span>Только подходящие</span></label>
+        {favoritesOnly && <>
+          <label className="filter-select-wrap favorite-filter-select"><span className="sr-only">Приоритет избранного</span><select value={favoritePriority} onChange={(event) => setFavoritePriority(event.target.value as FavoritePriority | '')} data-testid="favorites-priority-filter"><option value="">Все приоритеты</option>{favoritePriorities.map((priority) => <option key={priority} value={priority}>{priority}</option>)}</select><ChevronDown size={13} /></label>
+          <label className="filter-select-wrap favorite-filter-select"><span className="sr-only">Статус работы избранного</span><select value={favoriteWorkStatus} onChange={(event) => setFavoriteWorkStatus(event.target.value as FavoriteWorkStatus | '')} data-testid="favorites-work-status-filter"><option value="">Все статусы работы</option>{favoriteWorkStatuses.map((status) => <option key={status} value={status}>{status}</option>)}</select><ChevronDown size={13} /></label>
+        </>}
         {hasFilters && <button className="reset-filter" onClick={reset} data-testid="button-reset-filters"><FilterX size={14} /><span>Сбросить</span></button>}
       </div>
       <div className="comparison-toolbar" data-testid="comparison-toolbar">
@@ -230,16 +240,16 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
       {statePending && <div className="inline-saving" role="status">Сохраняем изменения…</div>}
       <div className="table-scroll">
         <table className="opportunity-table">
-          <thead><tr><th className="score-col">БАЛЛ</th><th>ВОЗМОЖНОСТЬ</th><th>ЗАКАЗЧИК</th><th>ОТРАСЛЬ / РЕГИОН</th><th>БЮДЖЕТ</th><th>СРОК</th><th>СТАТУС</th><th aria-label="Действия" /></tr></thead>
+           <thead><tr><th className="score-col">БАЛЛ</th><th>ВОЗМОЖНОСТЬ</th><th>ЗАКАЗЧИК</th><th>ОТРАСЛЬ / РЕГИОН</th><th>БЮДЖЕТ</th><th>СРОК</th><th>{favoritesOnly ? 'СТАТУС ЗАКУПКИ' : 'СТАТУС'}</th><th aria-label="Действия" /></tr></thead>
           <tbody>
             {filtered.map(({ opportunity, breakdown, state }) => <tr key={opportunity.id} onClick={() => setSelected(opportunity)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') setSelected(opportunity); }} className="opportunity-row" data-testid={`row-opportunity-${opportunity.id}`}>
               <td className="score-col"><ScorePill score={breakdown.total} reason={breakdown.criteria.map((criterion) => `${criterion.label}: ${criterion.explanation}`).join('\n')} /></td>
-              <td><div className="opp-title-cell"><label className="comparison-row-select" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}><input type="checkbox" checked={comparisonSelection.includes(opportunity.id)} disabled={!comparisonSelection.includes(opportunity.id) && comparisonSelection.length >= 5} onChange={(event) => setComparisonSelection((current) => toggleComparisonSelection(current, opportunity.id, event.target.checked))} aria-label={`Добавить в сравнение: ${opportunity.title}`} data-testid={`compare-select-${opportunity.id}`} /><span>Сравнить</span></label><strong>{opportunity.title}</strong><span>{opportunity.keywords.slice(0, 2).join(' · ')}</span></div></td>
+              <td><div className="opp-title-cell"><label className="comparison-row-select" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}><input type="checkbox" checked={comparisonSelection.includes(opportunity.id)} disabled={!comparisonSelection.includes(opportunity.id) && comparisonSelection.length >= 5} onChange={(event) => setComparisonSelection((current) => toggleComparisonSelection(current, opportunity.id, event.target.checked))} aria-label={`Добавить в сравнение: ${opportunity.title}`} data-testid={`compare-select-${opportunity.id}`} /><span>Сравнить</span></label><strong>{opportunity.title}</strong><span>{opportunity.keywords.slice(0, 2).join(' · ')}</span>{favoritesOnly && <FavoriteWorkflowEditor id={opportunity.id} title={opportunity.title} favoritePriority={state.favoritePriority} favoriteWorkStatus={state.favoriteWorkStatus} favoriteComment={state.favoriteComment} pending={statePending} onPriorityChange={(value) => onChangeState(opportunity.id, { favoritePriority: value })} onWorkStatusChange={(value) => onChangeState(opportunity.id, { favoriteWorkStatus: value })} onCommentSave={(value) => onChangeState(opportunity.id, { favoriteComment: value })} />}</div></td>
               <td className="buyer-cell">{opportunity.buyer}</td>
               <td><div className="industry-region"><span>{opportunity.industry}</span><small><MapPin size={11} />{opportunity.region}</small></div></td>
               <td className="budget-cell" title={breakdown.budget.explanation}><BudgetAmount opportunity={opportunity} />{breakdown.budget.status !== 'unknown' && <span className={`budget-assessment budget-${breakdown.budget.status}`} data-testid={`budget-status-${opportunity.id}`}>{breakdown.budget.label}</span>}</td>
               <td className="deadline-cell"><CalendarDays size={13} />{deadlineLabel(opportunity.deadline)}</td>
-              <td onClick={(event) => event.stopPropagation()}><select className="row-status-select" value={state.status} aria-label={`Статус: ${opportunity.title}`} onChange={(event) => onChangeState(opportunity.id, { favorite: state.favorite, status: event.target.value as OpportunityStatus })} disabled={statePending} data-testid={`select-status-${opportunity.id}`}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></td>
+              <td onClick={(event) => event.stopPropagation()}><select className="row-status-select" value={state.status} aria-label={`${favoritesOnly ? 'Статус закупки' : 'Статус'}: ${opportunity.title}`} onChange={(event) => onChangeState(opportunity.id, { favorite: state.favorite, status: event.target.value as OpportunityStatus })} disabled={statePending} data-testid={`select-status-${opportunity.id}`}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></td>
               <td onClick={(event) => event.stopPropagation()}><div className="row-actions"><button className={`row-favorite ${state.favorite ? 'is-favorite' : ''}`} aria-label={state.favorite ? 'Убрать из избранного' : 'Добавить в избранное'} aria-pressed={state.favorite} onClick={() => onChangeState(opportunity.id, { favorite: !state.favorite, status: state.status })} disabled={statePending} data-testid={`button-favorite-${opportunity.id}`}><Heart size={15} fill={state.favorite ? 'currentColor' : 'none'} /></button><button className="row-open" aria-label={`Открыть: ${opportunity.title}`} onClick={() => setSelected(opportunity)}><ChevronRight size={16} /></button></div></td>
             </tr>)}
             {filtered.length === 0 && <tr><td colSpan={8}><div className="empty-state"><div className="empty-icon">{favoritesOnly ? <Heart size={19} /> : <Search size={19} />}</div><strong>{favoritesOnly && !hasFilters ? 'Пока нет избранных возможностей' : 'Ничего не подошло под фильтры'}</strong><p>{favoritesOnly && !hasFilters ? 'Добавляйте интересные записи в избранное — они появятся здесь.' : 'Измените запрос или сбросьте условия и попробуйте снова.'}</p>{hasFilters && <button onClick={reset} className="button-secondary" data-testid="button-empty-reset">Сбросить фильтры</button>}{favoritesOnly && <Link href="/" className="button-secondary empty-link">К списку закупок</Link>}</div></td></tr>}
@@ -357,8 +367,9 @@ function AppBody() {
   const workspace = workspaceQuery.data;
   const profile = workspace?.profile ?? defaultProfile;
   const states = workspace?.states ?? [];
-  const changeState = (opportunityId: string, state: Pick<OpportunityState, 'favorite' | 'status'>) => {
-    updateOpportunity.mutate({ opportunityId, data: state }, {
+  const changeState = (opportunityId: string, patch: OpportunityStatePatch) => {
+    const current = getState(states, opportunityId);
+    updateOpportunity.mutate({ opportunityId, data: { favorite: current.favorite, status: current.status, favoritePriority: current.favoritePriority, favoriteComment: current.favoriteComment, favoriteWorkStatus: current.favoriteWorkStatus, ...patch } }, {
       onSuccess: (updated) => {
         queryClient.setQueryData(getGetDealPilotWorkspaceQueryKey(), (old: typeof workspace) => old ? { ...old, states: [...old.states.filter((item) => item.opportunityId !== updated.opportunityId), updated] } : old);
         void queryClient.invalidateQueries({ queryKey: getGetDealPilotWorkspaceQueryKey() });

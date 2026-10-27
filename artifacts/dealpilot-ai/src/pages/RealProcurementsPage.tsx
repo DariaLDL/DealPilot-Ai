@@ -20,6 +20,8 @@ import {
   useImportProcurementsCsv,
   useUpdateImportedProcurementState,
   type ImportedProcurement,
+  type FavoritePriority,
+  type FavoriteWorkStatus,
   type OpportunityStatus,
   type ProcurementImportReport,
 } from "@workspace/api-client-react";
@@ -41,7 +43,13 @@ import {
 } from "../lib/test-csv-download";
 import { saveCsv } from "../lib/csv-export";
 import { canCompareSelection, toggleComparisonSelection } from "../lib/opportunity-comparison";
+import {
+  favoritePriorities,
+  favoriteWorkStatuses,
+  matchesFavoriteWorkflowFilters,
+} from "../lib/favorite-workflow";
 import ImportHistory from "./ImportHistory";
+import { FavoriteWorkflowEditor } from "../components/FavoriteWorkflowEditor";
 import { BudgetAmount, OpportunityDetails, ScorePill } from "../App";
 import OpportunityComparison from "../components/OpportunityComparison";
 import "./real.css";
@@ -130,6 +138,8 @@ export default function RealProcurementsPage({
   const [minBudget, setMinBudget] = useState("");
   const [maxBudget, setMaxBudget] = useState("");
   const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [favoritePriority, setFavoritePriority] = useState<FavoritePriority | "">("");
+  const [favoriteWorkStatus, setFavoriteWorkStatus] = useState<FavoriteWorkStatus | "">("");
   const [sort, setSort] = useState<Sort>("score");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [comparisonSelection, setComparisonSelection] = useState<string[]>([]);
@@ -276,6 +286,11 @@ export default function RealProcurementsPage({
               item.price !== null &&
               item.price <= Number(maxBudget))) &&
           (!onlyFavorites || item.favorite) &&
+          (!favoritesOnly ||
+            matchesFavoriteWorkflowFilters(item, {
+              priority: favoritePriority,
+              workStatus: favoriteWorkStatus,
+            })) &&
           (!minScore ||
             (breakdown.total !== null &&
               breakdown.total >= Number(minScore))) &&
@@ -320,6 +335,8 @@ export default function RealProcurementsPage({
     minBudget,
     maxBudget,
     onlyFavorites,
+    favoritePriority,
+    favoriteWorkStatus,
   ]);
   const strong = rows.filter(
     (r) => r.breakdown.suitable && (r.breakdown.total ?? 0) >= 70,
@@ -340,9 +357,19 @@ export default function RealProcurementsPage({
     maxBudget ||
     onlyFavorites
   );
-  const change = (id: string, favorite: boolean, status: OpportunityStatus) =>
+  const change = (
+    id: string,
+    favorite: boolean,
+    status: OpportunityStatus,
+    metadata: Partial<
+      Pick<
+        ImportedProcurement,
+        "favoritePriority" | "favoriteComment" | "favoriteWorkStatus"
+      >
+    > = {},
+  ) =>
     updater.mutate(
-      { id, data: { favorite, status } },
+      { id, data: { favorite, status, ...metadata } },
       {
         onSuccess: (updated) => {
           queryClient.setQueryData(
@@ -1081,6 +1108,44 @@ export default function RealProcurementsPage({
               <option value="deadline-desc">Срок: по убыванию</option>
             </select>
           </label>
+          {favoritesOnly && (
+            <>
+              <label className="real-sort">
+                <span className="sr-only">Приоритет избранного</span>
+                <select
+                  value={favoritePriority}
+                  onChange={(e) =>
+                    setFavoritePriority(e.target.value as FavoritePriority | "")
+                  }
+                  data-testid="imported-favorite-priority-filter"
+                >
+                  <option value="">Все приоритеты</option>
+                  {favoritePriorities.map((priority) => (
+                    <option key={priority} value={priority}>
+                      {priority}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="real-sort">
+                <span className="sr-only">Статус работы избранного</span>
+                <select
+                  value={favoriteWorkStatus}
+                  onChange={(e) =>
+                    setFavoriteWorkStatus(e.target.value as FavoriteWorkStatus | "")
+                  }
+                  data-testid="imported-favorite-work-status-filter"
+                >
+                  <option value="">Все статусы работы</option>
+                  {favoriteWorkStatuses.map((status) => (
+                    <option key={status} value={status}>
+                      {status}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
           {hasFilters && (
             <button
               className="reset-filter"
@@ -1099,6 +1164,8 @@ export default function RealProcurementsPage({
                 setMinBudget("");
                 setMaxBudget("");
                 setOnlyFavorites(false);
+                setFavoritePriority("");
+                setFavoriteWorkStatus("");
               }}
             >
               <FilterX size={14} />
@@ -1194,7 +1261,7 @@ export default function RealProcurementsPage({
                   <th>ОТРАСЛЬ / РЕГИОН</th>
                   <th>БЮДЖЕТ</th>
                   <th>СРОК</th>
-                  <th>СТАТУС</th>
+                  <th>{favoritesOnly ? "СТАТУС ЗАКУПКИ" : "СТАТУС"}</th>
                   <th>ИСТОЧНИК</th>
                   <th aria-label="Действия" />
                 </tr>
@@ -1232,6 +1299,31 @@ export default function RealProcurementsPage({
                           № {item.procurementNumber} · опубликовано{" "}
                           {date(item.publicationDate)}
                         </span>
+                        {favoritesOnly && (
+                          <FavoriteWorkflowEditor
+                            id={item.id}
+                            title={item.title}
+                            favoritePriority={item.favoritePriority}
+                            favoriteWorkStatus={item.favoriteWorkStatus}
+                            favoriteComment={item.favoriteComment}
+                            pending={updater.isPending}
+                            onPriorityChange={(value) =>
+                              change(item.id, item.favorite, item.status, {
+                                favoritePriority: value,
+                              })
+                            }
+                            onWorkStatusChange={(value) =>
+                              change(item.id, item.favorite, item.status, {
+                                favoriteWorkStatus: value,
+                              })
+                            }
+                            onCommentSave={(value) =>
+                              change(item.id, item.favorite, item.status, {
+                                favoriteComment: value,
+                              })
+                            }
+                          />
+                        )}
                       </div>
                     </td>
                     <td className="buyer-cell">{item.buyer}</td>
@@ -1276,7 +1368,7 @@ export default function RealProcurementsPage({
                       <select
                         className="row-status-select"
                         value={item.status}
-                        aria-label={`Ваш рабочий статус: ${item.title}`}
+                        aria-label={`Статус закупки: ${item.title}`}
                         onChange={(e) =>
                           change(
                             item.id,
@@ -1375,6 +1467,9 @@ export default function RealProcurementsPage({
             opportunityId: selected.opp.id,
             favorite: selected.item.favorite,
             status: selected.item.status,
+            favoritePriority: selected.item.favoritePriority,
+            favoriteComment: selected.item.favoriteComment,
+            favoriteWorkStatus: selected.item.favoriteWorkStatus,
             updatedAt: "",
           }}
           onClose={() => setSelectedId(null)}

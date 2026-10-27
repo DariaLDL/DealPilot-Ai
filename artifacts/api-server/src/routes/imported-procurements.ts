@@ -194,7 +194,7 @@ router.post("/dealpilot/imported/import", async (req, res) => {
             importedProcurements.sourceKey,
             importedProcurements.procurementNumber,
           ],
-          // Never overwrite IDs, favorites, status, provenance or first import time.
+          // Never overwrite IDs, saved favorite workflow metadata, provenance or first import time.
           set: {
             title: sql`excluded.title`,
             buyer: sql`excluded.buyer`,
