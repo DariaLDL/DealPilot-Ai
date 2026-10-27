@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import {
   getGetDealPilotEconomicsScenariosQueryKey,
@@ -10,10 +10,11 @@ import {
   type EconomicsScenario,
   type OpportunityEconomics,
 } from '@workspace/api-client-react';
-import { X } from 'lucide-react';
+import { Download, X } from 'lucide-react';
 import type { Opportunity } from '@/data/opportunities';
 import { readBudget } from '@/lib/budget';
 import { calculateFinancialAssessment } from '@/lib/financial-assessment';
+import { buildComparisonPdfDefinition, downloadComparisonPdf } from '@/lib/comparison-pdf';
 import { chooseComparisonConclusion, getComparisonHighlights, type ComparisonMetricRow } from '@/lib/opportunity-comparison';
 import { scoreOpportunity, type CompanyProfile } from '@/lib/scoring';
 import { analyzeOpportunityRisks, summarizeRisk, type RiskLevel, type RiskSourceContext, type SavedRiskScenario } from '@/lib/risk-analysis';
@@ -85,6 +86,8 @@ export default function OpportunityComparison({
   profile: CompanyProfile;
   onClose: () => void;
 }) {
+  const [pdfDownloading, setPdfDownloading] = useState(false);
+  const [pdfError, setPdfError] = useState('');
   const economicsQuery = useGetDealPilotOpportunityEconomics({
     query: {
       queryKey: getGetDealPilotOpportunityEconomicsQueryKey(),
@@ -174,6 +177,23 @@ export default function OpportunityComparison({
     return field === 'potentialProfit' ? `${money.format(value)} ₽` : `${percentage.format(value)}%`;
   }
 
+  function formatDeadline(row: typeof rows[number]) {
+    return row.item.opportunity.deadline
+      ? row.item.opportunity.deadline.split('-').reverse().join('.')
+      : 'Нет данных';
+  }
+
+  const reportRows = rows.map((row) => ({
+    title: row.item.opportunity.title || 'Нет данных',
+    buyer: row.item.opportunity.buyer || 'Нет данных',
+    price: priceLabel(row.item),
+    deadline: formatDeadline(row),
+    score: renderScore(row),
+    risk: renderRisk(row),
+    potentialProfit: renderFinancial(row, 'potentialProfit'),
+    profitability: renderFinancial(row, 'revenueMarginPercent'),
+  }));
+
   function cellClass(row: typeof rows[number], field: 'score' | 'risk' | 'potentialProfit' | 'revenueMarginPercent') {
     if (field === 'score') return highestLabel(row.score, highlights.score);
     if (field === 'risk') return row.risk !== null && row.risk === highlights.risk ? 'comparison-best' : '';
@@ -201,11 +221,31 @@ export default function OpportunityComparison({
     return 'Ни одна выбранная закупка не имеет числового соответствия профилю компании.';
   }
 
+  async function onDownloadPdf() {
+    if (hasLoading || pdfDownloading) return;
+    setPdfDownloading(true);
+    setPdfError('');
+    try {
+      const report = buildComparisonPdfDefinition(reportRows, conclusionText());
+      const filename = `dealpilot-ai-sravnenie-${new Date().toISOString().slice(0, 10)}.pdf`;
+      await downloadComparisonPdf(report, filename);
+    } catch {
+      setPdfError('Не удалось сформировать PDF. Повторите попытку.');
+    } finally {
+      setPdfDownloading(false);
+    }
+  }
+
   return <div className="comparison-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }} data-testid="opportunity-comparison-overlay">
     <section className="comparison-dialog" role="dialog" aria-modal="true" aria-labelledby="comparison-title">
       <div className="comparison-heading">
         <div><span className="mini-label">СРАВНЕНИЕ ЗАКУПОК</span><h2 id="comparison-title">Сравнить выбранные</h2><p>{items.length} закупки · расчёт по текущему профилю компании</p></div>
-        <button type="button" className="icon-button" aria-label="Закрыть сравнение" onClick={onClose} data-testid="button-close-comparison"><X size={18} /></button>
+        <div className="comparison-heading-actions">
+          <button type="button" className="button-secondary comparison-pdf-button" onClick={() => void onDownloadPdf()} disabled={hasLoading || pdfDownloading} aria-busy={pdfDownloading} data-testid="download-comparison-pdf">
+            <Download size={14} />{pdfDownloading ? 'Формируем PDF…' : 'Скачать PDF'}
+          </button>
+          <button type="button" className="icon-button" aria-label="Закрыть сравнение" onClick={onClose} data-testid="button-close-comparison"><X size={18} /></button>
+        </div>
       </div>
 
       <div className="comparison-summary" data-testid="comparison-conclusion">
@@ -213,6 +253,7 @@ export default function OpportunityComparison({
         <p>{conclusionText()}</p>
       </div>
       {hasError && <p className="comparison-error" role="alert">Часть сохранённых данных не удалось загрузить. Для таких ячеек показана ошибка; повторно откройте сравнение после проверки соединения.</p>}
+      {pdfError && <p className="comparison-error" role="alert" data-testid="comparison-pdf-error">{pdfError}</p>}
 
       <div className="comparison-table-wrap" role="region" aria-label="Сравнительная таблица закупок с горизонтальной прокруткой" tabIndex={0}>
         <table className="comparison-table" data-testid="comparison-table">
@@ -221,7 +262,7 @@ export default function OpportunityComparison({
             <tr><th scope="row">Название закупки</th>{rows.map((row) => <td key={row.item.opportunity.id} className="comparison-title-cell" data-testid={`comparison-title-${row.item.opportunity.id}`}>{row.item.opportunity.title}</td>)}</tr>
             <tr><th scope="row">Заказчик</th>{rows.map((row) => <td key={row.item.opportunity.id}>{row.item.opportunity.buyer}</td>)}</tr>
             <tr><th scope="row">Цена закупки</th>{rows.map((row) => <td key={row.item.opportunity.id}>{priceLabel(row.item)}</td>)}</tr>
-            <tr><th scope="row">Срок подачи заявки</th>{rows.map((row) => <td key={row.item.opportunity.id}>{row.item.opportunity.deadline ? row.item.opportunity.deadline.split('-').reverse().join('.') : 'Нет данных'}</td>)}</tr>
+            <tr><th scope="row">Срок подачи заявки</th>{rows.map((row) => <td key={row.item.opportunity.id}>{formatDeadline(row)}</td>)}</tr>
             <tr><th scope="row">Соответствие профилю</th>{rows.map((row) => <td key={row.item.opportunity.id} className={cellClass(row, 'score')} data-testid={`comparison-score-${row.item.opportunity.id}`}>{renderScore(row)}</td>)}</tr>
             <tr><th scope="row">Уровень риска</th>{rows.map((row) => <td key={row.item.opportunity.id} className={cellClass(row, 'risk')} data-testid={`comparison-risk-${row.item.opportunity.id}`}>{renderRisk(row)}</td>)}</tr>
             <tr><th scope="row">Потенциальная прибыль</th>{rows.map((row) => <td key={row.item.opportunity.id} className={cellClass(row, 'potentialProfit')} data-testid={`comparison-profit-${row.item.opportunity.id}`}>{renderFinancial(row, 'potentialProfit')}</td>)}</tr>

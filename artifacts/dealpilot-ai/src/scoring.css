@@ -118,6 +118,9 @@
 .comparison-backdrop { position:fixed; z-index:70; inset:0; display:grid; place-items:center; padding:16px; background:rgba(28,42,44,.42); backdrop-filter:blur(2px); }
 .comparison-dialog { width:min(1040px,100%); max-height:min(90dvh,900px); overflow:auto; padding:20px; border:1px solid hsl(var(--border)); border-radius:10px; background:hsl(var(--background)); box-shadow:0 24px 70px rgba(25,37,39,.25); }
 .comparison-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; margin-bottom:15px; }
+.comparison-heading-actions { display:flex; flex:none; align-items:center; gap:7px; }
+.comparison-pdf-button { display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:0 10px; color:#31584a; font-size:9px; white-space:nowrap; }
+.comparison-pdf-button:disabled { cursor:not-allowed; opacity:.5; }
 .comparison-heading .mini-label { color:#79867e; font-family:var(--app-font-mono); font-size:8px; letter-spacing:.08em; }
 .comparison-heading h2 { margin:6px 0 3px; color:#293e43; font-family:var(--app-font-serif); font-size:22px; }
 .comparison-heading p { margin:0; color:hsl(var(--muted-foreground)); font-size:9px; }
@@ -143,6 +146,8 @@
   .comparison-backdrop { align-items:end; padding:0; }
   .comparison-dialog { width:100%; max-height:94dvh; padding:15px 12px 18px; border-radius:13px 13px 0 0; }
   .comparison-heading h2 { font-size:19px; }
+  .comparison-heading-actions { gap:5px; }
+  .comparison-pdf-button { min-height:32px; padding:0 8px; }
   .comparison-table-wrap { max-height:55vh; }
 }
 

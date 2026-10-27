@@ -321,10 +321,6 @@ export default function RealProcurementsPage({
     maxBudget,
     onlyFavorites,
   ]);
-  useEffect(() => {
-    const visibleIds = new Set(rows.map(({ item }) => item.id));
-    setComparisonSelection((current) => current.filter((id) => visibleIds.has(id)));
-  }, [rows]);
   const strong = rows.filter(
     (r) => r.breakdown.suitable && (r.breakdown.total ?? 0) >= 70,
   ).length;
@@ -368,21 +364,6 @@ export default function RealProcurementsPage({
   const selected = selectedId
     ? (scored.find((r) => r.item.id === selectedId) ?? null)
     : null;
-  const comparisonItems = rows
-    .filter(({ item }) => comparisonSelection.includes(item.id))
-    .map(({ item, opp }) => ({
-      opportunity: opp,
-      source: {
-        kind: item.isTest ? "test-import" as const : "user-import" as const,
-        sourceUrl: item.sourceUrl,
-        receivedAt: item.receivedAt,
-        sourceVerified: false,
-        statusVerified: false,
-      },
-      priceLabel: item.price === null
-        ? "Нет данных"
-        : `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(item.price)} ${item.currency === "RUB" ? "₽" : item.currency}`,
-    }));
   const base = import.meta.env.BASE_URL;
   const downloadTestCsv = async (
     filename:
@@ -1173,19 +1154,6 @@ export default function RealProcurementsPage({
             Экспорт результатов CSV
           </button>
         </div>
-        <div className="comparison-toolbar" data-testid="comparison-toolbar">
-          <span>{comparisonSelection.length} выбрано · отметьте от 2 до 5 закупок</span>
-          <div>
-            {comparisonSelection.length > 0 && (
-              <button type="button" className="button-secondary" onClick={() => setComparisonSelection([])} data-testid="comparison-clear">
-                Очистить выбор
-              </button>
-            )}
-            <button type="button" className="button-primary" disabled={!canCompareSelection(comparisonSelection)} onClick={() => setComparisonOpen(true)} data-testid="compare-selected">
-              Сравнить выбранные
-            </button>
-          </div>
-        </div>
         {updater.isError && (
           <div className="form-error state-error" role="alert">
             {updater.error instanceof Error
@@ -1254,17 +1222,6 @@ export default function RealProcurementsPage({
                     </td>
                     <td>
                       <div className="opp-title-cell">
-                        <label className="comparison-row-select" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                          <input
-                            type="checkbox"
-                            checked={comparisonSelection.includes(item.id)}
-                            disabled={!comparisonSelection.includes(item.id) && comparisonSelection.length >= 5}
-                            onChange={(e) => setComparisonSelection((current) => toggleComparisonSelection(current, item.id, e.target.checked))}
-                            aria-label={`Добавить в сравнение: ${item.title}`}
-                            data-testid={`compare-select-${item.id}`}
-                          />
-                          <span>Сравнить</span>
-                        </label>
                         <strong>
                           {item.title}
                           {item.isTest && (
@@ -1523,13 +1480,6 @@ export default function RealProcurementsPage({
 </button>              <SourceAction item={selected.item} />
             </div>
           }
-        />
-      )}
-      {comparisonOpen && (
-        <OpportunityComparison
-          items={comparisonItems}
-          profile={profile}
-          onClose={() => setComparisonOpen(false)}
         />
       )}
     </div>
