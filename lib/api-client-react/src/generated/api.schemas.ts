@@ -230,6 +230,44 @@ export interface EconomicsScenarioList {
   scenarios: EconomicsScenario[];
 }
 
+export type FinancialScenarioType = typeof FinancialScenarioType[keyof typeof FinancialScenarioType];
+
+
+export const FinancialScenarioType = {
+  base: 'base',
+  optimistic: 'optimistic',
+  pessimistic: 'pessimistic',
+} as const;
+
+export interface FinancialAssessmentScenarioInput {
+  scenarioType: FinancialScenarioType;
+  plannedPrice: EconomicsAmount | null;
+  executionCost: EconomicsAmount | null;
+  logistics: EconomicsAmount | null;
+  otherCosts: EconomicsAmount | null;
+  bidSecurity: EconomicsAmount | null;
+  contractSecurity: EconomicsAmount | null;
+  bankGuaranteeCost: EconomicsAmount | null;
+}
+
+export interface FinancialAssessmentInput {
+  /**
+     * @minItems 3
+     * @maxItems 3
+     */
+  scenarios: FinancialAssessmentScenarioInput[];
+}
+
+export type FinancialAssessmentScenario = FinancialAssessmentScenarioInput & {
+  opportunityId: string;
+  updatedAt: string;
+};
+
+export interface FinancialAssessmentResponse {
+  opportunityId: string;
+  scenarios: FinancialAssessmentScenario[];
+}
+
 export type OpportunityRiskChecklistInputCheckedItemIdsItem = typeof OpportunityRiskChecklistInputCheckedItemIdsItem[keyof typeof OpportunityRiskChecklistInputCheckedItemIdsItem];
 
 

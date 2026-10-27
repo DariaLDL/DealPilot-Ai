@@ -228,6 +228,61 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /dealpilot/opportunities/{opportunityId}/financial-assessment:
+    get:
+      operationId: getDealPilotFinancialAssessment
+      tags: [dealpilot]
+      summary: Get saved financial assessment scenarios for one opportunity
+      parameters:
+        - name: opportunityId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^(?:dp-0(?:0[1-9]|1[0-9]|20)|csv-[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})$"
+      responses:
+        "200":
+          description: Saved financial scenarios; empty when none have been saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialAssessmentResponse"
+        "400":
+          description: Invalid opportunity identifier
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      operationId: saveDealPilotFinancialAssessment
+      tags: [dealpilot]
+      summary: Save all financial assessment scenarios for one opportunity
+      parameters:
+        - name: opportunityId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^(?:dp-0(?:0[1-9]|1[0-9]|20)|csv-[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FinancialAssessmentInput"
+      responses:
+        "200":
+          description: Saved scenarios
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialAssessmentResponse"
+        "400":
+          description: Invalid opportunity identifier, scenario set or amounts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /dealpilot/opportunities/{opportunityId}/risk-checklist:
     get:
       operationId: getDealPilotOpportunityRiskChecklist
@@ -585,6 +640,46 @@ components:
         scenarios:
           type: array
           items: { $ref: "#/components/schemas/EconomicsScenario" }
+    FinancialScenarioType:
+      type: string
+      enum: [base, optimistic, pessimistic]
+    FinancialAssessmentScenarioInput:
+      type: object
+      required: [scenarioType, plannedPrice, executionCost, logistics, otherCosts, bidSecurity, contractSecurity, bankGuaranteeCost]
+      properties:
+        scenarioType: { $ref: "#/components/schemas/FinancialScenarioType" }
+        plannedPrice: { $ref: "#/components/schemas/EconomicsAmount" }
+        executionCost: { $ref: "#/components/schemas/EconomicsAmount" }
+        logistics: { $ref: "#/components/schemas/EconomicsAmount" }
+        otherCosts: { $ref: "#/components/schemas/EconomicsAmount" }
+        bidSecurity: { $ref: "#/components/schemas/EconomicsAmount" }
+        contractSecurity: { $ref: "#/components/schemas/EconomicsAmount" }
+        bankGuaranteeCost: { $ref: "#/components/schemas/EconomicsAmount" }
+    FinancialAssessmentInput:
+      type: object
+      required: [scenarios]
+      properties:
+        scenarios:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items: { $ref: "#/components/schemas/FinancialAssessmentScenarioInput" }
+    FinancialAssessmentScenario:
+      allOf:
+        - $ref: "#/components/schemas/FinancialAssessmentScenarioInput"
+        - type: object
+          required: [opportunityId, updatedAt]
+          properties:
+            opportunityId: { type: string }
+            updatedAt: { type: string, format: date-time }
+    FinancialAssessmentResponse:
+      type: object
+      required: [opportunityId, scenarios]
+      properties:
+        opportunityId: { type: string }
+        scenarios:
+          type: array
+          items: { $ref: "#/components/schemas/FinancialAssessmentScenario" }
     OpportunityRiskChecklistInput:
       type: object
       required: [checkedItemIds]

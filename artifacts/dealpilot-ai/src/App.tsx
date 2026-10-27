@@ -7,6 +7,7 @@ import { opportunities, industries, regions, type Opportunity } from './data/opp
 import { defaultProfile, scoreOpportunity, type CompanyProfile, type ScoreBreakdown } from './lib/scoring';
 import { readBudget, matchesBudgetFilter } from './lib/budget';
 import OpportunityEconomicsPanel from './components/OpportunityEconomicsPanel';
+import FinancialAssessmentPanel from './components/FinancialAssessmentPanel';
 import OpportunityRiskPanel from './components/OpportunityRiskPanel';
 import NotFound from '@/pages/not-found';
 import RealProcurementsPage from '@/pages/RealProcurementsPage';
@@ -112,7 +113,7 @@ export function ScoreBreakdownView({ breakdown }: { breakdown: ScoreBreakdown })
 
 export function OpportunityDetails({ opportunity, profile, state, onClose, onChangeState, statePending, metadata, dataNotice, riskContext }: { metadata?: ReactNode; dataNotice?: { title: string; footnote: string } | null; riskContext?: RiskSourceContext; opportunity: Opportunity; profile: CompanyProfile; state: OpportunityState; onClose: () => void; onChangeState: (id: string, state: Pick<OpportunityState, 'favorite' | 'status'>) => void; statePending: boolean }) {
   const score = scoreOpportunity(opportunity, profile);
-  const [activeTab, setActiveTab] = useState<'overview' | 'risks'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'risks' | 'finance'>('overview');
   const riskSource = riskContext ?? { kind: 'demo' as const };
   return <div className="drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }} data-testid="opportunity-detail-overlay">
     <section className="detail-drawer page-enter" role="dialog" aria-modal="true" aria-labelledby="detail-title">
@@ -129,10 +130,13 @@ export function OpportunityDetails({ opportunity, profile, state, onClose, onCha
         <div className="opportunity-detail-tabs" role="tablist" aria-label="Разделы карточки закупки">
           <button type="button" role="tab" id="opportunity-overview-tab" aria-selected={activeTab === 'overview'} aria-controls="opportunity-detail-tabpanel" className={activeTab === 'overview' ? 'is-active' : ''} onClick={() => setActiveTab('overview')} data-testid="tab-opportunity-overview">Обзор</button>
           <button type="button" role="tab" id="opportunity-risks-tab" aria-selected={activeTab === 'risks'} aria-controls="opportunity-detail-tabpanel" className={activeTab === 'risks' ? 'is-active' : ''} onClick={() => setActiveTab('risks')} data-testid="tab-opportunity-risks"><ShieldCheck size={14} />Риски</button>
+          <button type="button" role="tab" id="opportunity-finance-tab" aria-selected={activeTab === 'finance'} aria-controls="opportunity-detail-tabpanel" className={activeTab === 'finance' ? 'is-active' : ''} onClick={() => setActiveTab('finance')} data-testid="tab-opportunity-finance">Финансы</button>
         </div>
-        <div id="opportunity-detail-tabpanel" role="tabpanel" aria-labelledby={activeTab === 'overview' ? 'opportunity-overview-tab' : 'opportunity-risks-tab'}>
+        <div id="opportunity-detail-tabpanel" role="tabpanel" aria-labelledby={activeTab === 'overview' ? 'opportunity-overview-tab' : activeTab === 'risks' ? 'opportunity-risks-tab' : 'opportunity-finance-tab'}>
           {activeTab === 'risks'
             ? <OpportunityRiskPanel key={opportunity.id} opportunity={opportunity} source={riskSource} />
+            : activeTab === 'finance'
+              ? <div className="financial-assessment-tab" data-testid="opportunity-financial-panel"><FinancialAssessmentPanel key={opportunity.id} opportunityId={opportunity.id} initialPrice={opportunity.budgetPrice ?? null} /></div>
             : <div data-testid="opportunity-overview-panel">
               {metadata}
               <div className="detail-score-card">

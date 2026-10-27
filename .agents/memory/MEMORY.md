@@ -4,3 +4,4 @@
 - [CSV provenance](csv-provenance.md) — separate demo, test and user-imported data; never infer procurement categories from the company profile.
 - [Preview verification](preview-verification.md) — distinguish working app URLs and simulated iframe downloads from the user's actual editor Preview.
 - [DealPilot additive changes](dealpilot-additive-changes.md) — extend the existing procurement workflows without replacing or deleting working features.
+- [DealPilot financial assessment](dealpilot-financial-assessment.md) — keep returnable-security accounting separate from legacy economics and risk calculations.

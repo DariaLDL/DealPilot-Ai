@@ -7,8 +7,11 @@ import {
   dealpilotOpportunityRiskChecklists,
   dealpilotOpportunityEconomics,
   dealpilotOpportunityStates,
+  dealpilotFinancialAssessments,
 } from "@workspace/db";
 import {
+  GetDealPilotFinancialAssessmentParams,
+  GetDealPilotFinancialAssessmentResponse,
   GetDealPilotEconomicsScenariosParams,
   GetDealPilotEconomicsScenariosResponse,
   GetDealPilotOpportunityRiskChecklistParams,
@@ -24,6 +27,9 @@ import {
   SaveDealPilotOpportunityEconomicsBody,
   SaveDealPilotOpportunityEconomicsParams,
   SaveDealPilotOpportunityEconomicsResponse,
+  SaveDealPilotFinancialAssessmentBody,
+  SaveDealPilotFinancialAssessmentParams,
+  SaveDealPilotFinancialAssessmentResponse,
   SaveDealPilotProfileBody,
   SaveDealPilotProfileResponse,
   UpdateDealPilotOpportunityBody,
@@ -59,6 +65,90 @@ const serializeEconomicsScenario = (row: typeof dealpilotEconomicsScenarios.$inf
   bankGuarantee: Number(row.bankGuarantee),
   otherCosts: Number(row.otherCosts),
   createdAt: row.createdAt.toISOString(),
+});
+
+const serializeFinancialAssessment = (row: typeof dealpilotFinancialAssessments.$inferSelect) => ({
+  ...row,
+  plannedPrice: row.plannedPrice === null ? null : Number(row.plannedPrice),
+  executionCost: row.executionCost === null ? null : Number(row.executionCost),
+  logistics: row.logistics === null ? null : Number(row.logistics),
+  otherCosts: row.otherCosts === null ? null : Number(row.otherCosts),
+  bidSecurity: row.bidSecurity === null ? null : Number(row.bidSecurity),
+  contractSecurity: row.contractSecurity === null ? null : Number(row.contractSecurity),
+  bankGuaranteeCost: row.bankGuaranteeCost === null ? null : Number(row.bankGuaranteeCost),
+  updatedAt: row.updatedAt.toISOString(),
+});
+
+router.get("/dealpilot/opportunities/:opportunityId/financial-assessment", async (req, res): Promise<void> => {
+  const params = GetDealPilotFinancialAssessmentParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: "Некорректный идентификатор закупки." });
+    return;
+  }
+  const rows = await db.select().from(dealpilotFinancialAssessments)
+    .where(and(
+      eq(dealpilotFinancialAssessments.workspaceId, res.locals.workspaceId as string),
+      eq(dealpilotFinancialAssessments.opportunityId, params.data.opportunityId),
+    ))
+    .orderBy(asc(dealpilotFinancialAssessments.scenarioType));
+  res.json(GetDealPilotFinancialAssessmentResponse.parse({
+    opportunityId: params.data.opportunityId,
+    scenarios: rows.map(serializeFinancialAssessment),
+  }));
+});
+
+router.put("/dealpilot/opportunities/:opportunityId/financial-assessment", async (req, res): Promise<void> => {
+  const params = SaveDealPilotFinancialAssessmentParams.safeParse(req.params);
+  const parsed = SaveDealPilotFinancialAssessmentBody.safeParse(req.body);
+  if (!params.success || !parsed.success) {
+    res.status(400).json({ error: "Некорректный идентификатор закупки или финансовые параметры." });
+    return;
+  }
+  const expectedTypes = ["base", "optimistic", "pessimistic"] as const;
+  const scenarioTypes = parsed.data.scenarios.map((scenario) => scenario.scenarioType);
+  if (scenarioTypes.length !== expectedTypes.length
+    || new Set(scenarioTypes).size !== expectedTypes.length
+    || expectedTypes.some((scenarioType) => !scenarioTypes.includes(scenarioType))) {
+    res.status(400).json({ error: "Нужно передать ровно базовый, оптимистичный и пессимистичный сценарии." });
+    return;
+  }
+
+  const workspaceId = res.locals.workspaceId as string;
+  const opportunityId = params.data.opportunityId;
+  const updatedAt = new Date();
+  await db.transaction(async (tx) => {
+    for (const scenario of parsed.data.scenarios) {
+      await tx.insert(dealpilotFinancialAssessments)
+        .values({ ...scenario, workspaceId, opportunityId, updatedAt })
+        .onConflictDoUpdate({
+          target: [
+            dealpilotFinancialAssessments.workspaceId,
+            dealpilotFinancialAssessments.opportunityId,
+            dealpilotFinancialAssessments.scenarioType,
+          ],
+          set: {
+            plannedPrice: scenario.plannedPrice,
+            executionCost: scenario.executionCost,
+            logistics: scenario.logistics,
+            otherCosts: scenario.otherCosts,
+            bidSecurity: scenario.bidSecurity,
+            contractSecurity: scenario.contractSecurity,
+            bankGuaranteeCost: scenario.bankGuaranteeCost,
+            updatedAt,
+          },
+        });
+    }
+  });
+  const rows = await db.select().from(dealpilotFinancialAssessments)
+    .where(and(
+      eq(dealpilotFinancialAssessments.workspaceId, workspaceId),
+      eq(dealpilotFinancialAssessments.opportunityId, opportunityId),
+    ))
+    .orderBy(asc(dealpilotFinancialAssessments.scenarioType));
+  res.json(GetDealPilotFinancialAssessmentResponse.parse({
+    opportunityId,
+    scenarios: rows.map(serializeFinancialAssessment),
+  }));
 });
 
 router.get("/dealpilot/opportunities/economics", async (_req, res): Promise<void> => {
