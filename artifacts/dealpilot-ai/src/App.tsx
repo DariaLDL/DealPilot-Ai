@@ -9,6 +9,8 @@ import { readBudget, matchesBudgetFilter } from './lib/budget';
 import OpportunityEconomicsPanel from './components/OpportunityEconomicsPanel';
 import FinancialAssessmentPanel from './components/FinancialAssessmentPanel';
 import OpportunityRiskPanel from './components/OpportunityRiskPanel';
+import OpportunityComparison from './components/OpportunityComparison';
+import { canCompareSelection, toggleComparisonSelection } from './lib/opportunity-comparison';
 import NotFound from '@/pages/not-found';
 import RealProcurementsPage from '@/pages/RealProcurementsPage';
 import type { RiskSourceContext } from './lib/risk-analysis';
@@ -167,6 +169,8 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
   const [minScore, setMinScore] = useState('');
   const [onlySuitable, setOnlySuitable] = useState(false);
   const [selected, setSelected] = useState<Opportunity | null>(null);
+  const [comparisonSelection, setComparisonSelection] = useState<string[]>([]);
+  const [comparisonOpen, setComparisonOpen] = useState(false);
   const profileSignature = JSON.stringify(profile);
   const filtered = useMemo(() => opportunities.map((opportunity) => ({ opportunity, breakdown: scoreOpportunity(opportunity, profile), state: getState(states, opportunity.id) }))
     .filter(({ opportunity, breakdown, state }) => {
@@ -182,6 +186,13 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
   const reset = () => { setQuery(''); setIndustry(''); setRegion(''); setMinBudget(''); setMaxBudget(''); setMinScore(''); setOnlySuitable(false); };
   const hasFilters = !!(query || industry || region || minBudget || maxBudget || minScore || onlySuitable);
   const strongMatches = filtered.filter((item) => item.breakdown.suitable && (item.breakdown.total ?? 0) >= 70).length;
+  useEffect(() => {
+    const visibleIds = new Set(filtered.map((item) => item.opportunity.id));
+    setComparisonSelection((current) => current.filter((id) => visibleIds.has(id)));
+  }, [filtered]);
+  const comparisonItems = filtered
+    .filter((item) => comparisonSelection.includes(item.opportunity.id))
+    .map((item) => ({ opportunity: item.opportunity, source: { kind: 'demo' as const } }));
   return <div className="page-enter">
     <div className="page-heading-row">
       <div><div className="overline"><span className="overline-mark" /> ПРОЦЕНТ ОТБОРА, А НЕ ШУМ</div><h1 className="page-title font-display">{favoritesOnly ? 'Избранное' : 'Закупки'}<span className="title-period">.</span></h1><p className="page-subtitle">{favoritesOnly ? 'Сохранённые возможности — все 20 демо-записей остаются под рукой.' : 'Оцените соответствие закупок профилю компании — до того, как тратить время на детали.'}</p></div>
@@ -209,6 +220,13 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
         <label className="suitable-filter"><input type="checkbox" checked={onlySuitable} onChange={(event) => setOnlySuitable(event.target.checked)} data-testid="filter-only-suitable" /><span>Только подходящие</span></label>
         {hasFilters && <button className="reset-filter" onClick={reset} data-testid="button-reset-filters"><FilterX size={14} /><span>Сбросить</span></button>}
       </div>
+      <div className="comparison-toolbar" data-testid="comparison-toolbar">
+        <span>{comparisonSelection.length} выбрано · отметьте от 2 до 5 закупок</span>
+        <div>
+          {comparisonSelection.length > 0 && <button type="button" className="button-secondary" onClick={() => setComparisonSelection([])} data-testid="comparison-clear">Очистить выбор</button>}
+          <button type="button" className="button-primary" disabled={!canCompareSelection(comparisonSelection)} onClick={() => setComparisonOpen(true)} data-testid="compare-selected">Сравнить выбранные</button>
+        </div>
+      </div>
       {statePending && <div className="inline-saving" role="status">Сохраняем изменения…</div>}
       <div className="table-scroll">
         <table className="opportunity-table">
@@ -216,7 +234,7 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
           <tbody>
             {filtered.map(({ opportunity, breakdown, state }) => <tr key={opportunity.id} onClick={() => setSelected(opportunity)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') setSelected(opportunity); }} className="opportunity-row" data-testid={`row-opportunity-${opportunity.id}`}>
               <td className="score-col"><ScorePill score={breakdown.total} reason={breakdown.criteria.map((criterion) => `${criterion.label}: ${criterion.explanation}`).join('\n')} /></td>
-              <td><div className="opp-title-cell"><strong>{opportunity.title}</strong><span>{opportunity.keywords.slice(0, 2).join(' · ')}</span></div></td>
+              <td><div className="opp-title-cell"><label className="comparison-row-select" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}><input type="checkbox" checked={comparisonSelection.includes(opportunity.id)} disabled={!comparisonSelection.includes(opportunity.id) && comparisonSelection.length >= 5} onChange={(event) => setComparisonSelection((current) => toggleComparisonSelection(current, opportunity.id, event.target.checked))} aria-label={`Добавить в сравнение: ${opportunity.title}`} data-testid={`compare-select-${opportunity.id}`} /><span>Сравнить</span></label><strong>{opportunity.title}</strong><span>{opportunity.keywords.slice(0, 2).join(' · ')}</span></div></td>
               <td className="buyer-cell">{opportunity.buyer}</td>
               <td><div className="industry-region"><span>{opportunity.industry}</span><small><MapPin size={11} />{opportunity.region}</small></div></td>
               <td className="budget-cell" title={breakdown.budget.explanation}><BudgetAmount opportunity={opportunity} />{breakdown.budget.status !== 'unknown' && <span className={`budget-assessment budget-${breakdown.budget.status}`} data-testid={`budget-status-${opportunity.id}`}>{breakdown.budget.label}</span>}</td>
@@ -232,6 +250,7 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
     </section>
     <div className="dashboard-foot"><span><CircleHelp size={14} /> Оценка помогает сравнивать соответствие, но не гарантирует результат участия.</span><Link href="/scoring" data-testid="link-scoring-help">Как формируется оценка <ArrowUpRight size={14} /></Link></div>
     {selected && <OpportunityDetails opportunity={selected} profile={profile} state={getState(states, selected.id)} onClose={() => setSelected(null)} onChangeState={onChangeState} statePending={statePending} />}
+    {comparisonOpen && <OpportunityComparison items={comparisonItems} profile={profile} onClose={() => setComparisonOpen(false)} />}
   </div>;
 }
 
