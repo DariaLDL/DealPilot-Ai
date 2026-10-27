@@ -17,6 +17,7 @@ export * from './error';
 export * from './favoritePriority';
 export * from './favoriteWorkStatus';
 export * from './financialAssessmentInput';
+export * from './financialAssessmentList';
 export * from './financialAssessmentResponse';
 export * from './financialAssessmentScenario';
 export * from './financialAssessmentScenarioInput';

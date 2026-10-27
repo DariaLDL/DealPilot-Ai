@@ -28,6 +28,7 @@ import type {
   EconomicsScenarioList,
   Error,
   FinancialAssessmentInput,
+  FinancialAssessmentList,
   FinancialAssessmentResponse,
   HealthStatus,
   ImportedProcurement,
@@ -786,6 +787,83 @@ export const useSaveDealPilotOpportunityEconomics = <TError = ErrorType<Error>,
       > => {
       return useMutation(getSaveDealPilotOpportunityEconomicsMutationOptions(options));
     }
+
+export const getGetDealPilotFinancialAssessmentsUrl = () => {
+
+
+
+
+  return `/api/dealpilot/financial-assessments`
+}
+
+/**
+ * @summary Get saved financial assessment scenarios for the workspace
+ */
+export const getDealPilotFinancialAssessments = async ( options?: Parameters<typeof customFetch>[1]): Promise<FinancialAssessmentList> => {
+
+  return customFetch<FinancialAssessmentList>(getGetDealPilotFinancialAssessmentsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDealPilotFinancialAssessmentsQueryKey = () => {
+    return [
+    `/api/dealpilot/financial-assessments`
+    ] as const;
+    }
+
+
+export const getGetDealPilotFinancialAssessmentsQueryOptions = <TData = Awaited<ReturnType<typeof getDealPilotFinancialAssessments>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDealPilotFinancialAssessments>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDealPilotFinancialAssessmentsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDealPilotFinancialAssessments>>> = ({ signal }) => getDealPilotFinancialAssessments({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDealPilotFinancialAssessments>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDealPilotFinancialAssessmentsQueryResult = NonNullable<Awaited<ReturnType<typeof getDealPilotFinancialAssessments>>>
+export type GetDealPilotFinancialAssessmentsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get saved financial assessment scenarios for the workspace
+ */
+
+export function useGetDealPilotFinancialAssessments<TData = Awaited<ReturnType<typeof getDealPilotFinancialAssessments>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDealPilotFinancialAssessments>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDealPilotFinancialAssessmentsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetDealPilotEconomicsScenariosUrl = (opportunityId: string,) => {
 

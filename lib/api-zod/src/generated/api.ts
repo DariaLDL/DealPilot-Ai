@@ -431,6 +431,56 @@ export const SaveDealPilotOpportunityEconomicsResponse = zod.object({
 
 
 /**
+ * @summary Get saved financial assessment scenarios for the workspace
+ */
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOnePlannedPriceMin = 0;
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOnePlannedPriceMax = 999999999999.99;
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOnePlannedPriceMultipleOf = 0.01;
+
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOneExecutionCostMin = 0;
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOneExecutionCostMax = 999999999999.99;
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOneExecutionCostMultipleOf = 0.01;
+
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOneLogisticsMin = 0;
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOneLogisticsMax = 999999999999.99;
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOneLogisticsMultipleOf = 0.01;
+
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOneOtherCostsMin = 0;
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOneOtherCostsMax = 999999999999.99;
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOneOtherCostsMultipleOf = 0.01;
+
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOneBidSecurityMin = 0;
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOneBidSecurityMax = 999999999999.99;
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOneBidSecurityMultipleOf = 0.01;
+
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOneContractSecurityMin = 0;
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOneContractSecurityMax = 999999999999.99;
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOneContractSecurityMultipleOf = 0.01;
+
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOneBankGuaranteeCostMin = 0;
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOneBankGuaranteeCostMax = 999999999999.99;
+export const getDealPilotFinancialAssessmentsResponseScenariosItemOneBankGuaranteeCostMultipleOf = 0.01;
+
+
+
+export const GetDealPilotFinancialAssessmentsResponse = zod.object({
+  "scenarios": zod.array(zod.object({
+  "scenarioType": zod.enum(['base', 'optimistic', 'pessimistic']),
+  "plannedPrice": zod.number().min(getDealPilotFinancialAssessmentsResponseScenariosItemOnePlannedPriceMin).max(getDealPilotFinancialAssessmentsResponseScenariosItemOnePlannedPriceMax).multipleOf(getDealPilotFinancialAssessmentsResponseScenariosItemOnePlannedPriceMultipleOf).nullable(),
+  "executionCost": zod.number().min(getDealPilotFinancialAssessmentsResponseScenariosItemOneExecutionCostMin).max(getDealPilotFinancialAssessmentsResponseScenariosItemOneExecutionCostMax).multipleOf(getDealPilotFinancialAssessmentsResponseScenariosItemOneExecutionCostMultipleOf).nullable(),
+  "logistics": zod.number().min(getDealPilotFinancialAssessmentsResponseScenariosItemOneLogisticsMin).max(getDealPilotFinancialAssessmentsResponseScenariosItemOneLogisticsMax).multipleOf(getDealPilotFinancialAssessmentsResponseScenariosItemOneLogisticsMultipleOf).nullable(),
+  "otherCosts": zod.number().min(getDealPilotFinancialAssessmentsResponseScenariosItemOneOtherCostsMin).max(getDealPilotFinancialAssessmentsResponseScenariosItemOneOtherCostsMax).multipleOf(getDealPilotFinancialAssessmentsResponseScenariosItemOneOtherCostsMultipleOf).nullable(),
+  "bidSecurity": zod.number().min(getDealPilotFinancialAssessmentsResponseScenariosItemOneBidSecurityMin).max(getDealPilotFinancialAssessmentsResponseScenariosItemOneBidSecurityMax).multipleOf(getDealPilotFinancialAssessmentsResponseScenariosItemOneBidSecurityMultipleOf).nullable(),
+  "contractSecurity": zod.number().min(getDealPilotFinancialAssessmentsResponseScenariosItemOneContractSecurityMin).max(getDealPilotFinancialAssessmentsResponseScenariosItemOneContractSecurityMax).multipleOf(getDealPilotFinancialAssessmentsResponseScenariosItemOneContractSecurityMultipleOf).nullable(),
+  "bankGuaranteeCost": zod.number().min(getDealPilotFinancialAssessmentsResponseScenariosItemOneBankGuaranteeCostMin).max(getDealPilotFinancialAssessmentsResponseScenariosItemOneBankGuaranteeCostMax).multipleOf(getDealPilotFinancialAssessmentsResponseScenariosItemOneBankGuaranteeCostMultipleOf).nullable()
+}).and(zod.object({
+  "opportunityId": zod.string(),
+  "updatedAt": zod.coerce.date()
+})))
+})
+
+
+/**
  * @summary List saved economics scenarios for one opportunity
  */
 export const getDealPilotEconomicsScenariosPathOpportunityIdRegExp = new RegExp('^(?:dp-0(?:0[1-9]|1[0-9]|20)|csv-[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})$');

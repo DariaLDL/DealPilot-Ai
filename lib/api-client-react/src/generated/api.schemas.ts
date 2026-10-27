@@ -298,6 +298,10 @@ export interface FinancialAssessmentResponse {
   scenarios: FinancialAssessmentScenario[];
 }
 
+export interface FinancialAssessmentList {
+  scenarios: FinancialAssessmentScenario[];
+}
+
 export type OpportunityRiskChecklistInputCheckedItemIdsItem = typeof OpportunityRiskChecklistInputCheckedItemIdsItem[keyof typeof OpportunityRiskChecklistInputCheckedItemIdsItem];
 
 

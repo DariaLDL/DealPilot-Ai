@@ -173,6 +173,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /dealpilot/financial-assessments:
+    get:
+      operationId: getDealPilotFinancialAssessments
+      tags: [dealpilot]
+      summary: Get saved financial assessment scenarios for the workspace
+      responses:
+        "200":
+          description: Saved financial assessment scenarios
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialAssessmentList"
   /dealpilot/opportunities/{opportunityId}/economics-scenarios:
     get:
       operationId: getDealPilotEconomicsScenarios
@@ -702,6 +714,13 @@ components:
       required: [opportunityId, scenarios]
       properties:
         opportunityId: { type: string }
+        scenarios:
+          type: array
+          items: { $ref: "#/components/schemas/FinancialAssessmentScenario" }
+    FinancialAssessmentList:
+      type: object
+      required: [scenarios]
+      properties:
         scenarios:
           type: array
           items: { $ref: "#/components/schemas/FinancialAssessmentScenario" }

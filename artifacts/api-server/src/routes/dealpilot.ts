@@ -12,6 +12,7 @@ import {
 import {
   GetDealPilotFinancialAssessmentParams,
   GetDealPilotFinancialAssessmentResponse,
+  GetDealPilotFinancialAssessmentsResponse,
   GetDealPilotEconomicsScenariosParams,
   GetDealPilotEconomicsScenariosResponse,
   GetDealPilotOpportunityRiskChecklistParams,
@@ -77,6 +78,15 @@ const serializeFinancialAssessment = (row: typeof dealpilotFinancialAssessments.
   contractSecurity: row.contractSecurity === null ? null : Number(row.contractSecurity),
   bankGuaranteeCost: row.bankGuaranteeCost === null ? null : Number(row.bankGuaranteeCost),
   updatedAt: row.updatedAt.toISOString(),
+});
+
+router.get("/dealpilot/financial-assessments", async (_req, res): Promise<void> => {
+  const rows = await db.select().from(dealpilotFinancialAssessments)
+    .where(eq(dealpilotFinancialAssessments.workspaceId, res.locals.workspaceId as string))
+    .orderBy(asc(dealpilotFinancialAssessments.opportunityId), asc(dealpilotFinancialAssessments.scenarioType));
+  res.json(GetDealPilotFinancialAssessmentsResponse.parse({
+    scenarios: rows.map(serializeFinancialAssessment),
+  }));
 });
 
 router.get("/dealpilot/opportunities/:opportunityId/financial-assessment", async (req, res): Promise<void> => {
