@@ -839,6 +839,12 @@ export const getDealPilotApplicationsResponseApplicationsItemOneOrganizationMax 
 
 export const getDealPilotApplicationsResponseApplicationsItemOneLinkMax = 2048;
 
+export const getDealPilotApplicationsResponseApplicationsItemOneOrderAmountMin = 0;
+export const getDealPilotApplicationsResponseApplicationsItemOneOrderAmountMax = 999999999999.99;
+
+export const getDealPilotApplicationsResponseApplicationsItemOnePaidAmountMin = 0;
+export const getDealPilotApplicationsResponseApplicationsItemOnePaidAmountMax = 999999999999.99;
+
 export const getDealPilotApplicationsResponseApplicationsItemOneCommentMax = 4000;
 
 
@@ -850,8 +856,14 @@ export const GetDealPilotApplicationsResponse = zod.object({
   "organization": zod.string().max(getDealPilotApplicationsResponseApplicationsItemOneOrganizationMax),
   "link": zod.string().max(getDealPilotApplicationsResponseApplicationsItemOneLinkMax),
   "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
+  "sentDate": zod.coerce.date().nullable(),
   "lastContactDate": zod.coerce.date().nullable(),
   "nextActionDate": zod.coerce.date().nullable(),
+  "orderAmount": zod.number().min(getDealPilotApplicationsResponseApplicationsItemOneOrderAmountMin).max(getDealPilotApplicationsResponseApplicationsItemOneOrderAmountMax).nullable(),
+  "paidAmount": zod.number().min(getDealPilotApplicationsResponseApplicationsItemOnePaidAmountMin).max(getDealPilotApplicationsResponseApplicationsItemOnePaidAmountMax).nullable(),
+  "responseDate": zod.coerce.date().nullable(),
+  "responseResult": zod.union([zod.literal('Положительный'),zod.literal('Отрицательный'),zod.literal('Нейтральный'),zod.literal(null)]).nullable(),
+  "completionDate": zod.coerce.date().nullable(),
   "comment": zod.string().max(getDealPilotApplicationsResponseApplicationsItemOneCommentMax)
 }).and(zod.object({
   "id": zod.string().uuid(),
@@ -870,6 +882,12 @@ export const createDealPilotApplicationBodyOrganizationMax = 300;
 
 export const createDealPilotApplicationBodyLinkMax = 2048;
 
+export const createDealPilotApplicationBodyOrderAmountMin = 0;
+export const createDealPilotApplicationBodyOrderAmountMax = 999999999999.99;
+
+export const createDealPilotApplicationBodyPaidAmountMin = 0;
+export const createDealPilotApplicationBodyPaidAmountMax = 999999999999.99;
+
 export const createDealPilotApplicationBodyCommentMax = 4000;
 
 
@@ -880,8 +898,14 @@ export const CreateDealPilotApplicationBody = zod.object({
   "organization": zod.string().max(createDealPilotApplicationBodyOrganizationMax),
   "link": zod.string().max(createDealPilotApplicationBodyLinkMax),
   "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
+  "sentDate": zod.coerce.date().nullable(),
   "lastContactDate": zod.coerce.date().nullable(),
   "nextActionDate": zod.coerce.date().nullable(),
+  "orderAmount": zod.number().min(createDealPilotApplicationBodyOrderAmountMin).max(createDealPilotApplicationBodyOrderAmountMax).nullable(),
+  "paidAmount": zod.number().min(createDealPilotApplicationBodyPaidAmountMin).max(createDealPilotApplicationBodyPaidAmountMax).nullable(),
+  "responseDate": zod.coerce.date().nullable(),
+  "responseResult": zod.union([zod.literal('Положительный'),zod.literal('Отрицательный'),zod.literal('Нейтральный'),zod.literal(null)]).nullable(),
+  "completionDate": zod.coerce.date().nullable(),
   "comment": zod.string().max(createDealPilotApplicationBodyCommentMax)
 })
 
@@ -890,6 +914,12 @@ export const createDealPilotApplicationResponseOneTitleMax = 300;
 export const createDealPilotApplicationResponseOneOrganizationMax = 300;
 
 export const createDealPilotApplicationResponseOneLinkMax = 2048;
+
+export const createDealPilotApplicationResponseOneOrderAmountMin = 0;
+export const createDealPilotApplicationResponseOneOrderAmountMax = 999999999999.99;
+
+export const createDealPilotApplicationResponseOnePaidAmountMin = 0;
+export const createDealPilotApplicationResponseOnePaidAmountMax = 999999999999.99;
 
 export const createDealPilotApplicationResponseOneCommentMax = 4000;
 
@@ -901,8 +931,14 @@ export const CreateDealPilotApplicationResponse = zod.object({
   "organization": zod.string().max(createDealPilotApplicationResponseOneOrganizationMax),
   "link": zod.string().max(createDealPilotApplicationResponseOneLinkMax),
   "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
+  "sentDate": zod.coerce.date().nullable(),
   "lastContactDate": zod.coerce.date().nullable(),
   "nextActionDate": zod.coerce.date().nullable(),
+  "orderAmount": zod.number().min(createDealPilotApplicationResponseOneOrderAmountMin).max(createDealPilotApplicationResponseOneOrderAmountMax).nullable(),
+  "paidAmount": zod.number().min(createDealPilotApplicationResponseOnePaidAmountMin).max(createDealPilotApplicationResponseOnePaidAmountMax).nullable(),
+  "responseDate": zod.coerce.date().nullable(),
+  "responseResult": zod.union([zod.literal('Положительный'),zod.literal('Отрицательный'),zod.literal('Нейтральный'),zod.literal(null)]).nullable(),
+  "completionDate": zod.coerce.date().nullable(),
   "comment": zod.string().max(createDealPilotApplicationResponseOneCommentMax)
 }).and(zod.object({
   "id": zod.string().uuid(),
@@ -921,6 +957,12 @@ export const updateDealPilotApplicationBodyOrganizationMax = 300;
 
 export const updateDealPilotApplicationBodyLinkMax = 2048;
 
+export const updateDealPilotApplicationBodyOrderAmountMin = 0;
+export const updateDealPilotApplicationBodyOrderAmountMax = 999999999999.99;
+
+export const updateDealPilotApplicationBodyPaidAmountMin = 0;
+export const updateDealPilotApplicationBodyPaidAmountMax = 999999999999.99;
+
 export const updateDealPilotApplicationBodyCommentMax = 4000;
 
 
@@ -931,8 +973,14 @@ export const UpdateDealPilotApplicationBody = zod.object({
   "organization": zod.string().max(updateDealPilotApplicationBodyOrganizationMax),
   "link": zod.string().max(updateDealPilotApplicationBodyLinkMax),
   "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
+  "sentDate": zod.coerce.date().nullable(),
   "lastContactDate": zod.coerce.date().nullable(),
   "nextActionDate": zod.coerce.date().nullable(),
+  "orderAmount": zod.number().min(updateDealPilotApplicationBodyOrderAmountMin).max(updateDealPilotApplicationBodyOrderAmountMax).nullable(),
+  "paidAmount": zod.number().min(updateDealPilotApplicationBodyPaidAmountMin).max(updateDealPilotApplicationBodyPaidAmountMax).nullable(),
+  "responseDate": zod.coerce.date().nullable(),
+  "responseResult": zod.union([zod.literal('Положительный'),zod.literal('Отрицательный'),zod.literal('Нейтральный'),zod.literal(null)]).nullable(),
+  "completionDate": zod.coerce.date().nullable(),
   "comment": zod.string().max(updateDealPilotApplicationBodyCommentMax)
 })
 
@@ -941,6 +989,12 @@ export const updateDealPilotApplicationResponseOneTitleMax = 300;
 export const updateDealPilotApplicationResponseOneOrganizationMax = 300;
 
 export const updateDealPilotApplicationResponseOneLinkMax = 2048;
+
+export const updateDealPilotApplicationResponseOneOrderAmountMin = 0;
+export const updateDealPilotApplicationResponseOneOrderAmountMax = 999999999999.99;
+
+export const updateDealPilotApplicationResponseOnePaidAmountMin = 0;
+export const updateDealPilotApplicationResponseOnePaidAmountMax = 999999999999.99;
 
 export const updateDealPilotApplicationResponseOneCommentMax = 4000;
 
@@ -952,8 +1006,14 @@ export const UpdateDealPilotApplicationResponse = zod.object({
   "organization": zod.string().max(updateDealPilotApplicationResponseOneOrganizationMax),
   "link": zod.string().max(updateDealPilotApplicationResponseOneLinkMax),
   "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
+  "sentDate": zod.coerce.date().nullable(),
   "lastContactDate": zod.coerce.date().nullable(),
   "nextActionDate": zod.coerce.date().nullable(),
+  "orderAmount": zod.number().min(updateDealPilotApplicationResponseOneOrderAmountMin).max(updateDealPilotApplicationResponseOneOrderAmountMax).nullable(),
+  "paidAmount": zod.number().min(updateDealPilotApplicationResponseOnePaidAmountMin).max(updateDealPilotApplicationResponseOnePaidAmountMax).nullable(),
+  "responseDate": zod.coerce.date().nullable(),
+  "responseResult": zod.union([zod.literal('Положительный'),zod.literal('Отрицательный'),zod.literal('Нейтральный'),zod.literal(null)]).nullable(),
+  "completionDate": zod.coerce.date().nullable(),
   "comment": zod.string().max(updateDealPilotApplicationResponseOneCommentMax)
 }).and(zod.object({
   "id": zod.string().uuid(),

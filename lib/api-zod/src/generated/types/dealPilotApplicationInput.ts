@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { DealPilotApplicationCategory } from './dealPilotApplicationCategory';
+import type { DealPilotApplicationInputResponseResult } from './dealPilotApplicationInputResponseResult';
 import type { DealPilotApplicationStatus } from './dealPilotApplicationStatus';
 
 export interface DealPilotApplicationInput {
@@ -21,9 +22,29 @@ export interface DealPilotApplicationInput {
   link: string;
   status: DealPilotApplicationStatus;
   /** @nullable */
+  sentDate: Date | null;
+  /** @nullable */
   lastContactDate: Date | null;
   /** @nullable */
   nextActionDate: Date | null;
+  /**
+     * @minimum 0
+     * @maximum 999999999999.99
+     * @nullable
+     */
+  orderAmount: number | null;
+  /**
+     * @minimum 0
+     * @maximum 999999999999.99
+     * @nullable
+     */
+  paidAmount: number | null;
+  /** @nullable */
+  responseDate: Date | null;
+  /** @nullable */
+  responseResult: DealPilotApplicationInputResponseResult;
+  /** @nullable */
+  completionDate: Date | null;
   /** @maxLength 4000 */
   comment: string;
 }

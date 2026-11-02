@@ -60,8 +60,13 @@ const serializeApplication = (row: typeof dealpilotApplications.$inferSelect) =>
 const validateApplicationInput = (input: {
   title: string;
   link: string;
+  sentDate: Date | null;
   lastContactDate: Date | null;
   nextActionDate: Date | null;
+  responseDate: Date | null;
+  completionDate: Date | null;
+  orderAmount: number | null;
+  paidAmount: number | null;
 }): string | null => {
   if (!input.title.trim()) return "Укажите название заявки.";
   if (input.link.trim()) {
@@ -74,14 +79,30 @@ const validateApplicationInput = (input: {
       return "Укажите корректную ссылку.";
     }
   }
-  if (input.lastContactDate && Number.isNaN(input.lastContactDate.getTime())) {
-    return "Укажите корректную дату последнего контакта.";
+  const dates: Array<[Date | null, string]> = [
+    [input.sentDate, "отправки"],
+    [input.lastContactDate, "последнего контакта"],
+    [input.nextActionDate, "следующего действия"],
+    [input.responseDate, "получения ответа"],
+    [input.completionDate, "завершения"],
+  ];
+  for (const [value, label] of dates) {
+    if (value && Number.isNaN(value.getTime())) return `Укажите корректную дату ${label}.`;
   }
-  if (input.nextActionDate && Number.isNaN(input.nextActionDate.getTime())) {
-    return "Укажите корректную дату следующего действия.";
+  const amounts: Array<[number | null, string]> = [
+    [input.orderAmount, "сумму заказа"],
+    [input.paidAmount, "сумму полученной оплаты"],
+  ];
+  for (const [value, label] of amounts) {
+    const hasExtraPrecision = value !== null && Math.abs(value * 100 - Math.round(value * 100)) > Number.EPSILON * Math.max(1, Math.abs(value * 100));
+    if (value !== null && (!Number.isFinite(value) || value < 0 || value > 999999999999.99 || hasExtraPrecision)) {
+      return `Проверьте ${label}: укажите неотрицательное число до 999 999 999 999,99 ₽ с точностью до копеек.`;
+    }
   }
   return null;
 };
+
+const calendarDate = (value: Date | null) => value?.toISOString().slice(0, 10) ?? null;
 
 router.get("/dealpilot/applications", async (_req, res): Promise<void> => {
   const rows = await db.select().from(dealpilotApplications)
@@ -105,8 +126,11 @@ router.post("/dealpilot/applications", async (req, res): Promise<void> => {
   }
   const [saved] = await db.insert(dealpilotApplications).values({
     ...parsed.data,
-    lastContactDate: parsed.data.lastContactDate?.toISOString().slice(0, 10) ?? null,
-    nextActionDate: parsed.data.nextActionDate?.toISOString().slice(0, 10) ?? null,
+    sentDate: calendarDate(parsed.data.sentDate),
+    lastContactDate: calendarDate(parsed.data.lastContactDate),
+    nextActionDate: calendarDate(parsed.data.nextActionDate),
+    responseDate: calendarDate(parsed.data.responseDate),
+    completionDate: calendarDate(parsed.data.completionDate),
     title: parsed.data.title.trim(),
     organization: parsed.data.organization.trim(),
     link: parsed.data.link.trim(),
@@ -135,8 +159,11 @@ router.put("/dealpilot/applications/:id", async (req, res): Promise<void> => {
   }
   const [saved] = await db.update(dealpilotApplications).set({
     ...parsed.data,
-    lastContactDate: parsed.data.lastContactDate?.toISOString().slice(0, 10) ?? null,
-    nextActionDate: parsed.data.nextActionDate?.toISOString().slice(0, 10) ?? null,
+    sentDate: calendarDate(parsed.data.sentDate),
+    lastContactDate: calendarDate(parsed.data.lastContactDate),
+    nextActionDate: calendarDate(parsed.data.nextActionDate),
+    responseDate: calendarDate(parsed.data.responseDate),
+    completionDate: calendarDate(parsed.data.completionDate),
     title: parsed.data.title.trim(),
     organization: parsed.data.organization.trim(),
     link: parsed.data.link.trim(),

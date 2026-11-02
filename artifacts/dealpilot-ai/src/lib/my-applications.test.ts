@@ -92,9 +92,50 @@ test('repeat-contact update payload preserves the record and sends calendar date
     organization: 'Студия Вектор',
     link: 'https://example.org/jobs/frontend',
     status: 'Ожидаю ответа',
+    sentDate: null,
     lastContactDate: '2026-11-01',
     nextActionDate: '2026-11-20',
+    orderAmount: null,
+    paidAmount: null,
+    responseDate: null,
+    responseResult: null,
+    completionDate: null,
     comment: 'Написать рекрутеру',
+  });
+});
+
+test('repeat-contact payload preserves financial and response analytics fields', () => {
+  const payload = applicationInput({
+    title: 'Заказ дизайна',
+    category: 'Фриланс-заказ',
+    organization: 'Клиент',
+    link: '',
+    status: 'В работе',
+    sentDate: '2026-10-01T00:00:00.000Z',
+    lastContactDate: '2026-10-10',
+    nextActionDate: null,
+    orderAmount: 1250.5,
+    paidAmount: 400,
+    responseDate: '2026-10-05T00:00:00.000Z',
+    responseResult: 'Положительный',
+    completionDate: null,
+    comment: 'Частичная предоплата',
+    addedAt: '2026-10-01T00:00:00.000Z',
+  });
+  assert.deepEqual({
+    sentDate: payload.sentDate,
+    orderAmount: payload.orderAmount,
+    paidAmount: payload.paidAmount,
+    responseDate: payload.responseDate,
+    responseResult: payload.responseResult,
+    completionDate: payload.completionDate,
+  }, {
+    sentDate: '2026-10-01',
+    orderAmount: 1250.5,
+    paidAmount: 400,
+    responseDate: '2026-10-05',
+    responseResult: 'Положительный',
+    completionDate: null,
   });
 });
 

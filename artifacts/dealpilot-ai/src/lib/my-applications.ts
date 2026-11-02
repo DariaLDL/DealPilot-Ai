@@ -4,8 +4,14 @@ export interface ApplicationTrackerRecord {
   organization: string;
   link: string;
   status: string;
+  sentDate?: string | null;
   lastContactDate?: string | null;
   nextActionDate: string | null;
+  orderAmount?: number | null;
+  paidAmount?: number | null;
+  responseDate?: string | null;
+  responseResult?: string | null;
+  completionDate?: string | null;
   comment: string;
   addedAt: string;
 }
@@ -58,8 +64,14 @@ export function applicationInput(item: ApplicationTrackerRecord) {
     organization: item.organization,
     link: item.link,
     status: item.status,
+    sentDate: calendarDateInputValue(item.sentDate ?? null),
     lastContactDate: calendarDateInputValue(item.lastContactDate ?? null),
     nextActionDate: calendarDateInputValue(item.nextActionDate),
+    orderAmount: item.orderAmount ?? null,
+    paidAmount: item.paidAmount ?? null,
+    responseDate: calendarDateInputValue(item.responseDate ?? null),
+    responseResult: item.responseResult ?? null,
+    completionDate: calendarDateInputValue(item.completionDate ?? null),
     comment: item.comment,
   };
 }

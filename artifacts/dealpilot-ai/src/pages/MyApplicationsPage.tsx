@@ -19,6 +19,8 @@ import {
   getApplicationsRequiringAttention,
   localToday,
 } from '../lib/my-applications';
+import { calculateApplicationAnalytics, type ApplicationAnalyticsPeriod } from '../lib/application-analytics';
+import ApplicationAnalyticsTab from '../components/ApplicationAnalyticsTab';
 import { ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, CircleAlert, Clock3, ExternalLink, FilePlus2, FilterX, MessageCircle, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import './my-applications.css';
 
@@ -34,8 +36,14 @@ const blankForm = (): DealPilotApplicationInput => ({
   organization: '',
   link: '',
   status: 'Найдено',
+  sentDate: null,
   lastContactDate: null,
   nextActionDate: null,
+  orderAmount: null,
+  paidAmount: null,
+  responseDate: null,
+  responseResult: null,
+  completionDate: null,
   comment: '',
 });
 const formatDate = (value: string) => {
@@ -70,12 +78,25 @@ function ApplicationForm({
 }) {
   const [form, setForm] = useState<DealPilotApplicationInput>(() => ({
     ...initial,
+    sentDate: calendarDateInputValue(initial.sentDate),
     lastContactDate: calendarDateInputValue(initial.lastContactDate),
     nextActionDate: calendarDateInputValue(initial.nextActionDate),
+    responseDate: calendarDateInputValue(initial.responseDate),
+    completionDate: calendarDateInputValue(initial.completionDate),
   }));
   const [validationError, setValidationError] = useState('');
   const setField = <K extends keyof DealPilotApplicationInput>(key: K, value: DealPilotApplicationInput[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
+    setValidationError('');
+  };
+  const setStatus = (value: DealPilotApplicationInput['status']) => {
+    setForm((current) => ({
+      ...current,
+      status: value,
+      ...(current.status === 'Найдено' && value !== 'Найдено' && !current.sentDate
+        ? { sentDate: localToday() }
+        : {}),
+    }));
     setValidationError('');
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -101,8 +122,14 @@ function ApplicationForm({
       organization: form.organization.trim(),
       link,
       comment: form.comment.trim(),
+      sentDate: form.sentDate || null,
       lastContactDate: form.lastContactDate || null,
       nextActionDate: form.nextActionDate || null,
+      orderAmount: form.orderAmount,
+      paidAmount: form.paidAmount,
+      responseDate: form.responseDate || null,
+      responseResult: form.responseResult,
+      completionDate: form.completionDate || null,
     });
   };
 
@@ -126,7 +153,7 @@ function ApplicationForm({
           </select><ChevronDown size={15} /></span>
         </label>
         <label className="application-field"><span>Статус</span>
-          <span className="application-select"><select value={form.status} onChange={(event) => setField('status', event.target.value as DealPilotApplicationInput['status'])} data-testid="select-application-status">
+          <span className="application-select"><select value={form.status} onChange={(event) => setStatus(event.target.value as DealPilotApplicationInput['status'])} data-testid="select-application-status">
             {statuses.map((status) => <option key={status} value={status}>{status}</option>)}
           </select><ChevronDown size={15} /></span>
         </label>
@@ -136,12 +163,37 @@ function ApplicationForm({
         <label className="application-field application-field-wide"><span>Ссылка на возможность</span>
           <input type="url" inputMode="url" maxLength={2048} value={form.link} onChange={(event) => setField('link', event.target.value)} placeholder="https://…" data-testid="input-application-link" />
         </label>
+        <div className="application-field-section application-field-wide">
+          <strong>Данные для аналитики</strong><small>Необязательно · дата отправки ставится при смене статуса с «Найдено»</small>
+        </div>
+        <label className="application-field"><span>Дата отправки</span>
+          <input type="date" value={form.sentDate ?? ''} onChange={(event) => setField('sentDate', event.target.value || null)} data-testid="input-application-sent-date" />
+        </label>
         <label className="application-field"><span>Дата последнего контакта <small>необязательно</small></span>
           <input type="date" value={form.lastContactDate ?? ''} onChange={(event) => setField('lastContactDate', event.target.value || null)} data-testid="input-application-last-contact-date" />
         </label>
         <label className="application-field"><span>Дата следующего действия <small>необязательно</small></span>
           <input type="date" value={form.nextActionDate ?? ''} onChange={(event) => setField('nextActionDate', event.target.value || null)} data-testid="input-application-next-action-date" />
         </label>
+        <label className="application-field"><span>Дата получения ответа</span>
+          <input type="date" value={form.responseDate ?? ''} onChange={(event) => setField('responseDate', event.target.value || null)} data-testid="input-application-response-date" />
+        </label>
+        <label className="application-field"><span>Результат ответа</span>
+          <span className="application-select"><select value={form.responseResult ?? ''} onChange={(event) => setField('responseResult', (event.target.value || null) as DealPilotApplicationInput['responseResult'])} data-testid="select-application-response-result">
+            <option value="">Не указан</option><option value="Положительный">Положительный</option><option value="Отрицательный">Отрицательный</option><option value="Нейтральный">Нейтральный</option>
+          </select><ChevronDown size={15} /></span>
+        </label>
+        <label className="application-field"><span>Дата завершения</span>
+          <input type="date" value={form.completionDate ?? ''} onChange={(event) => setField('completionDate', event.target.value || null)} data-testid="input-application-completion-date" />
+        </label>
+        {form.category === 'Фриланс-заказ' && <>
+          <label className="application-field"><span>Сумма заказа, ₽</span>
+            <input type="number" min="0" max="999999999999.99" step="0.01" inputMode="decimal" value={form.orderAmount ?? ''} onChange={(event) => setField('orderAmount', event.target.value === '' ? null : Number(event.target.value))} data-testid="input-application-order-amount" />
+          </label>
+          <label className="application-field"><span>Получено, ₽</span>
+            <input type="number" min="0" max="999999999999.99" step="0.01" inputMode="decimal" value={form.paidAmount ?? ''} onChange={(event) => setField('paidAmount', event.target.value === '' ? null : Number(event.target.value))} data-testid="input-application-paid-amount" />
+          </label>
+        </>}
         <label className="application-field application-field-wide"><span>Заметка</span>
           <textarea rows={3} maxLength={4000} value={form.comment} onChange={(event) => setField('comment', event.target.value)} placeholder="Что важно помнить или сделать дальше" data-testid="input-application-comment" />
         </label>
@@ -206,12 +258,18 @@ export default function MyApplicationsPage() {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [reminderFilter, setReminderFilter] = useState<'today' | 'overdue' | 'no-response' | 'all'>('all');
+  const [activeTab, setActiveTab] = useState<'list' | 'analytics'>('list');
+  const [analyticsPeriod, setAnalyticsPeriod] = useState<ApplicationAnalyticsPeriod>('all');
   const [formRecord, setFormRecord] = useState<DealPilotApplication | null | undefined>(undefined);
   const [feedback, setFeedback] = useState('');
   const [mutationError, setMutationError] = useState('');
   const applications = applicationsQuery.data?.applications ?? [];
   const today = localToday();
   const counts = countApplications(applications);
+  const analytics = useMemo(
+    () => calculateApplicationAnalytics(applications, analyticsPeriod, today),
+    [applications, analyticsPeriod, today],
+  );
   const attentionItems = getApplicationsRequiringAttention(applications, today);
   const filtered = useMemo(() => filterApplications(applications, {
     search,
@@ -287,6 +345,14 @@ export default function MyApplicationsPage() {
       <button type="button" className="app-button app-button-primary applications-add" onClick={() => { resetFeedback(); setFormRecord(null); }} data-testid="button-add-application"><Plus size={17} />Новая заявка</button>
     </header>
 
+    <div className="applications-view-tabs" role="group" aria-label="Разделы заявок">
+      <button type="button" aria-pressed={activeTab === 'list'} className={`app-button ${activeTab === 'list' ? 'app-button-primary' : 'app-button-quiet'}`} onClick={() => setActiveTab('list')} data-testid="tab-applications-list">Мои заявки</button>
+      <button type="button" aria-pressed={activeTab === 'analytics'} className={`app-button ${activeTab === 'analytics' ? 'app-button-primary' : 'app-button-quiet'}`} onClick={() => setActiveTab('analytics')} data-testid="tab-applications-analytics">Аналитика заявок</button>
+    </div>
+
+    {activeTab === 'analytics'
+      ? <ApplicationAnalyticsTab analytics={analytics} period={analyticsPeriod} onPeriodChange={setAnalyticsPeriod} />
+      : <>
     <section className="applications-attention" aria-label="Требуют внимания" data-testid="applications-attention">
       <div className="applications-attention-head">
         <div className="applications-attention-title"><span><Bell size={16} /></span><div><h2>Требуют внимания</h2><p>Напоминания по срокам и ответам</p></div></div>
@@ -387,6 +453,7 @@ export default function MyApplicationsPage() {
           </>}
       <footer className="applications-panel-foot"><span>{filtered.length} {filtered.length === 1 ? 'запись' : filtered.length >= 2 && filtered.length <= 4 ? 'записи' : 'записей'}</span><span><i />Обновляется автоматически после изменений</span></footer>
     </section>
+    </>}
 
     {formRecord !== undefined && <ApplicationForm
       key={formRecord?.id ?? 'new'}

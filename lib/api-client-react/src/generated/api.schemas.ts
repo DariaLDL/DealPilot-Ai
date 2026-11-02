@@ -29,6 +29,18 @@ export const DealPilotApplicationStatus = {
   Отказ: 'Отказ',
 } as const;
 
+/**
+ * @nullable
+ */
+export type DealPilotApplicationInputResponseResult = typeof DealPilotApplicationInputResponseResult[keyof typeof DealPilotApplicationInputResponseResult] | null;
+
+
+export const DealPilotApplicationInputResponseResult = {
+  Положительный: 'Положительный',
+  Отрицательный: 'Отрицательный',
+  Нейтральный: 'Нейтральный',
+} as const;
+
 export interface DealPilotApplicationInput {
   /**
      * @minLength 1
@@ -42,9 +54,29 @@ export interface DealPilotApplicationInput {
   link: string;
   status: DealPilotApplicationStatus;
   /** @nullable */
+  sentDate: string | null;
+  /** @nullable */
   lastContactDate: string | null;
   /** @nullable */
   nextActionDate: string | null;
+  /**
+     * @minimum 0
+     * @maximum 999999999999.99
+     * @nullable
+     */
+  orderAmount: number | null;
+  /**
+     * @minimum 0
+     * @maximum 999999999999.99
+     * @nullable
+     */
+  paidAmount: number | null;
+  /** @nullable */
+  responseDate: string | null;
+  /** @nullable */
+  responseResult: DealPilotApplicationInputResponseResult;
+  /** @nullable */
+  completionDate: string | null;
   /** @maxLength 4000 */
   comment: string;
 }
