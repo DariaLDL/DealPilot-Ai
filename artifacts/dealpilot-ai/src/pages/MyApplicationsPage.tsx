@@ -1,0 +1,327 @@
+import { useMemo, useState, type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  useCreateDealPilotApplication,
+  useDeleteDealPilotApplication,
+  useGetDealPilotApplications,
+  useUpdateDealPilotApplication,
+  getGetDealPilotApplicationsQueryKey,
+  type DealPilotApplication,
+  type DealPilotApplicationInput,
+} from '@workspace/api-client-react';
+import { calendarDateInputValue, countApplications, filterApplications } from '../lib/my-applications';
+import { ArrowUpRight, CalendarDays, Check, ChevronDown, CircleAlert, Clock3, ExternalLink, FilePlus2, FilterX, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import './my-applications.css';
+
+const categories: DealPilotApplicationInput['category'][] = [
+  'Вакансия', 'Фриланс-заказ', 'Кастинг', 'Олимпиада', 'Мероприятие', 'Другое',
+];
+const statuses: DealPilotApplicationInput['status'][] = [
+  'Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ',
+];
+const blankForm = (): DealPilotApplicationInput => ({
+  title: '',
+  category: 'Вакансия',
+  organization: '',
+  link: '',
+  status: 'Найдено',
+  nextActionDate: null,
+  comment: '',
+});
+const formatDate = (value: string) => {
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+  return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' })
+    .format(new Date(year, month - 1, day));
+};
+const errorMessage = (error: unknown) => error instanceof Error
+  ? error.message
+  : 'Не удалось выполнить действие. Проверьте соединение и попробуйте ещё раз.';
+const statusClass = (status: DealPilotApplication['status']) => ({
+  'Найдено': 'found',
+  'Отправлено': 'sent',
+  'Ожидаю ответа': 'waiting',
+  'В работе': 'working',
+  'Успешно': 'success',
+  'Отказ': 'declined',
+}[status]);
+
+function ApplicationForm({
+  initial,
+  pending,
+  saveError,
+  onClose,
+  onSubmit,
+}: {
+  initial: DealPilotApplicationInput;
+  pending: boolean;
+  saveError: string;
+  onClose: () => void;
+  onSubmit: (data: DealPilotApplicationInput) => void;
+}) {
+  const [form, setForm] = useState<DealPilotApplicationInput>(() => ({
+    ...initial,
+    nextActionDate: calendarDateInputValue(initial.nextActionDate),
+  }));
+  const [validationError, setValidationError] = useState('');
+  const setField = <K extends keyof DealPilotApplicationInput>(key: K, value: DealPilotApplicationInput[K]) => {
+    setForm((current) => ({ ...current, [key]: value }));
+    setValidationError('');
+  };
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const title = form.title.trim();
+    if (!title) {
+      setValidationError('Добавьте название — без него запись не сохранится.');
+      return;
+    }
+    const link = form.link.trim();
+    if (link) {
+      try {
+        const parsed = new URL(link);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error();
+      } catch {
+        setValidationError('Ссылка должна начинаться с http:// или https://.');
+        return;
+      }
+    }
+    onSubmit({
+      ...form,
+      title,
+      organization: form.organization.trim(),
+      link,
+      comment: form.comment.trim(),
+      nextActionDate: form.nextActionDate || null,
+    });
+  };
+
+  return <div className="application-overlay" onMouseDown={(event) => {
+    if (event.target === event.currentTarget && !pending) onClose();
+  }}>
+    <section className="application-dialog" role="dialog" aria-modal="true" aria-labelledby="application-form-title">
+      <header className="application-dialog-head">
+        <div><span className="application-eyebrow">{initial.title ? 'ИЗМЕНИТЬ ЗАПИСЬ' : 'НОВАЯ ЗАПИСЬ'}</span>
+          <h2 id="application-form-title">{initial.title ? 'Редактирование' : 'Добавить возможность'}</h2>
+        </div>
+        <button type="button" className="app-icon-button" onClick={onClose} disabled={pending} aria-label="Закрыть форму" data-testid="button-close-application-form"><X size={18} /></button>
+      </header>
+      <form onSubmit={submit} className="application-form">
+        <label className="application-field application-field-wide"><span>Название <i>*</i></span>
+          <input autoFocus maxLength={300} required value={form.title} onChange={(event) => setField('title', event.target.value)} placeholder="Например, менеджер проектов" data-testid="input-application-title" />
+        </label>
+        <label className="application-field"><span>Тип возможности</span>
+          <span className="application-select"><select value={form.category} onChange={(event) => setField('category', event.target.value as DealPilotApplicationInput['category'])} data-testid="select-application-category">
+            {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+          </select><ChevronDown size={15} /></span>
+        </label>
+        <label className="application-field"><span>Статус</span>
+          <span className="application-select"><select value={form.status} onChange={(event) => setField('status', event.target.value as DealPilotApplicationInput['status'])} data-testid="select-application-status">
+            {statuses.map((status) => <option key={status} value={status}>{status}</option>)}
+          </select><ChevronDown size={15} /></span>
+        </label>
+        <label className="application-field application-field-wide"><span>Компания или заказчик</span>
+          <input maxLength={300} value={form.organization} onChange={(event) => setField('organization', event.target.value)} placeholder="Кто разместил возможность" data-testid="input-application-organization" />
+        </label>
+        <label className="application-field application-field-wide"><span>Ссылка на возможность</span>
+          <input type="url" inputMode="url" maxLength={2048} value={form.link} onChange={(event) => setField('link', event.target.value)} placeholder="https://…" data-testid="input-application-link" />
+        </label>
+        <label className="application-field application-field-wide"><span>Следующий шаг <small>необязательно</small></span>
+          <input type="date" value={form.nextActionDate ?? ''} onChange={(event) => setField('nextActionDate', event.target.value || null)} data-testid="input-application-next-action-date" />
+        </label>
+        <label className="application-field application-field-wide"><span>Заметка</span>
+          <textarea rows={3} maxLength={4000} value={form.comment} onChange={(event) => setField('comment', event.target.value)} placeholder="Что важно помнить или сделать дальше" data-testid="input-application-comment" />
+        </label>
+        {validationError && <p className="application-validation" role="alert" data-testid="application-form-validation"><CircleAlert size={15} />{validationError}</p>}
+        {saveError && <p className="application-validation" role="alert" data-testid="application-save-error"><CircleAlert size={15} />{saveError}</p>}
+        <footer className="application-form-actions">
+          <button type="button" className="app-button app-button-quiet" onClick={onClose} disabled={pending}>Отмена</button>
+          <button type="submit" className="app-button app-button-primary" disabled={pending} data-testid="button-save-application">
+            {pending ? 'Сохраняем…' : <><Check size={16} />Сохранить запись</>}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>;
+}
+
+function ApplicationCard({ item, onEdit, onDelete, deleting }: {
+  item: DealPilotApplication;
+  onEdit: () => void;
+  onDelete: () => void;
+  deleting: boolean;
+}) {
+  const isOverdue = item.nextActionDate && item.nextActionDate < new Date().toISOString().slice(0, 10)
+    && !['Успешно', 'Отказ'].includes(item.status);
+  return <article className="application-card" data-testid={`application-card-${item.id}`}>
+    <div className="application-card-main">
+      <div className="application-card-top">
+        <span className="application-category">{item.category}</span>
+        <span className={`application-status status-${statusClass(item.status)}`} data-testid={`application-status-${item.id}`}><i />{item.status}</span>
+      </div>
+      <h3>{item.title}</h3>
+      {item.organization && <p className="application-organization">{item.organization}</p>}
+      {item.comment && <p className="application-comment">{item.comment}</p>}
+      <div className="application-meta">
+        <span><Clock3 size={13} />Добавлено {formatDate(item.addedAt)}</span>
+        {item.nextActionDate && <span className={`application-next-action ${isOverdue ? 'is-overdue' : ''}`}><CalendarDays size={13} />{isOverdue ? 'Просрочено · ' : 'Следующий шаг · '}{formatDate(item.nextActionDate)}</span>}
+        {item.link && <a href={item.link} target="_blank" rel="noreferrer" className="application-link" aria-label={`Открыть ссылку: ${item.title}`} data-testid={`link-application-${item.id}`}><ExternalLink size={13} />Открыть</a>}
+      </div>
+    </div>
+    <div className="application-card-actions">
+      <button type="button" className="app-icon-button" onClick={onEdit} aria-label={`Редактировать: ${item.title}`} data-testid={`button-edit-application-${item.id}`}><Pencil size={15} /></button>
+      <button type="button" className="app-icon-button app-icon-delete" onClick={onDelete} disabled={deleting} aria-label={`Удалить: ${item.title}`} data-testid={`button-delete-application-${item.id}`}><Trash2 size={15} /></button>
+    </div>
+  </article>;
+}
+
+export default function MyApplicationsPage() {
+  const queryClient = useQueryClient();
+  const applicationsQuery = useGetDealPilotApplications();
+  const createApplication = useCreateDealPilotApplication();
+  const updateApplication = useUpdateDealPilotApplication();
+  const deleteApplication = useDeleteDealPilotApplication();
+  const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [formRecord, setFormRecord] = useState<DealPilotApplication | null | undefined>(undefined);
+  const [feedback, setFeedback] = useState('');
+  const [mutationError, setMutationError] = useState('');
+  const applications = applicationsQuery.data?.applications ?? [];
+  const counts = countApplications(applications);
+  const filtered = useMemo(() => filterApplications(applications, {
+    search,
+    category: categoryFilter,
+    status: statusFilter,
+  }), [applications, categoryFilter, search, statusFilter]);
+  const pending = createApplication.isPending || updateApplication.isPending;
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: getGetDealPilotApplicationsQueryKey() });
+  const resetFeedback = () => { setFeedback(''); setMutationError(''); };
+  const save = (data: DealPilotApplicationInput) => {
+    resetFeedback();
+    if (formRecord) {
+      updateApplication.mutate({ id: formRecord.id, data }, {
+        onSuccess: () => { void invalidate(); setFormRecord(undefined); setFeedback('Изменения сохранены.'); },
+        onError: (error) => setMutationError(errorMessage(error)),
+      });
+    } else {
+      createApplication.mutate({ data }, {
+        onSuccess: () => { void invalidate(); setFormRecord(undefined); setFeedback('Запись добавлена.'); },
+        onError: (error) => setMutationError(errorMessage(error)),
+      });
+    }
+  };
+  const remove = (item: DealPilotApplication) => {
+    if (!window.confirm(`Удалить запись «${item.title}»? Это действие нельзя отменить.`)) return;
+    resetFeedback();
+    deleteApplication.mutate({ id: item.id }, {
+      onSuccess: () => { void invalidate(); setFeedback('Запись удалена.'); },
+      onError: (error) => setMutationError(errorMessage(error)),
+    });
+  };
+  const hasFilters = Boolean(search || categoryFilter || statusFilter);
+  const clearFilters = () => { setSearch(''); setCategoryFilter(''); setStatusFilter(''); };
+
+  if (applicationsQuery.isLoading) return <div className="my-applications-page page-enter">
+    <div className="applications-loading" role="status" aria-label="Загружаем записи">
+      <div className="applications-loading-head"><span /><span /><span /></div>
+      <div className="applications-skeleton" /><div className="applications-skeleton" /><div className="applications-skeleton" />
+    </div>
+  </div>;
+  if (applicationsQuery.isError) return <div className="my-applications-page page-enter">
+    <section className="applications-error" role="alert"><div className="applications-state-icon"><CircleAlert size={20} /></div>
+      <h1>Не удалось загрузить записи</h1><p>Проверьте соединение и повторите попытку.</p>
+      <button className="app-button app-button-primary" onClick={() => void applicationsQuery.refetch()} data-testid="button-retry-applications">Повторить загрузку</button>
+    </section>
+  </div>;
+
+  return <div className="my-applications-page page-enter">
+    <header className="applications-heading">
+      <div>
+        <div className="overline"><span className="overline-mark" /> ЛИЧНЫЙ ТРЕКЕР ВОЗМОЖНОСТЕЙ</div>
+        <h1 className="page-title font-display">Мои заявки<span className="title-period">.</span></h1>
+        <p className="page-subtitle">Соберите важные возможности в одном месте — и не теряйте следующий шаг.</p>
+      </div>
+      <button type="button" className="app-button app-button-primary applications-add" onClick={() => { resetFeedback(); setFormRecord(null); }} data-testid="button-add-application"><Plus size={17} />Новая заявка</button>
+    </header>
+
+    <section className="applications-summary" aria-label="Сводка по заявкам">
+      <div className="applications-summary-intro"><span className="summary-mark"><FilePlus2 size={17} /></span><div><strong>Ваш список</strong><small>Личное рабочее пространство</small></div></div>
+      <div className="applications-kpi"><strong>{counts.total}</strong><span>Всего заявок</span></div>
+      <div className="applications-kpi"><strong>{counts.inProgress}</strong><span>В работе</span></div>
+      <div className="applications-kpi applications-kpi-success"><strong>{counts.successful}</strong><span>Успешные</span></div>
+      <div className="applications-summary-note"><span className="summary-live-dot" />Данные сохраняются в рабочем пространстве</div>
+    </section>
+
+    <section className="applications-panel">
+      <div className="applications-panel-heading">
+        <div><div className="panel-title-line"><h2>Возможности и заявки</h2><span className="count-chip">{filtered.length}</span></div>
+          <p>{hasFilters ? `Найдено записей: ${filtered.length}` : 'Следующие шаги остаются на виду'}</p>
+        </div>
+        <div className="applications-sort-note"><ArrowUpRight size={14} />БЛИЖАЙШИЕ ШАГИ СВЕРХУ</div>
+      </div>
+      <div className="applications-filters">
+        <label className="applications-search"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Поиск по названию, компании, заметке…" aria-label="Поиск записей" data-testid="input-search-applications" />{search && <button type="button" onClick={() => setSearch('')} aria-label="Очистить поиск"><X size={14} /></button>}</label>
+        <label className="applications-filter-select"><span className="sr-only">Фильтр по типу</span><select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} data-testid="filter-application-category"><option value="">Все типы</option>{categories.map((item) => <option key={item}>{item}</option>)}</select><ChevronDown size={14} /></label>
+        <label className="applications-filter-select"><span className="sr-only">Фильтр по статусу</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} data-testid="filter-application-status"><option value="">Все статусы</option>{statuses.map((item) => <option key={item}>{item}</option>)}</select><ChevronDown size={14} /></label>
+        {hasFilters && <button type="button" className="applications-clear" onClick={clearFilters} data-testid="button-clear-application-filters"><FilterX size={14} />Сбросить</button>}
+      </div>
+      {(feedback || mutationError) && <div className={`applications-feedback ${mutationError ? 'feedback-error' : ''}`} role={mutationError ? 'alert' : 'status'} data-testid="application-mutation-feedback">
+        {mutationError ? <CircleAlert size={15} /> : <Check size={15} />}{mutationError || feedback}
+        {mutationError && <button type="button" onClick={resetFeedback} aria-label="Скрыть сообщение"><X size={14} /></button>}
+      </div>}
+      {deleteApplication.isPending && <div className="applications-saving" role="status">Удаляем запись…</div>}
+
+      {applications.length === 0
+        ? <div className="applications-empty" data-testid="applications-empty">
+          <div className="applications-state-icon"><FilePlus2 size={21} /></div>
+          <span className="applications-empty-kicker">НАЧНИТЕ С ОДНОЙ ЗАПИСИ</span>
+          <h3>Пока здесь тихо</h3>
+          <p>Добавьте вакансию, проект или событие — и сохраните дату следующего шага, чтобы вернуться вовремя.</p>
+          <button type="button" className="app-button app-button-primary" onClick={() => { resetFeedback(); setFormRecord(null); }} data-testid="button-add-first-application"><Plus size={16} />Новая заявка</button>
+        </div>
+        : filtered.length === 0
+          ? <div className="applications-empty applications-filter-empty" data-testid="applications-filter-empty">
+            <div className="applications-state-icon"><Search size={20} /></div><h3>Ничего не нашлось</h3>
+            <p>Измените запрос или сбросьте фильтры, чтобы увидеть все записи.</p>
+            <button type="button" className="app-button app-button-quiet" onClick={clearFilters} data-testid="button-reset-application-search">Сбросить фильтры</button>
+          </div>
+          : <>
+            <div className="applications-table-wrap" data-testid="applications-list">
+              <table className="applications-table">
+                <thead><tr>
+                  <th scope="col">Название</th><th scope="col">Категория</th><th scope="col">Организация / клиент</th>
+                  <th scope="col">Ссылка</th><th scope="col">Дата добавления</th><th scope="col">Статус</th>
+                  <th scope="col">Следующее действие</th><th scope="col">Комментарий</th><th scope="col"><span className="sr-only">Действия</span></th>
+                </tr></thead>
+                <tbody>{filtered.map((item) => <tr key={item.id} data-testid={`application-row-${item.id}`}>
+                  <td className="application-table-title">{item.title}</td>
+                  <td>{item.category}</td>
+                  <td>{item.organization || '—'}</td>
+                  <td>{item.link ? <a href={item.link} target="_blank" rel="noreferrer" className="application-link" aria-label={`Открыть ссылку: ${item.title}`}><ExternalLink size={13} />Открыть</a> : '—'}</td>
+                  <td>{formatDate(item.addedAt)}</td>
+                  <td><span className={`application-status status-${statusClass(item.status)}`}><i />{item.status}</span></td>
+                  <td>{item.nextActionDate ? formatDate(item.nextActionDate) : '—'}</td>
+                  <td className="application-table-comment">{item.comment || '—'}</td>
+                  <td><div className="application-card-actions">
+                    <button type="button" className="app-icon-button" onClick={() => { resetFeedback(); setFormRecord(item); }} aria-label={`Редактировать: ${item.title}`} data-testid={`button-edit-application-${item.id}`}><Pencil size={15} /></button>
+                    <button type="button" className="app-icon-button app-icon-delete" onClick={() => remove(item)} disabled={deleteApplication.isPending} aria-label={`Удалить: ${item.title}`} data-testid={`button-delete-application-${item.id}`}><Trash2 size={15} /></button>
+                  </div></td>
+                </tr>)}</tbody>
+              </table>
+            </div>
+            <div className="applications-mobile-list" data-testid="applications-mobile-list">
+              {filtered.map((item) => <ApplicationCard key={item.id} item={item} deleting={deleteApplication.isPending} onEdit={() => { resetFeedback(); setFormRecord(item); }} onDelete={() => remove(item)} />)}
+            </div>
+          </>}
+      <footer className="applications-panel-foot"><span>{filtered.length} {filtered.length === 1 ? 'запись' : filtered.length >= 2 && filtered.length <= 4 ? 'записи' : 'записей'}</span><span><i />Обновляется автоматически после изменений</span></footer>
+    </section>
+
+    {formRecord !== undefined && <ApplicationForm
+      key={formRecord?.id ?? 'new'}
+      initial={formRecord ?? blankForm()}
+      pending={pending}
+      saveError={mutationError}
+      onClose={() => { if (!pending) setFormRecord(undefined); }}
+      onSubmit={save}
+    />}
+  </div>;
+}

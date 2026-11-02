@@ -381,8 +381,131 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /dealpilot/applications:
+    get:
+      operationId: getDealPilotApplications
+      tags: [dealpilot]
+      summary: List applications in the current workspace
+      responses:
+        "200":
+          description: Saved application tracker entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealPilotApplicationList"
+    post:
+      operationId: createDealPilotApplication
+      tags: [dealpilot]
+      summary: Create an application tracker entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DealPilotApplicationInput"
+      responses:
+        "201":
+          description: Created application tracker entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealPilotApplication"
+        "400":
+          description: Invalid application data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /dealpilot/applications/{id}:
+    put:
+      operationId: updateDealPilotApplication
+      tags: [dealpilot]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DealPilotApplicationInput"
+      responses:
+        "200":
+          description: Updated application tracker entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealPilotApplication"
+        "400":
+          description: Invalid application data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Application not found in this workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      operationId: deleteDealPilotApplication
+      tags: [dealpilot]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Application deleted
+        "404":
+          description: Application not found in this workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
+    DealPilotApplicationCategory:
+      type: string
+      enum: [Вакансия, Фриланс-заказ, Кастинг, Олимпиада, Мероприятие, Другое]
+    DealPilotApplicationStatus:
+      type: string
+      enum: [Найдено, Отправлено, Ожидаю ответа, В работе, Успешно, Отказ]
+    DealPilotApplicationInput:
+      type: object
+      required: [title, category, organization, link, status, nextActionDate, comment]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 300 }
+        category: { $ref: "#/components/schemas/DealPilotApplicationCategory" }
+        organization: { type: string, maxLength: 300 }
+        link: { type: string, maxLength: 2048 }
+        status: { $ref: "#/components/schemas/DealPilotApplicationStatus" }
+        nextActionDate: { type: [string, "null"], format: date }
+        comment: { type: string, maxLength: 4000 }
+    DealPilotApplication:
+      allOf:
+        - $ref: "#/components/schemas/DealPilotApplicationInput"
+        - type: object
+          required: [id, addedAt, updatedAt]
+          properties:
+            id: { type: string, format: uuid }
+            addedAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+    DealPilotApplicationList:
+      type: object
+      required: [applications]
+      properties:
+        applications:
+          type: array
+          items: { $ref: "#/components/schemas/DealPilotApplication" }
     ProcurementCsvInput:
       type: object
       required: [csv, isTest]

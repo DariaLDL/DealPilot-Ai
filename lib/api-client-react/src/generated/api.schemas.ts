@@ -5,6 +5,58 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type DealPilotApplicationCategory = typeof DealPilotApplicationCategory[keyof typeof DealPilotApplicationCategory];
+
+
+export const DealPilotApplicationCategory = {
+  Вакансия: 'Вакансия',
+  'Фриланс-заказ': 'Фриланс-заказ',
+  Кастинг: 'Кастинг',
+  Олимпиада: 'Олимпиада',
+  Мероприятие: 'Мероприятие',
+  Другое: 'Другое',
+} as const;
+
+export type DealPilotApplicationStatus = typeof DealPilotApplicationStatus[keyof typeof DealPilotApplicationStatus];
+
+
+export const DealPilotApplicationStatus = {
+  Найдено: 'Найдено',
+  Отправлено: 'Отправлено',
+  Ожидаю_ответа: 'Ожидаю ответа',
+  В_работе: 'В работе',
+  Успешно: 'Успешно',
+  Отказ: 'Отказ',
+} as const;
+
+export interface DealPilotApplicationInput {
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  title: string;
+  category: DealPilotApplicationCategory;
+  /** @maxLength 300 */
+  organization: string;
+  /** @maxLength 2048 */
+  link: string;
+  status: DealPilotApplicationStatus;
+  /** @nullable */
+  nextActionDate: string | null;
+  /** @maxLength 4000 */
+  comment: string;
+}
+
+export type DealPilotApplication = DealPilotApplicationInput & {
+  id: string;
+  addedAt: string;
+  updatedAt: string;
+};
+
+export interface DealPilotApplicationList {
+  applications: DealPilotApplication[];
+}
+
 export interface ProcurementCsvInput {
   /**
      * @minLength 1

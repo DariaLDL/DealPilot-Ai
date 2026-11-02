@@ -22,6 +22,9 @@ import type {
 import type {
   CompanyProfile,
   CompanyProfileInput,
+  DealPilotApplication,
+  DealPilotApplicationInput,
+  DealPilotApplicationList,
   DealPilotWorkspace,
   EconomicsScenario,
   EconomicsScenarioInput,
@@ -1450,5 +1453,321 @@ export const useUpdateDealPilotOpportunity = <TError = ErrorType<Error>,
         TContext
       > => {
       return useMutation(getUpdateDealPilotOpportunityMutationOptions(options));
+    }
+
+export const getGetDealPilotApplicationsUrl = () => {
+
+
+
+
+  return `/api/dealpilot/applications`
+}
+
+/**
+ * @summary List applications in the current workspace
+ */
+export const getDealPilotApplications = async ( options?: Parameters<typeof customFetch>[1]): Promise<DealPilotApplicationList> => {
+
+  return customFetch<DealPilotApplicationList>(getGetDealPilotApplicationsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDealPilotApplicationsQueryKey = () => {
+    return [
+    `/api/dealpilot/applications`
+    ] as const;
+    }
+
+
+export const getGetDealPilotApplicationsQueryOptions = <TData = Awaited<ReturnType<typeof getDealPilotApplications>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDealPilotApplications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDealPilotApplicationsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDealPilotApplications>>> = ({ signal }) => getDealPilotApplications({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDealPilotApplications>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDealPilotApplicationsQueryResult = NonNullable<Awaited<ReturnType<typeof getDealPilotApplications>>>
+export type GetDealPilotApplicationsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List applications in the current workspace
+ */
+
+export function useGetDealPilotApplications<TData = Awaited<ReturnType<typeof getDealPilotApplications>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDealPilotApplications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDealPilotApplicationsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateDealPilotApplicationUrl = () => {
+
+
+
+
+  return `/api/dealpilot/applications`
+}
+
+/**
+ * @summary Create an application tracker entry
+ */
+export const createDealPilotApplication = async (dealPilotApplicationInput: DealPilotApplicationInput, options?: Parameters<typeof customFetch>[1]): Promise<DealPilotApplication> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DealPilotApplication>(getCreateDealPilotApplicationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(dealPilotApplicationInput)
+  }
+);}
+
+
+
+
+
+export const getCreateDealPilotApplicationMutationKey = () => ['createDealPilotApplication'] as const;
+
+export const getCreateDealPilotApplicationMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDealPilotApplication>>, TError,CreateDealPilotApplicationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDealPilotApplication>>, TError,CreateDealPilotApplicationMutationVariables, TContext> => {
+
+const mutationKey = getCreateDealPilotApplicationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDealPilotApplication>>, CreateDealPilotApplicationMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createDealPilotApplication(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDealPilotApplicationMutationResult = NonNullable<Awaited<ReturnType<typeof createDealPilotApplication>>>
+    export type CreateDealPilotApplicationMutationBody = BodyType<DealPilotApplicationInput>
+    export type CreateDealPilotApplicationMutationError = ErrorType<Error>
+    export type CreateDealPilotApplicationMutationVariables = {data: BodyType<DealPilotApplicationInput>}
+
+    /**
+ * @summary Create an application tracker entry
+ */
+export const useCreateDealPilotApplication = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDealPilotApplication>>, TError,CreateDealPilotApplicationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createDealPilotApplication>>,
+        TError,
+        CreateDealPilotApplicationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateDealPilotApplicationMutationOptions(options));
+    }
+
+export const getUpdateDealPilotApplicationUrl = (id: string,) => {
+
+
+
+
+  return `/api/dealpilot/applications/${id}`
+}
+
+export const updateDealPilotApplication = async (id: string,
+    dealPilotApplicationInput: DealPilotApplicationInput, options?: Parameters<typeof customFetch>[1]): Promise<DealPilotApplication> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DealPilotApplication>(getUpdateDealPilotApplicationUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(dealPilotApplicationInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateDealPilotApplicationMutationKey = () => ['updateDealPilotApplication'] as const;
+
+export const getUpdateDealPilotApplicationMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDealPilotApplication>>, TError,UpdateDealPilotApplicationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDealPilotApplication>>, TError,UpdateDealPilotApplicationMutationVariables, TContext> => {
+
+const mutationKey = getUpdateDealPilotApplicationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDealPilotApplication>>, UpdateDealPilotApplicationMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateDealPilotApplication(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDealPilotApplicationMutationResult = NonNullable<Awaited<ReturnType<typeof updateDealPilotApplication>>>
+    export type UpdateDealPilotApplicationMutationBody = BodyType<DealPilotApplicationInput>
+    export type UpdateDealPilotApplicationMutationError = ErrorType<Error>
+    export type UpdateDealPilotApplicationMutationVariables = {id: string;data: BodyType<DealPilotApplicationInput>}
+
+    export const useUpdateDealPilotApplication = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDealPilotApplication>>, TError,UpdateDealPilotApplicationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateDealPilotApplication>>,
+        TError,
+        UpdateDealPilotApplicationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateDealPilotApplicationMutationOptions(options));
+    }
+
+export const getDeleteDealPilotApplicationUrl = (id: string,) => {
+
+
+
+
+  return `/api/dealpilot/applications/${id}`
+}
+
+export const deleteDealPilotApplication = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteDealPilotApplicationUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteDealPilotApplicationMutationKey = () => ['deleteDealPilotApplication'] as const;
+
+export const getDeleteDealPilotApplicationMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDealPilotApplication>>, TError,DeleteDealPilotApplicationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteDealPilotApplication>>, TError,DeleteDealPilotApplicationMutationVariables, TContext> => {
+
+const mutationKey = getDeleteDealPilotApplicationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDealPilotApplication>>, DeleteDealPilotApplicationMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteDealPilotApplication(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteDealPilotApplicationMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDealPilotApplication>>>
+
+    export type DeleteDealPilotApplicationMutationError = ErrorType<Error>
+    export type DeleteDealPilotApplicationMutationVariables = {id: string}
+
+    export const useDeleteDealPilotApplication = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDealPilotApplication>>, TError,DeleteDealPilotApplicationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteDealPilotApplication>>,
+        TError,
+        DeleteDealPilotApplicationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteDealPilotApplicationMutationOptions(options));
     }
 

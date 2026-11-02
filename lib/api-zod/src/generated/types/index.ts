@@ -8,6 +8,11 @@
 
 export * from './companyProfile';
 export * from './companyProfileInput';
+export * from './dealPilotApplication';
+export * from './dealPilotApplicationCategory';
+export * from './dealPilotApplicationInput';
+export * from './dealPilotApplicationList';
+export * from './dealPilotApplicationStatus';
 export * from './dealPilotWorkspace';
 export * from './economicsAmount';
 export * from './economicsScenario';

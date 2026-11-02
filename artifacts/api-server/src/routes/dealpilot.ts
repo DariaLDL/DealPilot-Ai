@@ -8,8 +8,16 @@ import {
   dealpilotOpportunityEconomics,
   dealpilotOpportunityStates,
   dealpilotFinancialAssessments,
+  dealpilotApplications,
 } from "@workspace/db";
 import {
+  CreateDealPilotApplicationBody,
+  CreateDealPilotApplicationResponse,
+  DeleteDealPilotApplicationParams,
+  GetDealPilotApplicationsResponse,
+  UpdateDealPilotApplicationBody,
+  UpdateDealPilotApplicationParams,
+  UpdateDealPilotApplicationResponse,
   GetDealPilotFinancialAssessmentParams,
   GetDealPilotFinancialAssessmentResponse,
   GetDealPilotFinancialAssessmentsResponse,
@@ -42,6 +50,121 @@ import { dealpilotWorkspace } from "../middlewares/dealpilot-workspace";
 const router: IRouter = Router();
 
 router.use(dealpilotWorkspace);
+
+const serializeApplication = (row: typeof dealpilotApplications.$inferSelect) => ({
+  ...row,
+  addedAt: row.addedAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString(),
+});
+
+const validateApplicationInput = (input: {
+  title: string;
+  link: string;
+  nextActionDate: Date | null;
+}): string | null => {
+  if (!input.title.trim()) return "Укажите название заявки.";
+  if (input.link.trim()) {
+    try {
+      const url = new URL(input.link);
+      if (url.protocol !== "http:" && url.protocol !== "https:") {
+        return "Ссылка должна использовать http или https.";
+      }
+    } catch {
+      return "Укажите корректную ссылку.";
+    }
+  }
+  if (input.nextActionDate) {
+    if (Number.isNaN(input.nextActionDate.getTime())) {
+      return "Укажите корректную дату следующего действия.";
+    }
+  }
+  return null;
+};
+
+router.get("/dealpilot/applications", async (_req, res): Promise<void> => {
+  const rows = await db.select().from(dealpilotApplications)
+    .where(eq(dealpilotApplications.workspaceId, res.locals.workspaceId as string))
+    .orderBy(asc(dealpilotApplications.addedAt));
+  res.json(GetDealPilotApplicationsResponse.parse({
+    applications: rows.map(serializeApplication),
+  }));
+});
+
+router.post("/dealpilot/applications", async (req, res): Promise<void> => {
+  const parsed = CreateDealPilotApplicationBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const validationError = validateApplicationInput(parsed.data);
+  if (validationError) {
+    res.status(400).json({ error: validationError });
+    return;
+  }
+  const [saved] = await db.insert(dealpilotApplications).values({
+    ...parsed.data,
+    nextActionDate: parsed.data.nextActionDate?.toISOString().slice(0, 10) ?? null,
+    title: parsed.data.title.trim(),
+    organization: parsed.data.organization.trim(),
+    link: parsed.data.link.trim(),
+    comment: parsed.data.comment.trim(),
+    workspaceId: res.locals.workspaceId as string,
+    updatedAt: new Date(),
+  }).returning();
+  res.status(201).json(CreateDealPilotApplicationResponse.parse(serializeApplication(saved!)));
+});
+
+router.put("/dealpilot/applications/:id", async (req, res): Promise<void> => {
+  const params = UpdateDealPilotApplicationParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const parsed = UpdateDealPilotApplicationBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const validationError = validateApplicationInput(parsed.data);
+  if (validationError) {
+    res.status(400).json({ error: validationError });
+    return;
+  }
+  const [saved] = await db.update(dealpilotApplications).set({
+    ...parsed.data,
+    nextActionDate: parsed.data.nextActionDate?.toISOString().slice(0, 10) ?? null,
+    title: parsed.data.title.trim(),
+    organization: parsed.data.organization.trim(),
+    link: parsed.data.link.trim(),
+    comment: parsed.data.comment.trim(),
+    updatedAt: new Date(),
+  }).where(and(
+    eq(dealpilotApplications.id, params.data.id),
+    eq(dealpilotApplications.workspaceId, res.locals.workspaceId as string),
+  )).returning();
+  if (!saved) {
+    res.status(404).json({ error: "Заявка не найдена в этом рабочем пространстве." });
+    return;
+  }
+  res.json(UpdateDealPilotApplicationResponse.parse(serializeApplication(saved)));
+});
+
+router.delete("/dealpilot/applications/:id", async (req, res): Promise<void> => {
+  const params = DeleteDealPilotApplicationParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const [deleted] = await db.delete(dealpilotApplications).where(and(
+    eq(dealpilotApplications.id, params.data.id),
+    eq(dealpilotApplications.workspaceId, res.locals.workspaceId as string),
+  )).returning({ id: dealpilotApplications.id });
+  if (!deleted) {
+    res.status(404).json({ error: "Заявка не найдена в этом рабочем пространстве." });
+    return;
+  }
+  res.sendStatus(204);
+});
 
 const serializeEconomics = (row: typeof dealpilotOpportunityEconomics.$inferSelect) => ({
   ...row,

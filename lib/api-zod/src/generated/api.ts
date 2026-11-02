@@ -830,3 +830,137 @@ export const UpdateDealPilotOpportunityResponse = zod.object({
 })
 
 
+/**
+ * @summary List applications in the current workspace
+ */
+export const getDealPilotApplicationsResponseApplicationsItemOneTitleMax = 300;
+
+export const getDealPilotApplicationsResponseApplicationsItemOneOrganizationMax = 300;
+
+export const getDealPilotApplicationsResponseApplicationsItemOneLinkMax = 2048;
+
+export const getDealPilotApplicationsResponseApplicationsItemOneCommentMax = 4000;
+
+
+
+export const GetDealPilotApplicationsResponse = zod.object({
+  "applications": zod.array(zod.object({
+  "title": zod.string().min(1).max(getDealPilotApplicationsResponseApplicationsItemOneTitleMax),
+  "category": zod.enum(['Вакансия', 'Фриланс-заказ', 'Кастинг', 'Олимпиада', 'Мероприятие', 'Другое']),
+  "organization": zod.string().max(getDealPilotApplicationsResponseApplicationsItemOneOrganizationMax),
+  "link": zod.string().max(getDealPilotApplicationsResponseApplicationsItemOneLinkMax),
+  "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
+  "nextActionDate": zod.coerce.date().nullable(),
+  "comment": zod.string().max(getDealPilotApplicationsResponseApplicationsItemOneCommentMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "addedAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})))
+})
+
+
+/**
+ * @summary Create an application tracker entry
+ */
+export const createDealPilotApplicationBodyTitleMax = 300;
+
+export const createDealPilotApplicationBodyOrganizationMax = 300;
+
+export const createDealPilotApplicationBodyLinkMax = 2048;
+
+export const createDealPilotApplicationBodyCommentMax = 4000;
+
+
+
+export const CreateDealPilotApplicationBody = zod.object({
+  "title": zod.string().min(1).max(createDealPilotApplicationBodyTitleMax),
+  "category": zod.enum(['Вакансия', 'Фриланс-заказ', 'Кастинг', 'Олимпиада', 'Мероприятие', 'Другое']),
+  "organization": zod.string().max(createDealPilotApplicationBodyOrganizationMax),
+  "link": zod.string().max(createDealPilotApplicationBodyLinkMax),
+  "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
+  "nextActionDate": zod.coerce.date().nullable(),
+  "comment": zod.string().max(createDealPilotApplicationBodyCommentMax)
+})
+
+export const createDealPilotApplicationResponseOneTitleMax = 300;
+
+export const createDealPilotApplicationResponseOneOrganizationMax = 300;
+
+export const createDealPilotApplicationResponseOneLinkMax = 2048;
+
+export const createDealPilotApplicationResponseOneCommentMax = 4000;
+
+
+
+export const CreateDealPilotApplicationResponse = zod.object({
+  "title": zod.string().min(1).max(createDealPilotApplicationResponseOneTitleMax),
+  "category": zod.enum(['Вакансия', 'Фриланс-заказ', 'Кастинг', 'Олимпиада', 'Мероприятие', 'Другое']),
+  "organization": zod.string().max(createDealPilotApplicationResponseOneOrganizationMax),
+  "link": zod.string().max(createDealPilotApplicationResponseOneLinkMax),
+  "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
+  "nextActionDate": zod.coerce.date().nullable(),
+  "comment": zod.string().max(createDealPilotApplicationResponseOneCommentMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "addedAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+
+
+export const UpdateDealPilotApplicationParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const updateDealPilotApplicationBodyTitleMax = 300;
+
+export const updateDealPilotApplicationBodyOrganizationMax = 300;
+
+export const updateDealPilotApplicationBodyLinkMax = 2048;
+
+export const updateDealPilotApplicationBodyCommentMax = 4000;
+
+
+
+export const UpdateDealPilotApplicationBody = zod.object({
+  "title": zod.string().min(1).max(updateDealPilotApplicationBodyTitleMax),
+  "category": zod.enum(['Вакансия', 'Фриланс-заказ', 'Кастинг', 'Олимпиада', 'Мероприятие', 'Другое']),
+  "organization": zod.string().max(updateDealPilotApplicationBodyOrganizationMax),
+  "link": zod.string().max(updateDealPilotApplicationBodyLinkMax),
+  "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
+  "nextActionDate": zod.coerce.date().nullable(),
+  "comment": zod.string().max(updateDealPilotApplicationBodyCommentMax)
+})
+
+export const updateDealPilotApplicationResponseOneTitleMax = 300;
+
+export const updateDealPilotApplicationResponseOneOrganizationMax = 300;
+
+export const updateDealPilotApplicationResponseOneLinkMax = 2048;
+
+export const updateDealPilotApplicationResponseOneCommentMax = 4000;
+
+
+
+export const UpdateDealPilotApplicationResponse = zod.object({
+  "title": zod.string().min(1).max(updateDealPilotApplicationResponseOneTitleMax),
+  "category": zod.enum(['Вакансия', 'Фриланс-заказ', 'Кастинг', 'Олимпиада', 'Мероприятие', 'Другое']),
+  "organization": zod.string().max(updateDealPilotApplicationResponseOneOrganizationMax),
+  "link": zod.string().max(updateDealPilotApplicationResponseOneLinkMax),
+  "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
+  "nextActionDate": zod.coerce.date().nullable(),
+  "comment": zod.string().max(updateDealPilotApplicationResponseOneCommentMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "addedAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+
+
+export const DeleteDealPilotApplicationParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const DeleteDealPilotApplicationResponse = zod.void()
+
+
