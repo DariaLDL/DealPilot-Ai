@@ -42,6 +42,8 @@ export interface DealPilotApplicationInput {
   link: string;
   status: DealPilotApplicationStatus;
   /** @nullable */
+  lastContactDate: string | null;
+  /** @nullable */
   nextActionDate: string | null;
   /** @maxLength 4000 */
   comment: string;

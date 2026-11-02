@@ -1,0 +1,26 @@
+.today-applications-widget { margin:0 0 17px; padding:14px 16px; border:1px solid #e5e0d5; border-radius:8px; background:#fffefa; color:#263a45; }
+.today-applications-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.today-applications-title { display:flex; align-items:center; gap:10px; }
+.today-applications-title > span { width:31px; height:31px; display:grid; place-items:center; border-radius:8px; background:#edf1ec; color:#28594e; }
+.today-applications-title h2 { margin:0; font-family:var(--app-font-serif); font-size:14px; font-weight:800; letter-spacing:-.02em; }
+.today-applications-title p { margin:3px 0 0; color:#7b8583; font-size:9px; }
+.today-applications-head > b { min-width:25px; padding:4px 7px; border-radius:5px; background:#edf1ec; color:#28594e; font:600 11px var(--app-font-mono); text-align:center; }
+.today-applications-list { display:grid; gap:6px; margin-top:11px; }
+.today-application-item { display:flex; align-items:center; gap:12px; padding:8px 10px; border:1px solid #eeeae2; border-radius:6px; background:#fbfaf6; }
+.today-application-item.is-overdue { border-color:#ead7cf; background:#fffaf7; }
+.today-application-copy { display:grid; flex:1; min-width:0; gap:3px; }
+.today-application-copy strong { overflow:hidden; color:#30434a; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.today-application-copy span { overflow:hidden; color:#7b8580; font-size:8px; text-overflow:ellipsis; white-space:nowrap; }
+.today-application-due { display:inline-flex; align-items:center; gap:5px; color:#927435; font-size:8px; white-space:nowrap; }
+.today-application-due.is-overdue { color:#a15e4a; }
+.today-application-open,.today-applications-more { display:inline-flex; align-items:center; gap:3px; flex:none; color:#28594e; font-size:9px; font-weight:700; text-decoration:none; }
+.today-application-open:hover,.today-applications-more:hover { text-decoration:underline; }
+.today-applications-more { justify-self:end; padding:4px 3px 0; }
+.today-applications-empty { display:flex; align-items:center; gap:7px; margin:11px 0 1px; color:#7b8583; font-size:9px; }
+@media (max-width:767px) {
+  .today-applications-widget { margin-bottom:14px; padding:12px; }
+  .today-application-item { align-items:flex-start; flex-wrap:wrap; gap:6px 10px; }
+  .today-application-copy { flex:1 0 calc(100% - 48px); }
+  .today-application-due { margin-left:1px; }
+  .today-application-open { margin-left:auto; }
+}

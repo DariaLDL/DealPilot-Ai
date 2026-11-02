@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calendarDateInputValue, countApplications, filterApplications, type ApplicationTrackerRecord } from './my-applications.ts';
+import {
+  calendarDateInputValue,
+  countApplications,
+  applicationInput,
+  filterApplications,
+  getApplicationReminder,
+  getApplicationsRequiringAttention,
+  type ApplicationTrackerRecord,
+} from './my-applications.ts';
 
 const records: ApplicationTrackerRecord[] = [
   {
@@ -71,4 +79,98 @@ test('calendar dates returned as ISO timestamps reopen safely in date inputs', (
   assert.equal(calendarDateInputValue('2026-11-30T00:00:00.000Z'), '2026-11-30');
   assert.equal(calendarDateInputValue('2026-11-30'), '2026-11-30');
   assert.equal(calendarDateInputValue(null), null);
+});
+
+test('repeat-contact update payload preserves the record and sends calendar dates only', () => {
+  const data = applicationInput({
+    ...records[0]!,
+    lastContactDate: '2026-11-01T00:00:00.000Z',
+  });
+  assert.deepEqual(data, {
+    title: 'Frontend developer',
+    category: 'Вакансия',
+    organization: 'Студия Вектор',
+    link: 'https://example.org/jobs/frontend',
+    status: 'Ожидаю ответа',
+    lastContactDate: '2026-11-01',
+    nextActionDate: '2026-11-20',
+    comment: 'Написать рекрутеру',
+  });
+});
+
+test('response reminders begin after three calendar days and become overdue after seven', () => {
+  const waiting: ApplicationTrackerRecord = {
+    ...records[0]!,
+    status: 'Ожидаю ответа',
+    lastContactDate: '2026-11-01',
+    nextActionDate: null,
+  };
+  assert.deepEqual(getApplicationReminder(waiting, '2026-11-03'), {
+    level: 'none',
+    label: 'Нет напоминания',
+    daysWithoutResponse: 2,
+    dueDate: '2026-11-04',
+  });
+  assert.deepEqual(getApplicationReminder(waiting, '2026-11-04'), {
+    level: 'remind',
+    label: 'Пора напомнить',
+    daysWithoutResponse: 3,
+    dueDate: '2026-11-04',
+  });
+  assert.deepEqual(getApplicationReminder(waiting, '2026-11-08'), {
+    level: 'overdue',
+    label: 'Просрочено',
+    daysWithoutResponse: 7,
+    dueDate: '2026-11-04',
+  });
+});
+
+test('an earlier next action drives the reminder date and becomes overdue the next day', () => {
+  const scheduled: ApplicationTrackerRecord = {
+    ...records[0]!,
+    status: 'Отправлено',
+    lastContactDate: '2026-11-01',
+    nextActionDate: '2026-11-02',
+  };
+  assert.equal(getApplicationReminder(scheduled, '2026-11-02').level, 'remind');
+  assert.equal(getApplicationReminder(scheduled, '2026-11-02').dueDate, '2026-11-02');
+  assert.equal(getApplicationReminder(scheduled, '2026-11-03').level, 'overdue');
+});
+
+test('missing contact date does not infer elapsed time from the added date', () => {
+  const unknownContact: ApplicationTrackerRecord = {
+    ...records[0]!,
+    status: 'Отправлено',
+    lastContactDate: null,
+    nextActionDate: null,
+  };
+  assert.deepEqual(getApplicationReminder(unknownContact, '2026-11-30'), {
+    level: 'none',
+    label: 'Нет напоминания',
+    daysWithoutResponse: null,
+    dueDate: null,
+  });
+});
+
+test('today, overdue, and no-response filters return distinct matching records', () => {
+  const testRecords: ApplicationTrackerRecord[] = [
+    { ...records[0]!, title: 'Сегодня', status: 'Отправлено', lastContactDate: '2026-11-01', nextActionDate: null },
+    { ...records[0]!, title: 'Просрочено', status: 'Ожидаю ответа', lastContactDate: '2026-10-20', nextActionDate: null },
+    { ...records[1]!, title: 'Без срока', status: 'Ожидаю ответа', lastContactDate: null, nextActionDate: null },
+    { ...records[1]!, title: 'Задача на сегодня', status: 'В работе', lastContactDate: null, nextActionDate: '2026-11-04' },
+  ];
+  assert.deepEqual(filterApplications(testRecords, { reminder: 'today' }, '2026-11-04').map((item) => item.title), ['Задача на сегодня', 'Сегодня']);
+  assert.deepEqual(filterApplications(testRecords, { reminder: 'overdue' }, '2026-11-04').map((item) => item.title), ['Просрочено']);
+  assert.deepEqual(filterApplications(testRecords, { reminder: 'no-response' }, '2026-11-04').map((item) => item.title), ['Без срока', 'Сегодня', 'Просрочено']);
+  assert.deepEqual(getApplicationsRequiringAttention(testRecords, '2026-11-04').map((item) => item.title), ['Просрочено', 'Сегодня', 'Задача на сегодня']);
+});
+
+test('terminal records do not continue generating reminders', () => {
+  const completed: ApplicationTrackerRecord = {
+    ...records[0]!,
+    status: 'Успешно',
+    lastContactDate: '2026-10-01',
+    nextActionDate: '2026-10-02',
+  };
+  assert.equal(getApplicationReminder(completed, '2026-11-04').level, 'none');
 });

@@ -481,13 +481,14 @@ components:
       enum: [Найдено, Отправлено, Ожидаю ответа, В работе, Успешно, Отказ]
     DealPilotApplicationInput:
       type: object
-      required: [title, category, organization, link, status, nextActionDate, comment]
+      required: [title, category, organization, link, status, lastContactDate, nextActionDate, comment]
       properties:
         title: { type: string, minLength: 1, maxLength: 300 }
         category: { $ref: "#/components/schemas/DealPilotApplicationCategory" }
         organization: { type: string, maxLength: 300 }
         link: { type: string, maxLength: 2048 }
         status: { $ref: "#/components/schemas/DealPilotApplicationStatus" }
+        lastContactDate: { type: [string, "null"], format: date }
         nextActionDate: { type: [string, "null"], format: date }
         comment: { type: string, maxLength: 4000 }
     DealPilotApplication:

@@ -60,6 +60,7 @@ const serializeApplication = (row: typeof dealpilotApplications.$inferSelect) =>
 const validateApplicationInput = (input: {
   title: string;
   link: string;
+  lastContactDate: Date | null;
   nextActionDate: Date | null;
 }): string | null => {
   if (!input.title.trim()) return "Укажите название заявки.";
@@ -73,10 +74,11 @@ const validateApplicationInput = (input: {
       return "Укажите корректную ссылку.";
     }
   }
-  if (input.nextActionDate) {
-    if (Number.isNaN(input.nextActionDate.getTime())) {
-      return "Укажите корректную дату следующего действия.";
-    }
+  if (input.lastContactDate && Number.isNaN(input.lastContactDate.getTime())) {
+    return "Укажите корректную дату последнего контакта.";
+  }
+  if (input.nextActionDate && Number.isNaN(input.nextActionDate.getTime())) {
+    return "Укажите корректную дату следующего действия.";
   }
   return null;
 };
@@ -103,6 +105,7 @@ router.post("/dealpilot/applications", async (req, res): Promise<void> => {
   }
   const [saved] = await db.insert(dealpilotApplications).values({
     ...parsed.data,
+    lastContactDate: parsed.data.lastContactDate?.toISOString().slice(0, 10) ?? null,
     nextActionDate: parsed.data.nextActionDate?.toISOString().slice(0, 10) ?? null,
     title: parsed.data.title.trim(),
     organization: parsed.data.organization.trim(),
@@ -132,6 +135,7 @@ router.put("/dealpilot/applications/:id", async (req, res): Promise<void> => {
   }
   const [saved] = await db.update(dealpilotApplications).set({
     ...parsed.data,
+    lastContactDate: parsed.data.lastContactDate?.toISOString().slice(0, 10) ?? null,
     nextActionDate: parsed.data.nextActionDate?.toISOString().slice(0, 10) ?? null,
     title: parsed.data.title.trim(),
     organization: parsed.data.organization.trim(),

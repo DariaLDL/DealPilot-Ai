@@ -10,6 +10,7 @@ import OpportunityEconomicsPanel from './components/OpportunityEconomicsPanel';
 import FinancialAssessmentPanel from './components/FinancialAssessmentPanel';
 import OpportunityRiskPanel from './components/OpportunityRiskPanel';
 import OpportunityComparison from './components/OpportunityComparison';
+import TodayApplicationsWidget from './components/TodayApplicationsWidget';
 import { FavoriteWorkflowEditor } from './components/FavoriteWorkflowEditor';
 import { canCompareSelection, toggleComparisonSelection } from './lib/opportunity-comparison';
 import { favoritePriorities, favoriteWorkStatuses, matchesFavoriteWorkflowFilters, withFavoriteWorkflowDefaults } from './lib/favorite-workflow';
@@ -208,6 +209,7 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
       <div><div className="overline"><span className="overline-mark" /> ПРОЦЕНТ ОТБОРА, А НЕ ШУМ</div><h1 className="page-title font-display">{favoritesOnly ? 'Избранное' : 'Закупки'}<span className="title-period">.</span></h1><p className="page-subtitle">{favoritesOnly ? 'Сохранённые возможности — все 20 демо-записей остаются под рукой.' : 'Оцените соответствие закупок профилю компании — до того, как тратить время на детали.'}</p></div>
       <div className="heading-stat"><div className="heading-stat-icon"><Sparkles size={17} /></div><div><strong>{strongMatches}</strong><span>высоких совпадений</span></div></div>
     </div>
+      {!favoritesOnly && <TodayApplicationsWidget />}
     <div className="demo-banner" data-testid="demo-data-notice"><div className="demo-banner-icon"><Database size={16} /></div><div><strong>Демо-данные — не реальные закупки</strong><span>20 вымышленных возможностей. Сохранённые профиль и статусы общие для этого анонимного рабочего пространства.</span></div><span className="demo-banner-tag">ТЕСТОВАЯ СРЕДА</span></div>
     <div className="overview-strip">
       <div className="overview-cell"><span className="overview-icon"><ClipboardList size={16} /></span><div><strong>{filtered.length}<small> / {favoritesOnly ? `${states.filter((item) => item.favorite).length} избранных` : '20'}</small></strong><span>{favoritesOnly ? 'сохранённых возможностей' : 'возможностей в списке'}</span></div></div>

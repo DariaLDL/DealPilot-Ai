@@ -181,3 +181,41 @@
 @media (prefers-reduced-motion:reduce) {
   .my-applications-page *, .my-applications-page *::before, .my-applications-page *::after { animation-duration:.01ms!important; transition-duration:.01ms!important; }
 }
+
+.applications-attention { margin:0 0 18px; padding:14px 17px; border:1px solid #e6ddc9; border-radius:8px; background:linear-gradient(105deg,#faf7ed,#fffefa 72%); }
+.applications-attention-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.applications-attention-title { display:flex; align-items:center; gap:10px; }
+.applications-attention-title > span { width:32px; height:32px; display:grid; place-items:center; border-radius:8px; background:#f2ead5; color:#927435; }
+.applications-attention-title h2 { margin:0; color:var(--app-ink); font-family:var(--app-font-serif); font-size:14px; font-weight:800; }
+.applications-attention-title p { margin:3px 0 0; color:var(--app-muted); font-size:9px; }
+.applications-attention-head > b { min-width:25px; padding:4px 7px; border-radius:5px; background:#f0eadb; color:#80672e; font:600 11px var(--app-font-mono); text-align:center; }
+.applications-attention-empty { margin:12px 0 1px; color:#7e8982; font-size:10px; }
+.applications-attention-list { display:grid; gap:7px; max-height:320px; overflow:auto; margin-top:12px; }
+.applications-attention-item { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:10px 11px; border:1px solid #ece7db; border-radius:6px; background:rgba(255,254,250,.88); }
+.applications-attention-item.is-overdue { border-color:#e9d2c9; background:#fffaf7; }
+.applications-attention-copy { display:grid; gap:3px; min-width:0; }
+.applications-attention-copy strong { overflow:hidden; color:#30434a; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.applications-attention-copy span { overflow:hidden; color:#7b8580; font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
+.applications-attention-copy small { color:#9a7430; font-size:8px; }
+.applications-attention-item.is-overdue .applications-attention-copy small { color:#a15e4a; }
+.applications-attention-actions { display:flex; flex:none; gap:6px; }
+.applications-attention-actions .app-button { min-height:31px; padding-inline:10px; font-size:9px; white-space:nowrap; }
+.app-button-reminder { border-color:#dfd2ae; background:#f7f1e1; color:#79652f; }
+.app-button-reminder:hover:not(:disabled) { border-color:#cbb77c; background:#f2e8ce; }
+.application-reminder-pill { display:inline-flex; align-items:center; gap:4px; padding:4px 6px; border-radius:4px; background:#f7f0df; color:#927435; font-size:8px; font-weight:700; white-space:nowrap; }
+.application-reminder-pill.is-overdue,.application-table-reminder.is-overdue { background:#f7eae5; color:#a15e4a; }
+.application-table-reminder,.application-table-response-age { display:block; margin-top:5px; color:#927435; font-size:8px; }
+.application-table-response-age { color:#77847d; }
+.application-repeat-contact { min-height:30px; padding:0 8px; font-size:8px; white-space:nowrap; }
+.application-response-age { color:#7f7253!important; }
+
+@media (max-width:767px) {
+  .applications-attention { margin-bottom:14px; padding:12px; }
+  .applications-attention-item { align-items:flex-start; flex-direction:column; gap:9px; }
+  .applications-attention-actions { width:100%; }
+  .applications-attention-actions .app-button { flex:1; }
+  .application-card { align-items:stretch; flex-direction:column; }
+  .application-card-actions { width:100%; flex-direction:row; justify-content:flex-end; }
+  .application-card-actions .application-repeat-contact { margin-right:auto; }
+  .applications-table { min-width:1400px; }
+}

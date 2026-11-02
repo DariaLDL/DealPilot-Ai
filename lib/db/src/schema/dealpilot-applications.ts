@@ -9,6 +9,7 @@ export const dealpilotApplications = pgTable("dealpilot_applications", {
   link: text("link").notNull().default(""),
   addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
   status: text("status").notNull().default("Найдено"),
+  lastContactDate: date("last_contact_date", { mode: "string" }),
   nextActionDate: date("next_action_date", { mode: "string" }),
   comment: text("comment").notNull().default(""),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

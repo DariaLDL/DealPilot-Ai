@@ -850,6 +850,7 @@ export const GetDealPilotApplicationsResponse = zod.object({
   "organization": zod.string().max(getDealPilotApplicationsResponseApplicationsItemOneOrganizationMax),
   "link": zod.string().max(getDealPilotApplicationsResponseApplicationsItemOneLinkMax),
   "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
+  "lastContactDate": zod.coerce.date().nullable(),
   "nextActionDate": zod.coerce.date().nullable(),
   "comment": zod.string().max(getDealPilotApplicationsResponseApplicationsItemOneCommentMax)
 }).and(zod.object({
@@ -879,6 +880,7 @@ export const CreateDealPilotApplicationBody = zod.object({
   "organization": zod.string().max(createDealPilotApplicationBodyOrganizationMax),
   "link": zod.string().max(createDealPilotApplicationBodyLinkMax),
   "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
+  "lastContactDate": zod.coerce.date().nullable(),
   "nextActionDate": zod.coerce.date().nullable(),
   "comment": zod.string().max(createDealPilotApplicationBodyCommentMax)
 })
@@ -899,6 +901,7 @@ export const CreateDealPilotApplicationResponse = zod.object({
   "organization": zod.string().max(createDealPilotApplicationResponseOneOrganizationMax),
   "link": zod.string().max(createDealPilotApplicationResponseOneLinkMax),
   "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
+  "lastContactDate": zod.coerce.date().nullable(),
   "nextActionDate": zod.coerce.date().nullable(),
   "comment": zod.string().max(createDealPilotApplicationResponseOneCommentMax)
 }).and(zod.object({
@@ -928,6 +931,7 @@ export const UpdateDealPilotApplicationBody = zod.object({
   "organization": zod.string().max(updateDealPilotApplicationBodyOrganizationMax),
   "link": zod.string().max(updateDealPilotApplicationBodyLinkMax),
   "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
+  "lastContactDate": zod.coerce.date().nullable(),
   "nextActionDate": zod.coerce.date().nullable(),
   "comment": zod.string().max(updateDealPilotApplicationBodyCommentMax)
 })
@@ -948,6 +952,7 @@ export const UpdateDealPilotApplicationResponse = zod.object({
   "organization": zod.string().max(updateDealPilotApplicationResponseOneOrganizationMax),
   "link": zod.string().max(updateDealPilotApplicationResponseOneLinkMax),
   "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
+  "lastContactDate": zod.coerce.date().nullable(),
   "nextActionDate": zod.coerce.date().nullable(),
   "comment": zod.string().max(updateDealPilotApplicationResponseOneCommentMax)
 }).and(zod.object({
