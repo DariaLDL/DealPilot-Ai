@@ -1039,3 +1039,570 @@ export const DeleteDealPilotApplicationParams = zod.object({
 export const DeleteDealPilotApplicationResponse = zod.void()
 
 
+/**
+ * @summary List supplier comparison projects in the current workspace
+ */
+export const getSupplierComparisonProjectsResponseProjectsItemOneTitleMax = 200;
+
+export const getSupplierComparisonProjectsResponseProjectsItemOneSubjectMax = 500;
+
+export const getSupplierComparisonProjectsResponseProjectsItemOneNotesMax = 4000;
+
+export const getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneNameMax = 200;
+
+export const getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneContactNameMax = 200;
+
+export const getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOnePhoneMax = 80;
+
+export const getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneEmailMax = 254;
+
+export const getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneWebsiteMax = 2048;
+
+export const getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneUnitPriceMin = 0;
+export const getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneUnitPriceMax = 999999999999.99;
+
+export const getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneMinimumOrderQuantityMax = 1000000000;
+
+export const getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneDeliveryCostMin = 0;
+export const getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneDeliveryCostMax = 999999999999.99;
+
+export const getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneDeliveryDaysMin = 0;
+export const getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneDeliveryDaysMax = 3650;
+
+export const getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOnePaymentTermsMax = 2000;
+
+export const getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneCommentsMax = 4000;
+
+export const getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneRisksMax = 4000;
+
+
+
+export const GetSupplierComparisonProjectsResponse = zod.object({
+  "projects": zod.array(zod.object({
+  "title": zod.string().min(1).max(getSupplierComparisonProjectsResponseProjectsItemOneTitleMax),
+  "subject": zod.string().max(getSupplierComparisonProjectsResponseProjectsItemOneSubjectMax),
+  "notes": zod.string().max(getSupplierComparisonProjectsResponseProjectsItemOneNotesMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "suppliers": zod.array(zod.object({
+  "name": zod.string().min(1).max(getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneNameMax),
+  "contactName": zod.string().max(getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneContactNameMax),
+  "phone": zod.string().max(getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOnePhoneMax),
+  "email": zod.string().max(getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneEmailMax),
+  "website": zod.string().max(getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneWebsiteMax),
+  "unitPrice": zod.number().min(getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneUnitPriceMin).max(getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneUnitPriceMax).nullable(),
+  "minimumOrderQuantity": zod.number().int().min(1).max(getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneMinimumOrderQuantityMax).nullable(),
+  "deliveryCost": zod.number().min(getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneDeliveryCostMin).max(getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneDeliveryCostMax).nullable(),
+  "deliveryDays": zod.number().int().min(getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneDeliveryDaysMin).max(getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneDeliveryDaysMax).nullable(),
+  "paymentType": zod.enum(['prepaid', 'partial_prepay', 'on_delivery', 'deferred', 'custom']),
+  "paymentTerms": zod.string().max(getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOnePaymentTermsMax),
+  "comments": zod.string().max(getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneCommentsMax),
+  "risks": zod.string().max(getSupplierComparisonProjectsResponseProjectsItemTwoSuppliersItemOneRisksMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "projectId": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})))
+})
+
+
+/**
+ * @summary Create a supplier comparison project
+ */
+export const createSupplierComparisonProjectBodyTitleMax = 200;
+
+export const createSupplierComparisonProjectBodySubjectMax = 500;
+
+export const createSupplierComparisonProjectBodyNotesMax = 4000;
+
+
+
+export const CreateSupplierComparisonProjectBody = zod.object({
+  "title": zod.string().min(1).max(createSupplierComparisonProjectBodyTitleMax),
+  "subject": zod.string().max(createSupplierComparisonProjectBodySubjectMax),
+  "notes": zod.string().max(createSupplierComparisonProjectBodyNotesMax)
+})
+
+export const createSupplierComparisonProjectResponseOneTitleMax = 200;
+
+export const createSupplierComparisonProjectResponseOneSubjectMax = 500;
+
+export const createSupplierComparisonProjectResponseOneNotesMax = 4000;
+
+export const createSupplierComparisonProjectResponseTwoSuppliersItemOneNameMax = 200;
+
+export const createSupplierComparisonProjectResponseTwoSuppliersItemOneContactNameMax = 200;
+
+export const createSupplierComparisonProjectResponseTwoSuppliersItemOnePhoneMax = 80;
+
+export const createSupplierComparisonProjectResponseTwoSuppliersItemOneEmailMax = 254;
+
+export const createSupplierComparisonProjectResponseTwoSuppliersItemOneWebsiteMax = 2048;
+
+export const createSupplierComparisonProjectResponseTwoSuppliersItemOneUnitPriceMin = 0;
+export const createSupplierComparisonProjectResponseTwoSuppliersItemOneUnitPriceMax = 999999999999.99;
+
+export const createSupplierComparisonProjectResponseTwoSuppliersItemOneMinimumOrderQuantityMax = 1000000000;
+
+export const createSupplierComparisonProjectResponseTwoSuppliersItemOneDeliveryCostMin = 0;
+export const createSupplierComparisonProjectResponseTwoSuppliersItemOneDeliveryCostMax = 999999999999.99;
+
+export const createSupplierComparisonProjectResponseTwoSuppliersItemOneDeliveryDaysMin = 0;
+export const createSupplierComparisonProjectResponseTwoSuppliersItemOneDeliveryDaysMax = 3650;
+
+export const createSupplierComparisonProjectResponseTwoSuppliersItemOnePaymentTermsMax = 2000;
+
+export const createSupplierComparisonProjectResponseTwoSuppliersItemOneCommentsMax = 4000;
+
+export const createSupplierComparisonProjectResponseTwoSuppliersItemOneRisksMax = 4000;
+
+
+
+export const CreateSupplierComparisonProjectResponse = zod.object({
+  "title": zod.string().min(1).max(createSupplierComparisonProjectResponseOneTitleMax),
+  "subject": zod.string().max(createSupplierComparisonProjectResponseOneSubjectMax),
+  "notes": zod.string().max(createSupplierComparisonProjectResponseOneNotesMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "suppliers": zod.array(zod.object({
+  "name": zod.string().min(1).max(createSupplierComparisonProjectResponseTwoSuppliersItemOneNameMax),
+  "contactName": zod.string().max(createSupplierComparisonProjectResponseTwoSuppliersItemOneContactNameMax),
+  "phone": zod.string().max(createSupplierComparisonProjectResponseTwoSuppliersItemOnePhoneMax),
+  "email": zod.string().max(createSupplierComparisonProjectResponseTwoSuppliersItemOneEmailMax),
+  "website": zod.string().max(createSupplierComparisonProjectResponseTwoSuppliersItemOneWebsiteMax),
+  "unitPrice": zod.number().min(createSupplierComparisonProjectResponseTwoSuppliersItemOneUnitPriceMin).max(createSupplierComparisonProjectResponseTwoSuppliersItemOneUnitPriceMax).nullable(),
+  "minimumOrderQuantity": zod.number().int().min(1).max(createSupplierComparisonProjectResponseTwoSuppliersItemOneMinimumOrderQuantityMax).nullable(),
+  "deliveryCost": zod.number().min(createSupplierComparisonProjectResponseTwoSuppliersItemOneDeliveryCostMin).max(createSupplierComparisonProjectResponseTwoSuppliersItemOneDeliveryCostMax).nullable(),
+  "deliveryDays": zod.number().int().min(createSupplierComparisonProjectResponseTwoSuppliersItemOneDeliveryDaysMin).max(createSupplierComparisonProjectResponseTwoSuppliersItemOneDeliveryDaysMax).nullable(),
+  "paymentType": zod.enum(['prepaid', 'partial_prepay', 'on_delivery', 'deferred', 'custom']),
+  "paymentTerms": zod.string().max(createSupplierComparisonProjectResponseTwoSuppliersItemOnePaymentTermsMax),
+  "comments": zod.string().max(createSupplierComparisonProjectResponseTwoSuppliersItemOneCommentsMax),
+  "risks": zod.string().max(createSupplierComparisonProjectResponseTwoSuppliersItemOneRisksMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "projectId": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+
+
+export const UpdateSupplierComparisonProjectParams = zod.object({
+  "projectId": zod.coerce.string().uuid()
+})
+
+export const updateSupplierComparisonProjectBodyTitleMax = 200;
+
+export const updateSupplierComparisonProjectBodySubjectMax = 500;
+
+export const updateSupplierComparisonProjectBodyNotesMax = 4000;
+
+
+
+export const UpdateSupplierComparisonProjectBody = zod.object({
+  "title": zod.string().min(1).max(updateSupplierComparisonProjectBodyTitleMax),
+  "subject": zod.string().max(updateSupplierComparisonProjectBodySubjectMax),
+  "notes": zod.string().max(updateSupplierComparisonProjectBodyNotesMax)
+})
+
+export const updateSupplierComparisonProjectResponseOneTitleMax = 200;
+
+export const updateSupplierComparisonProjectResponseOneSubjectMax = 500;
+
+export const updateSupplierComparisonProjectResponseOneNotesMax = 4000;
+
+export const updateSupplierComparisonProjectResponseTwoSuppliersItemOneNameMax = 200;
+
+export const updateSupplierComparisonProjectResponseTwoSuppliersItemOneContactNameMax = 200;
+
+export const updateSupplierComparisonProjectResponseTwoSuppliersItemOnePhoneMax = 80;
+
+export const updateSupplierComparisonProjectResponseTwoSuppliersItemOneEmailMax = 254;
+
+export const updateSupplierComparisonProjectResponseTwoSuppliersItemOneWebsiteMax = 2048;
+
+export const updateSupplierComparisonProjectResponseTwoSuppliersItemOneUnitPriceMin = 0;
+export const updateSupplierComparisonProjectResponseTwoSuppliersItemOneUnitPriceMax = 999999999999.99;
+
+export const updateSupplierComparisonProjectResponseTwoSuppliersItemOneMinimumOrderQuantityMax = 1000000000;
+
+export const updateSupplierComparisonProjectResponseTwoSuppliersItemOneDeliveryCostMin = 0;
+export const updateSupplierComparisonProjectResponseTwoSuppliersItemOneDeliveryCostMax = 999999999999.99;
+
+export const updateSupplierComparisonProjectResponseTwoSuppliersItemOneDeliveryDaysMin = 0;
+export const updateSupplierComparisonProjectResponseTwoSuppliersItemOneDeliveryDaysMax = 3650;
+
+export const updateSupplierComparisonProjectResponseTwoSuppliersItemOnePaymentTermsMax = 2000;
+
+export const updateSupplierComparisonProjectResponseTwoSuppliersItemOneCommentsMax = 4000;
+
+export const updateSupplierComparisonProjectResponseTwoSuppliersItemOneRisksMax = 4000;
+
+
+
+export const UpdateSupplierComparisonProjectResponse = zod.object({
+  "title": zod.string().min(1).max(updateSupplierComparisonProjectResponseOneTitleMax),
+  "subject": zod.string().max(updateSupplierComparisonProjectResponseOneSubjectMax),
+  "notes": zod.string().max(updateSupplierComparisonProjectResponseOneNotesMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "suppliers": zod.array(zod.object({
+  "name": zod.string().min(1).max(updateSupplierComparisonProjectResponseTwoSuppliersItemOneNameMax),
+  "contactName": zod.string().max(updateSupplierComparisonProjectResponseTwoSuppliersItemOneContactNameMax),
+  "phone": zod.string().max(updateSupplierComparisonProjectResponseTwoSuppliersItemOnePhoneMax),
+  "email": zod.string().max(updateSupplierComparisonProjectResponseTwoSuppliersItemOneEmailMax),
+  "website": zod.string().max(updateSupplierComparisonProjectResponseTwoSuppliersItemOneWebsiteMax),
+  "unitPrice": zod.number().min(updateSupplierComparisonProjectResponseTwoSuppliersItemOneUnitPriceMin).max(updateSupplierComparisonProjectResponseTwoSuppliersItemOneUnitPriceMax).nullable(),
+  "minimumOrderQuantity": zod.number().int().min(1).max(updateSupplierComparisonProjectResponseTwoSuppliersItemOneMinimumOrderQuantityMax).nullable(),
+  "deliveryCost": zod.number().min(updateSupplierComparisonProjectResponseTwoSuppliersItemOneDeliveryCostMin).max(updateSupplierComparisonProjectResponseTwoSuppliersItemOneDeliveryCostMax).nullable(),
+  "deliveryDays": zod.number().int().min(updateSupplierComparisonProjectResponseTwoSuppliersItemOneDeliveryDaysMin).max(updateSupplierComparisonProjectResponseTwoSuppliersItemOneDeliveryDaysMax).nullable(),
+  "paymentType": zod.enum(['prepaid', 'partial_prepay', 'on_delivery', 'deferred', 'custom']),
+  "paymentTerms": zod.string().max(updateSupplierComparisonProjectResponseTwoSuppliersItemOnePaymentTermsMax),
+  "comments": zod.string().max(updateSupplierComparisonProjectResponseTwoSuppliersItemOneCommentsMax),
+  "risks": zod.string().max(updateSupplierComparisonProjectResponseTwoSuppliersItemOneRisksMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "projectId": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+
+
+export const DeleteSupplierComparisonProjectParams = zod.object({
+  "projectId": zod.coerce.string().uuid()
+})
+
+export const DeleteSupplierComparisonProjectResponse = zod.void()
+
+
+export const CreateSupplierComparisonSupplierParams = zod.object({
+  "projectId": zod.coerce.string().uuid()
+})
+
+export const createSupplierComparisonSupplierBodyNameMax = 200;
+
+export const createSupplierComparisonSupplierBodyContactNameMax = 200;
+
+export const createSupplierComparisonSupplierBodyPhoneMax = 80;
+
+export const createSupplierComparisonSupplierBodyEmailMax = 254;
+
+export const createSupplierComparisonSupplierBodyWebsiteMax = 2048;
+
+export const createSupplierComparisonSupplierBodyUnitPriceMin = 0;
+export const createSupplierComparisonSupplierBodyUnitPriceMax = 999999999999.99;
+
+export const createSupplierComparisonSupplierBodyMinimumOrderQuantityMax = 1000000000;
+
+export const createSupplierComparisonSupplierBodyDeliveryCostMin = 0;
+export const createSupplierComparisonSupplierBodyDeliveryCostMax = 999999999999.99;
+
+export const createSupplierComparisonSupplierBodyDeliveryDaysMin = 0;
+export const createSupplierComparisonSupplierBodyDeliveryDaysMax = 3650;
+
+export const createSupplierComparisonSupplierBodyPaymentTermsMax = 2000;
+
+export const createSupplierComparisonSupplierBodyCommentsMax = 4000;
+
+export const createSupplierComparisonSupplierBodyRisksMax = 4000;
+
+
+
+export const CreateSupplierComparisonSupplierBody = zod.object({
+  "name": zod.string().min(1).max(createSupplierComparisonSupplierBodyNameMax),
+  "contactName": zod.string().max(createSupplierComparisonSupplierBodyContactNameMax),
+  "phone": zod.string().max(createSupplierComparisonSupplierBodyPhoneMax),
+  "email": zod.string().max(createSupplierComparisonSupplierBodyEmailMax),
+  "website": zod.string().max(createSupplierComparisonSupplierBodyWebsiteMax),
+  "unitPrice": zod.number().min(createSupplierComparisonSupplierBodyUnitPriceMin).max(createSupplierComparisonSupplierBodyUnitPriceMax).nullable(),
+  "minimumOrderQuantity": zod.number().int().min(1).max(createSupplierComparisonSupplierBodyMinimumOrderQuantityMax).nullable(),
+  "deliveryCost": zod.number().min(createSupplierComparisonSupplierBodyDeliveryCostMin).max(createSupplierComparisonSupplierBodyDeliveryCostMax).nullable(),
+  "deliveryDays": zod.number().int().min(createSupplierComparisonSupplierBodyDeliveryDaysMin).max(createSupplierComparisonSupplierBodyDeliveryDaysMax).nullable(),
+  "paymentType": zod.enum(['prepaid', 'partial_prepay', 'on_delivery', 'deferred', 'custom']),
+  "paymentTerms": zod.string().max(createSupplierComparisonSupplierBodyPaymentTermsMax),
+  "comments": zod.string().max(createSupplierComparisonSupplierBodyCommentsMax),
+  "risks": zod.string().max(createSupplierComparisonSupplierBodyRisksMax)
+})
+
+export const createSupplierComparisonSupplierResponseOneNameMax = 200;
+
+export const createSupplierComparisonSupplierResponseOneContactNameMax = 200;
+
+export const createSupplierComparisonSupplierResponseOnePhoneMax = 80;
+
+export const createSupplierComparisonSupplierResponseOneEmailMax = 254;
+
+export const createSupplierComparisonSupplierResponseOneWebsiteMax = 2048;
+
+export const createSupplierComparisonSupplierResponseOneUnitPriceMin = 0;
+export const createSupplierComparisonSupplierResponseOneUnitPriceMax = 999999999999.99;
+
+export const createSupplierComparisonSupplierResponseOneMinimumOrderQuantityMax = 1000000000;
+
+export const createSupplierComparisonSupplierResponseOneDeliveryCostMin = 0;
+export const createSupplierComparisonSupplierResponseOneDeliveryCostMax = 999999999999.99;
+
+export const createSupplierComparisonSupplierResponseOneDeliveryDaysMin = 0;
+export const createSupplierComparisonSupplierResponseOneDeliveryDaysMax = 3650;
+
+export const createSupplierComparisonSupplierResponseOnePaymentTermsMax = 2000;
+
+export const createSupplierComparisonSupplierResponseOneCommentsMax = 4000;
+
+export const createSupplierComparisonSupplierResponseOneRisksMax = 4000;
+
+
+
+export const CreateSupplierComparisonSupplierResponse = zod.object({
+  "name": zod.string().min(1).max(createSupplierComparisonSupplierResponseOneNameMax),
+  "contactName": zod.string().max(createSupplierComparisonSupplierResponseOneContactNameMax),
+  "phone": zod.string().max(createSupplierComparisonSupplierResponseOnePhoneMax),
+  "email": zod.string().max(createSupplierComparisonSupplierResponseOneEmailMax),
+  "website": zod.string().max(createSupplierComparisonSupplierResponseOneWebsiteMax),
+  "unitPrice": zod.number().min(createSupplierComparisonSupplierResponseOneUnitPriceMin).max(createSupplierComparisonSupplierResponseOneUnitPriceMax).nullable(),
+  "minimumOrderQuantity": zod.number().int().min(1).max(createSupplierComparisonSupplierResponseOneMinimumOrderQuantityMax).nullable(),
+  "deliveryCost": zod.number().min(createSupplierComparisonSupplierResponseOneDeliveryCostMin).max(createSupplierComparisonSupplierResponseOneDeliveryCostMax).nullable(),
+  "deliveryDays": zod.number().int().min(createSupplierComparisonSupplierResponseOneDeliveryDaysMin).max(createSupplierComparisonSupplierResponseOneDeliveryDaysMax).nullable(),
+  "paymentType": zod.enum(['prepaid', 'partial_prepay', 'on_delivery', 'deferred', 'custom']),
+  "paymentTerms": zod.string().max(createSupplierComparisonSupplierResponseOnePaymentTermsMax),
+  "comments": zod.string().max(createSupplierComparisonSupplierResponseOneCommentsMax),
+  "risks": zod.string().max(createSupplierComparisonSupplierResponseOneRisksMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "projectId": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+
+
+export const UpdateSupplierComparisonSupplierParams = zod.object({
+  "projectId": zod.coerce.string().uuid(),
+  "supplierId": zod.coerce.string().uuid()
+})
+
+export const updateSupplierComparisonSupplierBodyNameMax = 200;
+
+export const updateSupplierComparisonSupplierBodyContactNameMax = 200;
+
+export const updateSupplierComparisonSupplierBodyPhoneMax = 80;
+
+export const updateSupplierComparisonSupplierBodyEmailMax = 254;
+
+export const updateSupplierComparisonSupplierBodyWebsiteMax = 2048;
+
+export const updateSupplierComparisonSupplierBodyUnitPriceMin = 0;
+export const updateSupplierComparisonSupplierBodyUnitPriceMax = 999999999999.99;
+
+export const updateSupplierComparisonSupplierBodyMinimumOrderQuantityMax = 1000000000;
+
+export const updateSupplierComparisonSupplierBodyDeliveryCostMin = 0;
+export const updateSupplierComparisonSupplierBodyDeliveryCostMax = 999999999999.99;
+
+export const updateSupplierComparisonSupplierBodyDeliveryDaysMin = 0;
+export const updateSupplierComparisonSupplierBodyDeliveryDaysMax = 3650;
+
+export const updateSupplierComparisonSupplierBodyPaymentTermsMax = 2000;
+
+export const updateSupplierComparisonSupplierBodyCommentsMax = 4000;
+
+export const updateSupplierComparisonSupplierBodyRisksMax = 4000;
+
+
+
+export const UpdateSupplierComparisonSupplierBody = zod.object({
+  "name": zod.string().min(1).max(updateSupplierComparisonSupplierBodyNameMax),
+  "contactName": zod.string().max(updateSupplierComparisonSupplierBodyContactNameMax),
+  "phone": zod.string().max(updateSupplierComparisonSupplierBodyPhoneMax),
+  "email": zod.string().max(updateSupplierComparisonSupplierBodyEmailMax),
+  "website": zod.string().max(updateSupplierComparisonSupplierBodyWebsiteMax),
+  "unitPrice": zod.number().min(updateSupplierComparisonSupplierBodyUnitPriceMin).max(updateSupplierComparisonSupplierBodyUnitPriceMax).nullable(),
+  "minimumOrderQuantity": zod.number().int().min(1).max(updateSupplierComparisonSupplierBodyMinimumOrderQuantityMax).nullable(),
+  "deliveryCost": zod.number().min(updateSupplierComparisonSupplierBodyDeliveryCostMin).max(updateSupplierComparisonSupplierBodyDeliveryCostMax).nullable(),
+  "deliveryDays": zod.number().int().min(updateSupplierComparisonSupplierBodyDeliveryDaysMin).max(updateSupplierComparisonSupplierBodyDeliveryDaysMax).nullable(),
+  "paymentType": zod.enum(['prepaid', 'partial_prepay', 'on_delivery', 'deferred', 'custom']),
+  "paymentTerms": zod.string().max(updateSupplierComparisonSupplierBodyPaymentTermsMax),
+  "comments": zod.string().max(updateSupplierComparisonSupplierBodyCommentsMax),
+  "risks": zod.string().max(updateSupplierComparisonSupplierBodyRisksMax)
+})
+
+export const updateSupplierComparisonSupplierResponseOneNameMax = 200;
+
+export const updateSupplierComparisonSupplierResponseOneContactNameMax = 200;
+
+export const updateSupplierComparisonSupplierResponseOnePhoneMax = 80;
+
+export const updateSupplierComparisonSupplierResponseOneEmailMax = 254;
+
+export const updateSupplierComparisonSupplierResponseOneWebsiteMax = 2048;
+
+export const updateSupplierComparisonSupplierResponseOneUnitPriceMin = 0;
+export const updateSupplierComparisonSupplierResponseOneUnitPriceMax = 999999999999.99;
+
+export const updateSupplierComparisonSupplierResponseOneMinimumOrderQuantityMax = 1000000000;
+
+export const updateSupplierComparisonSupplierResponseOneDeliveryCostMin = 0;
+export const updateSupplierComparisonSupplierResponseOneDeliveryCostMax = 999999999999.99;
+
+export const updateSupplierComparisonSupplierResponseOneDeliveryDaysMin = 0;
+export const updateSupplierComparisonSupplierResponseOneDeliveryDaysMax = 3650;
+
+export const updateSupplierComparisonSupplierResponseOnePaymentTermsMax = 2000;
+
+export const updateSupplierComparisonSupplierResponseOneCommentsMax = 4000;
+
+export const updateSupplierComparisonSupplierResponseOneRisksMax = 4000;
+
+
+
+export const UpdateSupplierComparisonSupplierResponse = zod.object({
+  "name": zod.string().min(1).max(updateSupplierComparisonSupplierResponseOneNameMax),
+  "contactName": zod.string().max(updateSupplierComparisonSupplierResponseOneContactNameMax),
+  "phone": zod.string().max(updateSupplierComparisonSupplierResponseOnePhoneMax),
+  "email": zod.string().max(updateSupplierComparisonSupplierResponseOneEmailMax),
+  "website": zod.string().max(updateSupplierComparisonSupplierResponseOneWebsiteMax),
+  "unitPrice": zod.number().min(updateSupplierComparisonSupplierResponseOneUnitPriceMin).max(updateSupplierComparisonSupplierResponseOneUnitPriceMax).nullable(),
+  "minimumOrderQuantity": zod.number().int().min(1).max(updateSupplierComparisonSupplierResponseOneMinimumOrderQuantityMax).nullable(),
+  "deliveryCost": zod.number().min(updateSupplierComparisonSupplierResponseOneDeliveryCostMin).max(updateSupplierComparisonSupplierResponseOneDeliveryCostMax).nullable(),
+  "deliveryDays": zod.number().int().min(updateSupplierComparisonSupplierResponseOneDeliveryDaysMin).max(updateSupplierComparisonSupplierResponseOneDeliveryDaysMax).nullable(),
+  "paymentType": zod.enum(['prepaid', 'partial_prepay', 'on_delivery', 'deferred', 'custom']),
+  "paymentTerms": zod.string().max(updateSupplierComparisonSupplierResponseOnePaymentTermsMax),
+  "comments": zod.string().max(updateSupplierComparisonSupplierResponseOneCommentsMax),
+  "risks": zod.string().max(updateSupplierComparisonSupplierResponseOneRisksMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "projectId": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+
+
+export const DeleteSupplierComparisonSupplierParams = zod.object({
+  "projectId": zod.coerce.string().uuid(),
+  "supplierId": zod.coerce.string().uuid()
+})
+
+export const DeleteSupplierComparisonSupplierResponse = zod.void()
+
+
+/**
+ * @summary List calendar events from the current workspace records
+ */
+export const getDealPilotCalendarResponseEventsItemIdMax = 100;
+
+
+
+export const GetDealPilotCalendarResponse = zod.object({
+  "events": zod.array(zod.object({
+  "id": zod.string().max(getDealPilotCalendarResponseEventsItemIdMax),
+  "sourceId": zod.string().uuid(),
+  "eventType": zod.enum(['procurement', 'application_contact', 'personal_task', 'client_order']),
+  "title": zod.string(),
+  "description": zod.string(),
+  "dueDate": zod.coerce.date(),
+  "status": zod.enum(['Запланировано', 'В работе', 'Выполнено', 'Просрочено']),
+  "taskStatus": zod.union([zod.literal('Запланировано'),zod.literal('В работе'),zod.literal('Выполнено'),zod.literal(null)]).nullable(),
+  "clientName": zod.string(),
+  "sourceLabel": zod.string(),
+  "sourcePath": zod.string(),
+  "sourceUrl": zod.string()
+}))
+})
+
+
+/**
+ * @summary Create a personal task or client order deadline
+ */
+export const createDealPilotCalendarTaskBodyTitleMax = 300;
+
+export const createDealPilotCalendarTaskBodyDescriptionMax = 4000;
+
+export const createDealPilotCalendarTaskBodyClientNameMax = 300;
+
+
+
+export const CreateDealPilotCalendarTaskBody = zod.object({
+  "title": zod.string().min(1).max(createDealPilotCalendarTaskBodyTitleMax),
+  "description": zod.string().max(createDealPilotCalendarTaskBodyDescriptionMax),
+  "dueDate": zod.coerce.date(),
+  "taskType": zod.enum(['personal', 'client_order']),
+  "clientName": zod.string().max(createDealPilotCalendarTaskBodyClientNameMax),
+  "status": zod.enum(['Запланировано', 'В работе', 'Выполнено'])
+})
+
+export const createDealPilotCalendarTaskResponseIdMax = 100;
+
+
+
+export const CreateDealPilotCalendarTaskResponse = zod.object({
+  "id": zod.string().max(createDealPilotCalendarTaskResponseIdMax),
+  "sourceId": zod.string().uuid(),
+  "eventType": zod.enum(['procurement', 'application_contact', 'personal_task', 'client_order']),
+  "title": zod.string(),
+  "description": zod.string(),
+  "dueDate": zod.coerce.date(),
+  "status": zod.enum(['Запланировано', 'В работе', 'Выполнено', 'Просрочено']),
+  "taskStatus": zod.union([zod.literal('Запланировано'),zod.literal('В работе'),zod.literal('Выполнено'),zod.literal(null)]).nullable(),
+  "clientName": zod.string(),
+  "sourceLabel": zod.string(),
+  "sourcePath": zod.string(),
+  "sourceUrl": zod.string()
+})
+
+
+export const UpdateDealPilotCalendarTaskParams = zod.object({
+  "taskId": zod.coerce.string().uuid()
+})
+
+export const updateDealPilotCalendarTaskBodyTitleMax = 300;
+
+export const updateDealPilotCalendarTaskBodyDescriptionMax = 4000;
+
+export const updateDealPilotCalendarTaskBodyClientNameMax = 300;
+
+
+
+export const UpdateDealPilotCalendarTaskBody = zod.object({
+  "title": zod.string().min(1).max(updateDealPilotCalendarTaskBodyTitleMax),
+  "description": zod.string().max(updateDealPilotCalendarTaskBodyDescriptionMax),
+  "dueDate": zod.coerce.date(),
+  "taskType": zod.enum(['personal', 'client_order']),
+  "clientName": zod.string().max(updateDealPilotCalendarTaskBodyClientNameMax),
+  "status": zod.enum(['Запланировано', 'В работе', 'Выполнено'])
+})
+
+export const updateDealPilotCalendarTaskResponseIdMax = 100;
+
+
+
+export const UpdateDealPilotCalendarTaskResponse = zod.object({
+  "id": zod.string().max(updateDealPilotCalendarTaskResponseIdMax),
+  "sourceId": zod.string().uuid(),
+  "eventType": zod.enum(['procurement', 'application_contact', 'personal_task', 'client_order']),
+  "title": zod.string(),
+  "description": zod.string(),
+  "dueDate": zod.coerce.date(),
+  "status": zod.enum(['Запланировано', 'В работе', 'Выполнено', 'Просрочено']),
+  "taskStatus": zod.union([zod.literal('Запланировано'),zod.literal('В работе'),zod.literal('Выполнено'),zod.literal(null)]).nullable(),
+  "clientName": zod.string(),
+  "sourceLabel": zod.string(),
+  "sourcePath": zod.string(),
+  "sourceUrl": zod.string()
+})
+
+
+export const DeleteDealPilotCalendarTaskParams = zod.object({
+  "taskId": zod.coerce.string().uuid()
+})
+
+export const DeleteDealPilotCalendarTaskResponse = zod.void()
+
+

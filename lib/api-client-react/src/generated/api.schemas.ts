@@ -95,6 +95,179 @@ export interface DealPilotApplicationList {
   applications: DealPilotApplication[];
 }
 
+export type SupplierComparisonPaymentType = typeof SupplierComparisonPaymentType[keyof typeof SupplierComparisonPaymentType];
+
+
+export const SupplierComparisonPaymentType = {
+  prepaid: 'prepaid',
+  partial_prepay: 'partial_prepay',
+  on_delivery: 'on_delivery',
+  deferred: 'deferred',
+  custom: 'custom',
+} as const;
+
+export interface SupplierComparisonProjectInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  title: string;
+  /** @maxLength 500 */
+  subject: string;
+  /** @maxLength 4000 */
+  notes: string;
+}
+
+export interface SupplierComparisonSupplierInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  name: string;
+  /** @maxLength 200 */
+  contactName: string;
+  /** @maxLength 80 */
+  phone: string;
+  /** @maxLength 254 */
+  email: string;
+  /** @maxLength 2048 */
+  website: string;
+  /**
+     * @minimum 0
+     * @maximum 999999999999.99
+     * @nullable
+     */
+  unitPrice: number | null;
+  /**
+     * @minimum 1
+     * @maximum 1000000000
+     * @nullable
+     */
+  minimumOrderQuantity: number | null;
+  /**
+     * @minimum 0
+     * @maximum 999999999999.99
+     * @nullable
+     */
+  deliveryCost: number | null;
+  /**
+     * @minimum 0
+     * @maximum 3650
+     * @nullable
+     */
+  deliveryDays: number | null;
+  paymentType: SupplierComparisonPaymentType;
+  /** @maxLength 2000 */
+  paymentTerms: string;
+  /** @maxLength 4000 */
+  comments: string;
+  /** @maxLength 4000 */
+  risks: string;
+}
+
+export type SupplierComparisonSupplier = SupplierComparisonSupplierInput & {
+  id: string;
+  projectId: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SupplierComparisonProject = SupplierComparisonProjectInput & {
+  id: string;
+  suppliers: SupplierComparisonSupplier[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export interface SupplierComparisonProjectList {
+  projects: SupplierComparisonProject[];
+}
+
+export type DealPilotCalendarEventType = typeof DealPilotCalendarEventType[keyof typeof DealPilotCalendarEventType];
+
+
+export const DealPilotCalendarEventType = {
+  procurement: 'procurement',
+  application_contact: 'application_contact',
+  personal_task: 'personal_task',
+  client_order: 'client_order',
+} as const;
+
+export type DealPilotCalendarTaskStatus = typeof DealPilotCalendarTaskStatus[keyof typeof DealPilotCalendarTaskStatus];
+
+
+export const DealPilotCalendarTaskStatus = {
+  Запланировано: 'Запланировано',
+  В_работе: 'В работе',
+  Выполнено: 'Выполнено',
+} as const;
+
+export type DealPilotCalendarEventStatus = typeof DealPilotCalendarEventStatus[keyof typeof DealPilotCalendarEventStatus];
+
+
+export const DealPilotCalendarEventStatus = {
+  Запланировано: 'Запланировано',
+  В_работе: 'В работе',
+  Выполнено: 'Выполнено',
+  Просрочено: 'Просрочено',
+} as const;
+
+export type DealPilotCalendarTaskType = typeof DealPilotCalendarTaskType[keyof typeof DealPilotCalendarTaskType];
+
+
+export const DealPilotCalendarTaskType = {
+  personal: 'personal',
+  client_order: 'client_order',
+} as const;
+
+export interface DealPilotCalendarTaskInput {
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  title: string;
+  /** @maxLength 4000 */
+  description: string;
+  dueDate: string;
+  taskType: DealPilotCalendarTaskType;
+  /** @maxLength 300 */
+  clientName: string;
+  status: DealPilotCalendarTaskStatus;
+}
+
+/**
+ * @nullable
+ */
+export type DealPilotCalendarEventTaskStatus = typeof DealPilotCalendarEventTaskStatus[keyof typeof DealPilotCalendarEventTaskStatus] | null;
+
+
+export const DealPilotCalendarEventTaskStatus = {
+  Запланировано: 'Запланировано',
+  В_работе: 'В работе',
+  Выполнено: 'Выполнено',
+} as const;
+
+export interface DealPilotCalendarEvent {
+  /** @maxLength 100 */
+  id: string;
+  sourceId: string;
+  eventType: DealPilotCalendarEventType;
+  title: string;
+  description: string;
+  dueDate: string;
+  status: DealPilotCalendarEventStatus;
+  /** @nullable */
+  taskStatus: DealPilotCalendarEventTaskStatus;
+  clientName: string;
+  sourceLabel: string;
+  sourcePath: string;
+  sourceUrl: string;
+}
+
+export interface DealPilotCalendar {
+  events: DealPilotCalendarEvent[];
+}
+
 export interface ProcurementCsvInput {
   /**
      * @minLength 1

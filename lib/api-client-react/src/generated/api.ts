@@ -25,6 +25,9 @@ import type {
   DealPilotApplication,
   DealPilotApplicationInput,
   DealPilotApplicationList,
+  DealPilotCalendar,
+  DealPilotCalendarEvent,
+  DealPilotCalendarTaskInput,
   DealPilotWorkspace,
   EconomicsScenario,
   EconomicsScenarioInput,
@@ -45,7 +48,12 @@ import type {
   OpportunityStateInput,
   ProcurementCsvInput,
   ProcurementImportLogList,
-  ProcurementImportReport
+  ProcurementImportReport,
+  SupplierComparisonProject,
+  SupplierComparisonProjectInput,
+  SupplierComparisonProjectList,
+  SupplierComparisonSupplier,
+  SupplierComparisonSupplierInput
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -1769,5 +1777,875 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getDeleteDealPilotApplicationMutationOptions(options));
+    }
+
+export const getGetSupplierComparisonProjectsUrl = () => {
+
+
+
+
+  return `/api/dealpilot/supplier-comparison/projects`
+}
+
+/**
+ * @summary List supplier comparison projects in the current workspace
+ */
+export const getSupplierComparisonProjects = async ( options?: Parameters<typeof customFetch>[1]): Promise<SupplierComparisonProjectList> => {
+
+  return customFetch<SupplierComparisonProjectList>(getGetSupplierComparisonProjectsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSupplierComparisonProjectsQueryKey = () => {
+    return [
+    `/api/dealpilot/supplier-comparison/projects`
+    ] as const;
+    }
+
+
+export const getGetSupplierComparisonProjectsQueryOptions = <TData = Awaited<ReturnType<typeof getSupplierComparisonProjects>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSupplierComparisonProjects>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSupplierComparisonProjectsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSupplierComparisonProjects>>> = ({ signal }) => getSupplierComparisonProjects({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSupplierComparisonProjects>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSupplierComparisonProjectsQueryResult = NonNullable<Awaited<ReturnType<typeof getSupplierComparisonProjects>>>
+export type GetSupplierComparisonProjectsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List supplier comparison projects in the current workspace
+ */
+
+export function useGetSupplierComparisonProjects<TData = Awaited<ReturnType<typeof getSupplierComparisonProjects>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSupplierComparisonProjects>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSupplierComparisonProjectsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateSupplierComparisonProjectUrl = () => {
+
+
+
+
+  return `/api/dealpilot/supplier-comparison/projects`
+}
+
+/**
+ * @summary Create a supplier comparison project
+ */
+export const createSupplierComparisonProject = async (supplierComparisonProjectInput: SupplierComparisonProjectInput, options?: Parameters<typeof customFetch>[1]): Promise<SupplierComparisonProject> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SupplierComparisonProject>(getCreateSupplierComparisonProjectUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(supplierComparisonProjectInput)
+  }
+);}
+
+
+
+
+
+export const getCreateSupplierComparisonProjectMutationKey = () => ['createSupplierComparisonProject'] as const;
+
+export const getCreateSupplierComparisonProjectMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSupplierComparisonProject>>, TError,CreateSupplierComparisonProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSupplierComparisonProject>>, TError,CreateSupplierComparisonProjectMutationVariables, TContext> => {
+
+const mutationKey = getCreateSupplierComparisonProjectMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSupplierComparisonProject>>, CreateSupplierComparisonProjectMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSupplierComparisonProject(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSupplierComparisonProjectMutationResult = NonNullable<Awaited<ReturnType<typeof createSupplierComparisonProject>>>
+    export type CreateSupplierComparisonProjectMutationBody = BodyType<SupplierComparisonProjectInput>
+    export type CreateSupplierComparisonProjectMutationError = ErrorType<Error>
+    export type CreateSupplierComparisonProjectMutationVariables = {data: BodyType<SupplierComparisonProjectInput>}
+
+    /**
+ * @summary Create a supplier comparison project
+ */
+export const useCreateSupplierComparisonProject = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSupplierComparisonProject>>, TError,CreateSupplierComparisonProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createSupplierComparisonProject>>,
+        TError,
+        CreateSupplierComparisonProjectMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateSupplierComparisonProjectMutationOptions(options));
+    }
+
+export const getUpdateSupplierComparisonProjectUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/dealpilot/supplier-comparison/projects/${projectId}`
+}
+
+export const updateSupplierComparisonProject = async (projectId: string,
+    supplierComparisonProjectInput: SupplierComparisonProjectInput, options?: Parameters<typeof customFetch>[1]): Promise<SupplierComparisonProject> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SupplierComparisonProject>(getUpdateSupplierComparisonProjectUrl(projectId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(supplierComparisonProjectInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateSupplierComparisonProjectMutationKey = () => ['updateSupplierComparisonProject'] as const;
+
+export const getUpdateSupplierComparisonProjectMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSupplierComparisonProject>>, TError,UpdateSupplierComparisonProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSupplierComparisonProject>>, TError,UpdateSupplierComparisonProjectMutationVariables, TContext> => {
+
+const mutationKey = getUpdateSupplierComparisonProjectMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSupplierComparisonProject>>, UpdateSupplierComparisonProjectMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  updateSupplierComparisonProject(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSupplierComparisonProjectMutationResult = NonNullable<Awaited<ReturnType<typeof updateSupplierComparisonProject>>>
+    export type UpdateSupplierComparisonProjectMutationBody = BodyType<SupplierComparisonProjectInput>
+    export type UpdateSupplierComparisonProjectMutationError = ErrorType<Error>
+    export type UpdateSupplierComparisonProjectMutationVariables = {projectId: string;data: BodyType<SupplierComparisonProjectInput>}
+
+    export const useUpdateSupplierComparisonProject = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSupplierComparisonProject>>, TError,UpdateSupplierComparisonProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateSupplierComparisonProject>>,
+        TError,
+        UpdateSupplierComparisonProjectMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateSupplierComparisonProjectMutationOptions(options));
+    }
+
+export const getDeleteSupplierComparisonProjectUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/dealpilot/supplier-comparison/projects/${projectId}`
+}
+
+export const deleteSupplierComparisonProject = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteSupplierComparisonProjectUrl(projectId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteSupplierComparisonProjectMutationKey = () => ['deleteSupplierComparisonProject'] as const;
+
+export const getDeleteSupplierComparisonProjectMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSupplierComparisonProject>>, TError,DeleteSupplierComparisonProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSupplierComparisonProject>>, TError,DeleteSupplierComparisonProjectMutationVariables, TContext> => {
+
+const mutationKey = getDeleteSupplierComparisonProjectMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSupplierComparisonProject>>, DeleteSupplierComparisonProjectMutationVariables> = (props) => {
+          const {projectId} = props ?? {};
+
+          return  deleteSupplierComparisonProject(projectId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSupplierComparisonProjectMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSupplierComparisonProject>>>
+
+    export type DeleteSupplierComparisonProjectMutationError = ErrorType<Error>
+    export type DeleteSupplierComparisonProjectMutationVariables = {projectId: string}
+
+    export const useDeleteSupplierComparisonProject = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSupplierComparisonProject>>, TError,DeleteSupplierComparisonProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSupplierComparisonProject>>,
+        TError,
+        DeleteSupplierComparisonProjectMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteSupplierComparisonProjectMutationOptions(options));
+    }
+
+export const getCreateSupplierComparisonSupplierUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/dealpilot/supplier-comparison/projects/${projectId}/suppliers`
+}
+
+export const createSupplierComparisonSupplier = async (projectId: string,
+    supplierComparisonSupplierInput: SupplierComparisonSupplierInput, options?: Parameters<typeof customFetch>[1]): Promise<SupplierComparisonSupplier> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SupplierComparisonSupplier>(getCreateSupplierComparisonSupplierUrl(projectId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(supplierComparisonSupplierInput)
+  }
+);}
+
+
+
+
+
+export const getCreateSupplierComparisonSupplierMutationKey = () => ['createSupplierComparisonSupplier'] as const;
+
+export const getCreateSupplierComparisonSupplierMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSupplierComparisonSupplier>>, TError,CreateSupplierComparisonSupplierMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSupplierComparisonSupplier>>, TError,CreateSupplierComparisonSupplierMutationVariables, TContext> => {
+
+const mutationKey = getCreateSupplierComparisonSupplierMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSupplierComparisonSupplier>>, CreateSupplierComparisonSupplierMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  createSupplierComparisonSupplier(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSupplierComparisonSupplierMutationResult = NonNullable<Awaited<ReturnType<typeof createSupplierComparisonSupplier>>>
+    export type CreateSupplierComparisonSupplierMutationBody = BodyType<SupplierComparisonSupplierInput>
+    export type CreateSupplierComparisonSupplierMutationError = ErrorType<Error>
+    export type CreateSupplierComparisonSupplierMutationVariables = {projectId: string;data: BodyType<SupplierComparisonSupplierInput>}
+
+    export const useCreateSupplierComparisonSupplier = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSupplierComparisonSupplier>>, TError,CreateSupplierComparisonSupplierMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createSupplierComparisonSupplier>>,
+        TError,
+        CreateSupplierComparisonSupplierMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateSupplierComparisonSupplierMutationOptions(options));
+    }
+
+export const getUpdateSupplierComparisonSupplierUrl = (projectId: string,
+    supplierId: string,) => {
+
+
+
+
+  return `/api/dealpilot/supplier-comparison/projects/${projectId}/suppliers/${supplierId}`
+}
+
+export const updateSupplierComparisonSupplier = async (projectId: string,
+    supplierId: string,
+    supplierComparisonSupplierInput: SupplierComparisonSupplierInput, options?: Parameters<typeof customFetch>[1]): Promise<SupplierComparisonSupplier> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SupplierComparisonSupplier>(getUpdateSupplierComparisonSupplierUrl(projectId,supplierId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(supplierComparisonSupplierInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateSupplierComparisonSupplierMutationKey = () => ['updateSupplierComparisonSupplier'] as const;
+
+export const getUpdateSupplierComparisonSupplierMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSupplierComparisonSupplier>>, TError,UpdateSupplierComparisonSupplierMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSupplierComparisonSupplier>>, TError,UpdateSupplierComparisonSupplierMutationVariables, TContext> => {
+
+const mutationKey = getUpdateSupplierComparisonSupplierMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSupplierComparisonSupplier>>, UpdateSupplierComparisonSupplierMutationVariables> = (props) => {
+          const {projectId,supplierId,data} = props ?? {};
+
+          return  updateSupplierComparisonSupplier(projectId,supplierId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSupplierComparisonSupplierMutationResult = NonNullable<Awaited<ReturnType<typeof updateSupplierComparisonSupplier>>>
+    export type UpdateSupplierComparisonSupplierMutationBody = BodyType<SupplierComparisonSupplierInput>
+    export type UpdateSupplierComparisonSupplierMutationError = ErrorType<Error>
+    export type UpdateSupplierComparisonSupplierMutationVariables = {projectId: string;supplierId: string;data: BodyType<SupplierComparisonSupplierInput>}
+
+    export const useUpdateSupplierComparisonSupplier = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSupplierComparisonSupplier>>, TError,UpdateSupplierComparisonSupplierMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateSupplierComparisonSupplier>>,
+        TError,
+        UpdateSupplierComparisonSupplierMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateSupplierComparisonSupplierMutationOptions(options));
+    }
+
+export const getDeleteSupplierComparisonSupplierUrl = (projectId: string,
+    supplierId: string,) => {
+
+
+
+
+  return `/api/dealpilot/supplier-comparison/projects/${projectId}/suppliers/${supplierId}`
+}
+
+export const deleteSupplierComparisonSupplier = async (projectId: string,
+    supplierId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteSupplierComparisonSupplierUrl(projectId,supplierId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteSupplierComparisonSupplierMutationKey = () => ['deleteSupplierComparisonSupplier'] as const;
+
+export const getDeleteSupplierComparisonSupplierMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSupplierComparisonSupplier>>, TError,DeleteSupplierComparisonSupplierMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSupplierComparisonSupplier>>, TError,DeleteSupplierComparisonSupplierMutationVariables, TContext> => {
+
+const mutationKey = getDeleteSupplierComparisonSupplierMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSupplierComparisonSupplier>>, DeleteSupplierComparisonSupplierMutationVariables> = (props) => {
+          const {projectId,supplierId} = props ?? {};
+
+          return  deleteSupplierComparisonSupplier(projectId,supplierId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSupplierComparisonSupplierMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSupplierComparisonSupplier>>>
+
+    export type DeleteSupplierComparisonSupplierMutationError = ErrorType<Error>
+    export type DeleteSupplierComparisonSupplierMutationVariables = {projectId: string;supplierId: string}
+
+    export const useDeleteSupplierComparisonSupplier = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSupplierComparisonSupplier>>, TError,DeleteSupplierComparisonSupplierMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSupplierComparisonSupplier>>,
+        TError,
+        DeleteSupplierComparisonSupplierMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteSupplierComparisonSupplierMutationOptions(options));
+    }
+
+export const getGetDealPilotCalendarUrl = () => {
+
+
+
+
+  return `/api/dealpilot/calendar`
+}
+
+/**
+ * @summary List calendar events from the current workspace records
+ */
+export const getDealPilotCalendar = async ( options?: Parameters<typeof customFetch>[1]): Promise<DealPilotCalendar> => {
+
+  return customFetch<DealPilotCalendar>(getGetDealPilotCalendarUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDealPilotCalendarQueryKey = () => {
+    return [
+    `/api/dealpilot/calendar`
+    ] as const;
+    }
+
+
+export const getGetDealPilotCalendarQueryOptions = <TData = Awaited<ReturnType<typeof getDealPilotCalendar>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDealPilotCalendar>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDealPilotCalendarQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDealPilotCalendar>>> = ({ signal }) => getDealPilotCalendar({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDealPilotCalendar>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDealPilotCalendarQueryResult = NonNullable<Awaited<ReturnType<typeof getDealPilotCalendar>>>
+export type GetDealPilotCalendarQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List calendar events from the current workspace records
+ */
+
+export function useGetDealPilotCalendar<TData = Awaited<ReturnType<typeof getDealPilotCalendar>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDealPilotCalendar>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDealPilotCalendarQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateDealPilotCalendarTaskUrl = () => {
+
+
+
+
+  return `/api/dealpilot/calendar/tasks`
+}
+
+/**
+ * @summary Create a personal task or client order deadline
+ */
+export const createDealPilotCalendarTask = async (dealPilotCalendarTaskInput: DealPilotCalendarTaskInput, options?: Parameters<typeof customFetch>[1]): Promise<DealPilotCalendarEvent> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DealPilotCalendarEvent>(getCreateDealPilotCalendarTaskUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(dealPilotCalendarTaskInput)
+  }
+);}
+
+
+
+
+
+export const getCreateDealPilotCalendarTaskMutationKey = () => ['createDealPilotCalendarTask'] as const;
+
+export const getCreateDealPilotCalendarTaskMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDealPilotCalendarTask>>, TError,CreateDealPilotCalendarTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDealPilotCalendarTask>>, TError,CreateDealPilotCalendarTaskMutationVariables, TContext> => {
+
+const mutationKey = getCreateDealPilotCalendarTaskMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDealPilotCalendarTask>>, CreateDealPilotCalendarTaskMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createDealPilotCalendarTask(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDealPilotCalendarTaskMutationResult = NonNullable<Awaited<ReturnType<typeof createDealPilotCalendarTask>>>
+    export type CreateDealPilotCalendarTaskMutationBody = BodyType<DealPilotCalendarTaskInput>
+    export type CreateDealPilotCalendarTaskMutationError = ErrorType<Error>
+    export type CreateDealPilotCalendarTaskMutationVariables = {data: BodyType<DealPilotCalendarTaskInput>}
+
+    /**
+ * @summary Create a personal task or client order deadline
+ */
+export const useCreateDealPilotCalendarTask = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDealPilotCalendarTask>>, TError,CreateDealPilotCalendarTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createDealPilotCalendarTask>>,
+        TError,
+        CreateDealPilotCalendarTaskMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateDealPilotCalendarTaskMutationOptions(options));
+    }
+
+export const getUpdateDealPilotCalendarTaskUrl = (taskId: string,) => {
+
+
+
+
+  return `/api/dealpilot/calendar/tasks/${taskId}`
+}
+
+export const updateDealPilotCalendarTask = async (taskId: string,
+    dealPilotCalendarTaskInput: DealPilotCalendarTaskInput, options?: Parameters<typeof customFetch>[1]): Promise<DealPilotCalendarEvent> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DealPilotCalendarEvent>(getUpdateDealPilotCalendarTaskUrl(taskId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(dealPilotCalendarTaskInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateDealPilotCalendarTaskMutationKey = () => ['updateDealPilotCalendarTask'] as const;
+
+export const getUpdateDealPilotCalendarTaskMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDealPilotCalendarTask>>, TError,UpdateDealPilotCalendarTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDealPilotCalendarTask>>, TError,UpdateDealPilotCalendarTaskMutationVariables, TContext> => {
+
+const mutationKey = getUpdateDealPilotCalendarTaskMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDealPilotCalendarTask>>, UpdateDealPilotCalendarTaskMutationVariables> = (props) => {
+          const {taskId,data} = props ?? {};
+
+          return  updateDealPilotCalendarTask(taskId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDealPilotCalendarTaskMutationResult = NonNullable<Awaited<ReturnType<typeof updateDealPilotCalendarTask>>>
+    export type UpdateDealPilotCalendarTaskMutationBody = BodyType<DealPilotCalendarTaskInput>
+    export type UpdateDealPilotCalendarTaskMutationError = ErrorType<Error>
+    export type UpdateDealPilotCalendarTaskMutationVariables = {taskId: string;data: BodyType<DealPilotCalendarTaskInput>}
+
+    export const useUpdateDealPilotCalendarTask = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDealPilotCalendarTask>>, TError,UpdateDealPilotCalendarTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateDealPilotCalendarTask>>,
+        TError,
+        UpdateDealPilotCalendarTaskMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateDealPilotCalendarTaskMutationOptions(options));
+    }
+
+export const getDeleteDealPilotCalendarTaskUrl = (taskId: string,) => {
+
+
+
+
+  return `/api/dealpilot/calendar/tasks/${taskId}`
+}
+
+export const deleteDealPilotCalendarTask = async (taskId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteDealPilotCalendarTaskUrl(taskId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteDealPilotCalendarTaskMutationKey = () => ['deleteDealPilotCalendarTask'] as const;
+
+export const getDeleteDealPilotCalendarTaskMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDealPilotCalendarTask>>, TError,DeleteDealPilotCalendarTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteDealPilotCalendarTask>>, TError,DeleteDealPilotCalendarTaskMutationVariables, TContext> => {
+
+const mutationKey = getDeleteDealPilotCalendarTaskMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDealPilotCalendarTask>>, DeleteDealPilotCalendarTaskMutationVariables> = (props) => {
+          const {taskId} = props ?? {};
+
+          return  deleteDealPilotCalendarTask(taskId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteDealPilotCalendarTaskMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDealPilotCalendarTask>>>
+
+    export type DeleteDealPilotCalendarTaskMutationError = ErrorType<Error>
+    export type DeleteDealPilotCalendarTaskMutationVariables = {taskId: string}
+
+    export const useDeleteDealPilotCalendarTask = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDealPilotCalendarTask>>, TError,DeleteDealPilotCalendarTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteDealPilotCalendarTask>>,
+        TError,
+        DeleteDealPilotCalendarTaskMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteDealPilotCalendarTaskMutationOptions(options));
     }
 

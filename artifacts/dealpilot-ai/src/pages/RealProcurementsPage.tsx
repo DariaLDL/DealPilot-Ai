@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useSearch } from "wouter";
 import {
   ArrowUpRight,
   Building2,
@@ -110,6 +111,7 @@ export default function RealProcurementsPage({
   importSection?: boolean;
   favoritesOnly?: boolean;
 }) {
+  const searchString = useSearch();
   const queryClient = useQueryClient();
   const list = useGetImportedProcurements();
   const importer = useImportProcurementsCsv();
@@ -142,8 +144,22 @@ export default function RealProcurementsPage({
   const [favoriteWorkStatus, setFavoriteWorkStatus] = useState<FavoriteWorkStatus | "">("");
   const [sort, setSort] = useState<Sort>("score");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const calendarOpenHandled = useRef("");
   const [comparisonSelection, setComparisonSelection] = useState<string[]>([]);
   const [comparisonOpen, setComparisonOpen] = useState(false);
+
+  useEffect(() => {
+    const requestedId = new URLSearchParams(searchString).get("open");
+    if (!requestedId || requestedId === calendarOpenHandled.current || !list.data) return;
+    const record = list.data.opportunities.find(
+      (opportunity) => opportunity.id === requestedId && !opportunity.isTest,
+    );
+    if (!record) return;
+    calendarOpenHandled.current = requestedId;
+    setMode("real");
+    setOnlyFavorites(false);
+    setSelectedId(requestedId);
+  }, [searchString, list.data]);
 
   const preview = useMemo(
     () =>

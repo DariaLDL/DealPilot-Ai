@@ -471,6 +471,272 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /dealpilot/supplier-comparison/projects:
+    get:
+      operationId: getSupplierComparisonProjects
+      tags: [dealpilot]
+      summary: List supplier comparison projects in the current workspace
+      responses:
+        "200":
+          description: Supplier comparison projects and suppliers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierComparisonProjectList"
+    post:
+      operationId: createSupplierComparisonProject
+      tags: [dealpilot]
+      summary: Create a supplier comparison project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupplierComparisonProjectInput"
+      responses:
+        "201":
+          description: Created supplier comparison project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierComparisonProject"
+        "400":
+          description: Invalid project input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /dealpilot/supplier-comparison/projects/{projectId}:
+    put:
+      operationId: updateSupplierComparisonProject
+      tags: [dealpilot]
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupplierComparisonProjectInput"
+      responses:
+        "200":
+          description: Updated project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierComparisonProject"
+        "400":
+          description: Invalid project input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Project not found in this workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      operationId: deleteSupplierComparisonProject
+      tags: [dealpilot]
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: Project and its supplier offers deleted
+        "404":
+          description: Project not found in this workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /dealpilot/supplier-comparison/projects/{projectId}/suppliers:
+    post:
+      operationId: createSupplierComparisonSupplier
+      tags: [dealpilot]
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupplierComparisonSupplierInput"
+      responses:
+        "201":
+          description: Created supplier offer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierComparisonSupplier"
+        "400":
+          description: Invalid supplier input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Project not found in this workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /dealpilot/supplier-comparison/projects/{projectId}/suppliers/{supplierId}:
+    put:
+      operationId: updateSupplierComparisonSupplier
+      tags: [dealpilot]
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: supplierId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupplierComparisonSupplierInput"
+      responses:
+        "200":
+          description: Updated supplier offer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierComparisonSupplier"
+        "400":
+          description: Invalid supplier input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Supplier or project not found in this workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      operationId: deleteSupplierComparisonSupplier
+      tags: [dealpilot]
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: supplierId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: Supplier offer deleted
+        "404":
+          description: Supplier or project not found in this workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /dealpilot/calendar:
+    get:
+      operationId: getDealPilotCalendar
+      tags: [dealpilot]
+      summary: List calendar events from the current workspace records
+      responses:
+        "200":
+          description: Calendar events and their source references
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealPilotCalendar"
+  /dealpilot/calendar/tasks:
+    post:
+      operationId: createDealPilotCalendarTask
+      tags: [dealpilot]
+      summary: Create a personal task or client order deadline
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DealPilotCalendarTaskInput"
+      responses:
+        "201":
+          description: Created calendar task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealPilotCalendarEvent"
+        "400":
+          description: Invalid calendar task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /dealpilot/calendar/tasks/{taskId}:
+    put:
+      operationId: updateDealPilotCalendarTask
+      tags: [dealpilot]
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DealPilotCalendarTaskInput"
+      responses:
+        "200":
+          description: Updated calendar task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealPilotCalendarEvent"
+        "400":
+          description: Invalid calendar task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Calendar task not found in this workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      operationId: deleteDealPilotCalendarTask
+      tags: [dealpilot]
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: Calendar task deleted
+        "404":
+          description: Calendar task not found in this workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
     DealPilotApplicationCategory:
@@ -517,6 +783,109 @@ components:
         applications:
           type: array
           items: { $ref: "#/components/schemas/DealPilotApplication" }
+    SupplierComparisonPaymentType:
+      type: string
+      enum: [prepaid, partial_prepay, on_delivery, deferred, custom]
+    SupplierComparisonProjectInput:
+      type: object
+      required: [title, subject, notes]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        subject: { type: string, maxLength: 500 }
+        notes: { type: string, maxLength: 4000 }
+    SupplierComparisonProject:
+      allOf:
+        - $ref: "#/components/schemas/SupplierComparisonProjectInput"
+        - type: object
+          required: [id, suppliers, createdAt, updatedAt]
+          properties:
+            id: { type: string, format: uuid }
+            suppliers:
+              type: array
+              items: { $ref: "#/components/schemas/SupplierComparisonSupplier" }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+    SupplierComparisonProjectList:
+      type: object
+      required: [projects]
+      properties:
+        projects:
+          type: array
+          items: { $ref: "#/components/schemas/SupplierComparisonProject" }
+    SupplierComparisonSupplierInput:
+      type: object
+      required: [name, contactName, phone, email, website, unitPrice, minimumOrderQuantity, deliveryCost, deliveryDays, paymentType, paymentTerms, comments, risks]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        contactName: { type: string, maxLength: 200 }
+        phone: { type: string, maxLength: 80 }
+        email: { type: string, maxLength: 254 }
+        website: { type: string, maxLength: 2048 }
+        unitPrice: { type: [number, "null"], minimum: 0, maximum: 999999999999.99 }
+        minimumOrderQuantity: { type: [integer, "null"], minimum: 1, maximum: 1000000000 }
+        deliveryCost: { type: [number, "null"], minimum: 0, maximum: 999999999999.99 }
+        deliveryDays: { type: [integer, "null"], minimum: 0, maximum: 3650 }
+        paymentType: { $ref: "#/components/schemas/SupplierComparisonPaymentType" }
+        paymentTerms: { type: string, maxLength: 2000 }
+        comments: { type: string, maxLength: 4000 }
+        risks: { type: string, maxLength: 4000 }
+    SupplierComparisonSupplier:
+      allOf:
+        - $ref: "#/components/schemas/SupplierComparisonSupplierInput"
+        - type: object
+          required: [id, projectId, createdAt, updatedAt]
+          properties:
+            id: { type: string, format: uuid }
+            projectId: { type: string, format: uuid }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+    DealPilotCalendarEventType:
+      type: string
+      enum: [procurement, application_contact, personal_task, client_order]
+    DealPilotCalendarTaskStatus:
+      type: string
+      enum: ["Запланировано", "В работе", "Выполнено"]
+    DealPilotCalendarEventStatus:
+      type: string
+      enum: ["Запланировано", "В работе", "Выполнено", "Просрочено"]
+    DealPilotCalendarTaskType:
+      type: string
+      enum: [personal, client_order]
+    DealPilotCalendarTaskInput:
+      type: object
+      required: [title, description, dueDate, taskType, clientName, status]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 300 }
+        description: { type: string, maxLength: 4000 }
+        dueDate: { type: string, format: date }
+        taskType: { $ref: "#/components/schemas/DealPilotCalendarTaskType" }
+        clientName: { type: string, maxLength: 300 }
+        status: { $ref: "#/components/schemas/DealPilotCalendarTaskStatus" }
+    DealPilotCalendarEvent:
+      type: object
+      required: [id, sourceId, eventType, title, description, dueDate, status, taskStatus, clientName, sourceLabel, sourcePath, sourceUrl]
+      properties:
+        id: { type: string, maxLength: 100 }
+        sourceId: { type: string, format: uuid }
+        eventType: { $ref: "#/components/schemas/DealPilotCalendarEventType" }
+        title: { type: string }
+        description: { type: string }
+        dueDate: { type: string, format: date }
+        status: { $ref: "#/components/schemas/DealPilotCalendarEventStatus" }
+        taskStatus:
+          type: ["string", "null"]
+          enum: ["Запланировано", "В работе", "Выполнено", null]
+        clientName: { type: string }
+        sourceLabel: { type: string }
+        sourcePath: { type: string }
+        sourceUrl: { type: string }
+    DealPilotCalendar:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          items: { $ref: "#/components/schemas/DealPilotCalendarEvent" }
     ProcurementCsvInput:
       type: object
       required: [csv, isTest]

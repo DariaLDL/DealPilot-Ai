@@ -25,3 +25,5 @@ export * from "./dealpilot-economics-scenarios";
 export * from "./dealpilot-opportunity-risk-checklists";
 export * from "./dealpilot-financial-assessments";
 export * from "./dealpilot-applications";
+export * from "./dealpilot-supplier-comparison";
+export * from "./dealpilot-calendar-tasks";
