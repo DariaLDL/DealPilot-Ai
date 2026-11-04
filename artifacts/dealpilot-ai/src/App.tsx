@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Link, Route, Router as WouterRouter, Switch, useLocation } from 'wouter';
 import { ArrowDownRight, ArrowUpRight, BarChart3, Briefcase, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, ClipboardList, Database, FileUp, FilterX, Gauge, Heart, MapPin, Menu, Scale, Search, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, X } from 'lucide-react';
-import { getGetDealPilotWorkspaceQueryKey, useGetDealPilotWorkspace, useSaveDealPilotProfile, useUpdateDealPilotOpportunity, type CompanyProfileInput, type FavoritePriority, type FavoriteWorkStatus, type OpportunityState, type OpportunityStatus } from '@workspace/api-client-react';
+import { getGetDealPilotWorkspaceQueryKey, useGetDealPilotOpportunityEconomics, useGetDealPilotWorkspace, useSaveDealPilotProfile, useUpdateDealPilotOpportunity, type CompanyProfileInput, type FavoritePriority, type FavoriteWorkStatus, type OpportunityState, type OpportunityStatus } from '@workspace/api-client-react';
 import { opportunities, industries, regions, type Opportunity } from './data/opportunities';
 import { defaultProfile, scoreOpportunity, type CompanyProfile, type ScoreBreakdown } from './lib/scoring';
 import { readBudget, matchesBudgetFilter } from './lib/budget';
@@ -14,13 +14,15 @@ import TodayApplicationsWidget from './components/TodayApplicationsWidget';
 import { FavoriteWorkflowEditor } from './components/FavoriteWorkflowEditor';
 import { canCompareSelection, toggleComparisonSelection } from './lib/opportunity-comparison';
 import { favoritePriorities, favoriteWorkStatuses, matchesFavoriteWorkflowFilters, withFavoriteWorkflowDefaults } from './lib/favorite-workflow';
+import type { RiskSourceContext } from './lib/risk-analysis';
+import { calculateProcurementPriority, compareProcurementPriority, type ProcurementPriority } from './lib/procurement-priority';
+import { ProcurementPriorityBadge, ProcurementPriorityBreakdown } from './components/ProcurementPriority';
 import NotFound from '@/pages/not-found';
 import RealProcurementsPage from '@/pages/RealProcurementsPage';
 import AnalyticsPage from '@/pages/AnalyticsPage';
 import MyApplicationsPage from '@/pages/MyApplicationsPage';
 import SupplierComparisonPage from '@/pages/SupplierComparisonPage';
 import CalendarPage from '@/pages/CalendarPage';
-import type { RiskSourceContext } from './lib/risk-analysis';
 import './scoring.css';
 
 const queryClient = new QueryClient();
@@ -125,7 +127,7 @@ export function ScoreBreakdownView({ breakdown }: { breakdown: ScoreBreakdown })
   </div>;
 }
 
-export function OpportunityDetails({ opportunity, profile, state, onClose, onChangeState, statePending, metadata, dataNotice, riskContext }: { metadata?: ReactNode; dataNotice?: { title: string; footnote: string } | null; riskContext?: RiskSourceContext; opportunity: Opportunity; profile: CompanyProfile; state: OpportunityState; onClose: () => void; onChangeState: (id: string, state: Pick<OpportunityState, 'favorite' | 'status'>) => void; statePending: boolean }) {
+export function OpportunityDetails({ opportunity, profile, state, onClose, onChangeState, statePending, metadata, dataNotice, riskContext, priority }: { metadata?: ReactNode; dataNotice?: { title: string; footnote: string } | null; riskContext?: RiskSourceContext; priority?: ProcurementPriority; opportunity: Opportunity; profile: CompanyProfile; state: OpportunityState; onClose: () => void; onChangeState: (id: string, state: Pick<OpportunityState, 'favorite' | 'status'>) => void; statePending: boolean }) {
   const score = scoreOpportunity(opportunity, profile);
   const [activeTab, setActiveTab] = useState<'overview' | 'risks' | 'finance'>('overview');
   const riskSource = riskContext ?? { kind: 'demo' as const };
@@ -155,7 +157,8 @@ export function OpportunityDetails({ opportunity, profile, state, onClose, onCha
               {metadata}
               <div className="detail-score-card">
                 <div className="detail-score-heading"><div><div className="mini-label">СОВПАДЕНИЕ С ПРОФИЛЕМ</div><div className="text-xs text-muted-foreground">Оценка обновляется с профилем</div></div><ScorePill score={score.total} large reason={score.blockingReasons.join(' ')} /></div>
-                <ScoreBreakdownView breakdown={score} />
+              <ScoreBreakdownView breakdown={score} />
+              {priority && <ProcurementPriorityBreakdown priority={priority} />}
               </div>
               <div className="detail-info-grid">
                 <div className="detail-info-block"><span className="mini-label">БЮДЖЕТ ЗАКУПКИ</span><strong><BudgetAmount inline opportunity={opportunity} /></strong>{score.budget.status !== 'unknown' && <span className={`budget-assessment budget-${score.budget.status}`} title={score.budget.explanation}>{score.budget.label}</span>}</div>
@@ -180,14 +183,28 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
   const [maxBudget, setMaxBudget] = useState('');
   const [minScore, setMinScore] = useState('');
   const [onlySuitable, setOnlySuitable] = useState(false);
+  const [onlyPromising, setOnlyPromising] = useState(false);
+  const [sortMode, setSortMode] = useState<'fit' | 'priority'>('fit');
   const [favoritePriority, setFavoritePriority] = useState<FavoritePriority | ''>('');
   const [favoriteWorkStatus, setFavoriteWorkStatus] = useState<FavoriteWorkStatus | ''>('');
   const [selected, setSelected] = useState<Opportunity | null>(null);
   const [comparisonSelection, setComparisonSelection] = useState<string[]>([]);
   const [comparisonOpen, setComparisonOpen] = useState(false);
+  const economicsQuery = useGetDealPilotOpportunityEconomics();
   const profileSignature = JSON.stringify(profile);
-  const filtered = useMemo(() => opportunities.map((opportunity) => ({ opportunity, breakdown: scoreOpportunity(opportunity, profile), state: getState(states, opportunity.id) }))
-    .filter(({ opportunity, breakdown, state }) => {
+  const filtered = useMemo(() => {
+    const economicsById = new Map((economicsQuery.data?.economics ?? []).map((item) => [item.opportunityId, item]));
+    return opportunities.map((opportunity) => {
+      const breakdown = scoreOpportunity(opportunity, profile);
+      const priority = calculateProcurementPriority({
+        opportunity,
+        fit: breakdown,
+        economics: economicsById.get(opportunity.id),
+        source: { kind: 'demo' },
+      });
+      return { opportunity, breakdown, priority, state: getState(states, opportunity.id) };
+    })
+    .filter(({ opportunity, breakdown, state, priority }) => {
       const haystack = [opportunity.title, opportunity.buyer, opportunity.description, opportunity.industry, opportunity.region, ...opportunity.keywords].join(' ').toLocaleLowerCase('ru');
       return (!query || haystack.includes(query.trim().toLocaleLowerCase('ru')))
         && (!industry || opportunity.industry === industry)
@@ -195,11 +212,15 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
         && matchesBudgetFilter(opportunity, minBudget ? Number(minBudget) : undefined, maxBudget ? Number(maxBudget) : undefined)
         && (!minScore || (breakdown.total !== null && breakdown.total >= Number(minScore)))
         && (!onlySuitable || breakdown.suitable)
+        && (!onlyPromising || (breakdown.suitable && priority.isPromising))
         && (!favoritesOnly || state.favorite)
         && (!favoritesOnly || matchesFavoriteWorkflowFilters(state, { priority: favoritePriority, workStatus: favoriteWorkStatus }));
-    }).sort((a, b) => (b.breakdown.total ?? -1) - (a.breakdown.total ?? -1) || a.opportunity.deadline.localeCompare(b.opportunity.deadline)), [query, industry, region, minBudget, maxBudget, minScore, onlySuitable, favoritePriority, favoriteWorkStatus, profileSignature, states, favoritesOnly]);
-  const reset = () => { setQuery(''); setIndustry(''); setRegion(''); setMinBudget(''); setMaxBudget(''); setMinScore(''); setOnlySuitable(false); setFavoritePriority(''); setFavoriteWorkStatus(''); };
-  const hasFilters = !!(query || industry || region || minBudget || maxBudget || minScore || onlySuitable || favoritePriority || favoriteWorkStatus);
+    }).sort((a, b) => (sortMode === 'priority'
+      ? compareProcurementPriority(a.priority, b.priority) || (b.breakdown.total ?? -1) - (a.breakdown.total ?? -1)
+      : (b.breakdown.total ?? -1) - (a.breakdown.total ?? -1)) || a.opportunity.deadline.localeCompare(b.opportunity.deadline));
+  }, [query, industry, region, minBudget, maxBudget, minScore, onlySuitable, onlyPromising, sortMode, favoritePriority, favoriteWorkStatus, profileSignature, states, favoritesOnly, economicsQuery.data?.economics]);
+  const reset = () => { setQuery(''); setIndustry(''); setRegion(''); setMinBudget(''); setMaxBudget(''); setMinScore(''); setOnlySuitable(false); setOnlyPromising(false); setSortMode('fit'); setFavoritePriority(''); setFavoriteWorkStatus(''); };
+  const hasFilters = !!(query || industry || region || minBudget || maxBudget || minScore || onlySuitable || onlyPromising || favoritePriority || favoriteWorkStatus);
   const strongMatches = filtered.filter((item) => item.breakdown.suitable && (item.breakdown.total ?? 0) >= 70).length;
   useEffect(() => {
     const visibleIds = new Set(filtered.map((item) => item.opportunity.id));
@@ -223,8 +244,8 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
     </div>
     <section className="opportunity-panel">
       <div className="panel-heading">
-        <div><div className="panel-title-line"><h2>{favoritesOnly ? 'Сохранённые возможности' : onlySuitable ? 'Подходящие возможности' : 'Демонстрационные закупки'}</h2><span className="count-chip">{filtered.length}</span></div><p>Сначала — подходящие; причины отказа доступны в карточке каждой закупки</p></div>
-        <div className="table-context"><SlidersHorizontal size={14} /> РАНЖИРОВАНО ПО СООТВЕТСТВИЮ</div>
+        <div><div className="panel-title-line"><h2>{favoritesOnly ? 'Сохранённые возможности' : onlyPromising ? 'Наиболее перспективные' : onlySuitable ? 'Подходящие возможности' : 'Демонстрационные закупки'}</h2><span className="count-chip">{filtered.length}</span></div><p>Рейтинг учитывает профиль, сохранённую экономику, риски, дедлайн и полноту данных</p></div>
+        <div className="table-context"><SlidersHorizontal size={14} /> {sortMode === 'priority' ? 'РАНЖИРОВАНО ПО ПРИОРИТЕТУ' : 'РАНЖИРОВАНО ПО СООТВЕТСТВИЮ'}</div>
       </div>
       {stateError && <div className="form-error state-error" role="alert" data-testid="opportunity-save-error">{stateError}</div>}
       <div className="filter-bar">
@@ -234,6 +255,8 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
         <div className="budget-filter"><span className="budget-prefix">₽</span><input type="number" min="0" value={minBudget} onChange={(e) => setMinBudget(e.target.value)} placeholder="От" aria-label="Минимальный бюджет закупки" data-testid="filter-budget-min" /><span className="budget-separator">—</span><input type="number" min="0" value={maxBudget} onChange={(e) => setMaxBudget(e.target.value)} placeholder="До" aria-label="Максимальный бюджет закупки" data-testid="filter-budget-max" /></div>
         <label className="minimum-score"><span>Балл от</span><input type="number" min="0" max="100" value={minScore} onChange={(e) => setMinScore(e.target.value)} aria-label="Минимальный балл соответствия" placeholder="0" data-testid="filter-min-score" /><b>%</b></label>
         <label className="suitable-filter"><input type="checkbox" checked={onlySuitable} onChange={(event) => setOnlySuitable(event.target.checked)} data-testid="filter-only-suitable" /><span>Только подходящие</span></label>
+        <label className="suitable-filter"><input type="checkbox" checked={onlyPromising} onChange={(event) => setOnlyPromising(event.target.checked)} data-testid="filter-most-promising" /><span>Наиболее перспективные</span></label>
+        <label className="filter-select-wrap"><span className="sr-only">Сортировка закупок</span><select value={sortMode} onChange={(event) => setSortMode(event.target.value as 'fit' | 'priority')} data-testid="sort-priority"><option value="fit">Сортировка: соответствие</option><option value="priority">Сортировка: рейтинг</option></select><ChevronDown size={13} /></label>
         {favoritesOnly && <>
           <label className="filter-select-wrap favorite-filter-select"><span className="sr-only">Приоритет избранного</span><select value={favoritePriority} onChange={(event) => setFavoritePriority(event.target.value as FavoritePriority | '')} data-testid="favorites-priority-filter"><option value="">Все приоритеты</option>{favoritePriorities.map((priority) => <option key={priority} value={priority}>{priority}</option>)}</select><ChevronDown size={13} /></label>
           <label className="filter-select-wrap favorite-filter-select"><span className="sr-only">Статус работы избранного</span><select value={favoriteWorkStatus} onChange={(event) => setFavoriteWorkStatus(event.target.value as FavoriteWorkStatus | '')} data-testid="favorites-work-status-filter"><option value="">Все статусы работы</option>{favoriteWorkStatuses.map((status) => <option key={status} value={status}>{status}</option>)}</select><ChevronDown size={13} /></label>
@@ -250,10 +273,11 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
       {statePending && <div className="inline-saving" role="status">Сохраняем изменения…</div>}
       <div className="table-scroll">
         <table className="opportunity-table">
-           <thead><tr><th className="score-col">БАЛЛ</th><th>ВОЗМОЖНОСТЬ</th><th>ЗАКАЗЧИК</th><th>ОТРАСЛЬ / РЕГИОН</th><th>БЮДЖЕТ</th><th>СРОК</th><th>{favoritesOnly ? 'СТАТУС ЗАКУПКИ' : 'СТАТУС'}</th><th aria-label="Действия" /></tr></thead>
+           <thead><tr><th className="score-col">СООТВЕТСТВИЕ</th><th>ПРИОРИТЕТ</th><th>ВОЗМОЖНОСТЬ</th><th>ЗАКАЗЧИК</th><th>ОТРАСЛЬ / РЕГИОН</th><th>БЮДЖЕТ</th><th>СРОК</th><th>{favoritesOnly ? 'СТАТУС ЗАКУПКИ' : 'СТАТУС'}</th><th aria-label="Действия" /></tr></thead>
           <tbody>
-            {filtered.map(({ opportunity, breakdown, state }) => <tr key={opportunity.id} onClick={() => setSelected(opportunity)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') setSelected(opportunity); }} className="opportunity-row" data-testid={`row-opportunity-${opportunity.id}`}>
+            {filtered.map(({ opportunity, breakdown, priority, state }) => <tr key={opportunity.id} onClick={() => setSelected(opportunity)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') setSelected(opportunity); }} className="opportunity-row" data-testid={`row-opportunity-${opportunity.id}`}>
               <td className="score-col"><ScorePill score={breakdown.total} reason={breakdown.criteria.map((criterion) => `${criterion.label}: ${criterion.explanation}`).join('\n')} /></td>
+              <td><ProcurementPriorityBadge priority={priority} testId={`priority-badge-${opportunity.id}`} /></td>
               <td><div className="opp-title-cell"><label className="comparison-row-select" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}><input type="checkbox" checked={comparisonSelection.includes(opportunity.id)} disabled={!comparisonSelection.includes(opportunity.id) && comparisonSelection.length >= 5} onChange={(event) => setComparisonSelection((current) => toggleComparisonSelection(current, opportunity.id, event.target.checked))} aria-label={`Добавить в сравнение: ${opportunity.title}`} data-testid={`compare-select-${opportunity.id}`} /><span>Сравнить</span></label><strong>{opportunity.title}</strong><span>{opportunity.keywords.slice(0, 2).join(' · ')}</span>{favoritesOnly && <FavoriteWorkflowEditor id={opportunity.id} title={opportunity.title} favoritePriority={state.favoritePriority} favoriteWorkStatus={state.favoriteWorkStatus} favoriteComment={state.favoriteComment} pending={statePending} onPriorityChange={(value) => onChangeState(opportunity.id, { favoritePriority: value })} onWorkStatusChange={(value) => onChangeState(opportunity.id, { favoriteWorkStatus: value })} onCommentSave={(value) => onChangeState(opportunity.id, { favoriteComment: value })} />}</div></td>
               <td className="buyer-cell">{opportunity.buyer}</td>
               <td><div className="industry-region"><span>{opportunity.industry}</span><small><MapPin size={11} />{opportunity.region}</small></div></td>
@@ -262,14 +286,14 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
               <td onClick={(event) => event.stopPropagation()}><select className="row-status-select" value={state.status} aria-label={`${favoritesOnly ? 'Статус закупки' : 'Статус'}: ${opportunity.title}`} onChange={(event) => onChangeState(opportunity.id, { favorite: state.favorite, status: event.target.value as OpportunityStatus })} disabled={statePending} data-testid={`select-status-${opportunity.id}`}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></td>
               <td onClick={(event) => event.stopPropagation()}><div className="row-actions"><button className={`row-favorite ${state.favorite ? 'is-favorite' : ''}`} aria-label={state.favorite ? 'Убрать из избранного' : 'Добавить в избранное'} aria-pressed={state.favorite} onClick={() => onChangeState(opportunity.id, { favorite: !state.favorite, status: state.status })} disabled={statePending} data-testid={`button-favorite-${opportunity.id}`}><Heart size={15} fill={state.favorite ? 'currentColor' : 'none'} /></button><button className="row-open" aria-label={`Открыть: ${opportunity.title}`} onClick={() => setSelected(opportunity)}><ChevronRight size={16} /></button></div></td>
             </tr>)}
-            {filtered.length === 0 && <tr><td colSpan={8}><div className="empty-state"><div className="empty-icon">{favoritesOnly ? <Heart size={19} /> : <Search size={19} />}</div><strong>{favoritesOnly && !hasFilters ? 'Пока нет избранных возможностей' : 'Ничего не подошло под фильтры'}</strong><p>{favoritesOnly && !hasFilters ? 'Добавляйте интересные записи в избранное — они появятся здесь.' : 'Измените запрос или сбросьте условия и попробуйте снова.'}</p>{hasFilters && <button onClick={reset} className="button-secondary" data-testid="button-empty-reset">Сбросить фильтры</button>}{favoritesOnly && <Link href="/" className="button-secondary empty-link">К списку закупок</Link>}</div></td></tr>}
+            {filtered.length === 0 && <tr><td colSpan={9}><div className="empty-state"><div className="empty-icon">{favoritesOnly ? <Heart size={19} /> : <Search size={19} />}</div><strong>{favoritesOnly && !hasFilters ? 'Пока нет избранных возможностей' : 'Ничего не подошло под фильтры'}</strong><p>{favoritesOnly && !hasFilters ? 'Добавляйте интересные записи в избранное — они появятся здесь.' : 'Измените запрос или сбросьте условия и попробуйте снова.'}</p>{hasFilters && <button onClick={reset} className="button-secondary" data-testid="button-empty-reset">Сбросить фильтры</button>}{favoritesOnly && <Link href="/" className="button-secondary empty-link">К списку закупок</Link>}</div></td></tr>}
           </tbody>
         </table>
       </div>
       <div className="table-footer"><span>Показано {filtered.length} из {favoritesOnly ? states.filter((item) => item.favorite).length : 20} демо-возможностей</span><span><span className="footer-dot" /> Оценка рассчитывается на устройстве</span></div>
     </section>
     <div className="dashboard-foot"><span><CircleHelp size={14} /> Оценка помогает сравнивать соответствие, но не гарантирует результат участия.</span><Link href="/scoring" data-testid="link-scoring-help">Как формируется оценка <ArrowUpRight size={14} /></Link></div>
-    {selected && <OpportunityDetails opportunity={selected} profile={profile} state={getState(states, selected.id)} onClose={() => setSelected(null)} onChangeState={onChangeState} statePending={statePending} />}
+    {selected && <OpportunityDetails opportunity={selected} profile={profile} state={getState(states, selected.id)} priority={filtered.find((item) => item.opportunity.id === selected.id)?.priority} onClose={() => setSelected(null)} onChangeState={onChangeState} statePending={statePending} />}
     {comparisonOpen && <OpportunityComparison items={comparisonItems} profile={profile} onClose={() => setComparisonOpen(false)} />}
   </div>;
 }

@@ -17,6 +17,7 @@ import {
 import {
   getGetImportedProcurementsQueryKey,
   getGetProcurementImportLogsQueryKey,
+  useGetDealPilotOpportunityEconomics,
   useGetImportedProcurements,
   useImportProcurementsCsv,
   useUpdateImportedProcurementState,
@@ -37,6 +38,10 @@ import {
 import { toImportedOpportunity as toOpportunity } from "../lib/imported-opportunities";
 import { scoreOpportunity, type CompanyProfile } from "../lib/scoring";
 import {
+  calculateProcurementPriority,
+  compareProcurementPriority,
+} from "../lib/procurement-priority";
+import {
   fetchTestCsv,
   saveTestCsv,
   TEST_CSV_FILENAME,
@@ -52,6 +57,7 @@ import {
 import ImportHistory from "./ImportHistory";
 import { FavoriteWorkflowEditor } from "../components/FavoriteWorkflowEditor";
 import { BudgetAmount, OpportunityDetails, ScorePill } from "../App";
+import { ProcurementPriorityBadge } from "../components/ProcurementPriority";
 import OpportunityComparison from "../components/OpportunityComparison";
 import "./real.css";
 
@@ -71,6 +77,7 @@ const priceText = (v: number | null, currency: string) =>
 const safeUrl = (url: string) => (/^https:\/\//i.test(url) ? url : "");
 type Sort =
   | "score"
+  | "priority"
   | "budget-asc"
   | "budget-desc"
   | "deadline-asc"
@@ -114,6 +121,7 @@ export default function RealProcurementsPage({
   const searchString = useSearch();
   const queryClient = useQueryClient();
   const list = useGetImportedProcurements();
+  const economicsQuery = useGetDealPilotOpportunityEconomics();
   const importer = useImportProcurementsCsv();
   const updater = useUpdateImportedProcurementState();
   const [file, setFile] = useState<{ name: string; text: string } | null>(null);
@@ -129,6 +137,7 @@ export default function RealProcurementsPage({
   const [query, setQuery] = useState("");
   const [minScore, setMinScore] = useState("");
   const [onlySuitable, setOnlySuitable] = useState(false);
+  const [onlyPromising, setOnlyPromising] = useState(false);
   const [region, setRegion] = useState("");
   const [category, setCategory] = useState("");
   const [sourceFilter, setSourceFilter] = useState("");
@@ -252,12 +261,34 @@ export default function RealProcurementsPage({
           (i) =>
             i.isTest === (mode === "test") && (!favoritesOnly || i.favorite),
         )
-        .map((item) => ({
-          item,
-          opp: toOpportunity(item),
-          breakdown: scoreOpportunity(toOpportunity(item), profile),
-        })),
-    [all, mode, profile, favoritesOnly],
+        .map((item) => {
+          const opp = toOpportunity(item);
+          const breakdown = scoreOpportunity(opp, profile);
+          const savedEconomics = economicsQuery.data?.economics.find(
+            (record) => record.opportunityId === opp.id,
+          );
+          const priority = calculateProcurementPriority({
+            opportunity: opp,
+            fit: breakdown,
+            economics: savedEconomics,
+            source: {
+              kind: item.isTest ? "test-import" : "user-import",
+              sourceUrl: item.sourceUrl,
+              receivedAt: item.importedAt,
+              sourceVerified: false,
+              statusVerified: false,
+            },
+            listing: {
+              publicationDate: item.publicationDate,
+              procurementNumber: item.procurementNumber,
+              platform: item.platform,
+              sourceUrl: item.sourceUrl,
+              budgetKnown: item.price !== null,
+            },
+          });
+          return { item, opp, breakdown, priority };
+        }),
+    [all, mode, profile, favoritesOnly, economicsQuery.data?.economics],
   );
   const rows = useMemo(() => {
     const q = query.trim().toLocaleLowerCase("ru");
@@ -265,7 +296,7 @@ export default function RealProcurementsPage({
       p === null ? Infinity : p * dir;
     return scored
       .filter(
-        ({ item, breakdown }) =>
+        ({ item, breakdown, priority }) =>
           (!q ||
             [
               item.title,
@@ -310,9 +341,16 @@ export default function RealProcurementsPage({
           (!minScore ||
             (breakdown.total !== null &&
               breakdown.total >= Number(minScore))) &&
-          (!onlySuitable || breakdown.suitable),
+          (!onlySuitable || breakdown.suitable) &&
+          (!onlyPromising || priority.isPromising),
       )
       .sort((a, b) => {
+        if (sort === "priority")
+          return (
+            compareProcurementPriority(a.priority, b.priority) ||
+            (b.breakdown.total ?? -1) - (a.breakdown.total ?? -1) ||
+            a.item.deadline.localeCompare(b.item.deadline)
+          );
         if (sort === "budget-asc")
           return (
             budget(a.opp.budgetPrice ?? null, 1) -
@@ -339,6 +377,7 @@ export default function RealProcurementsPage({
     query,
     minScore,
     onlySuitable,
+    onlyPromising,
     sort,
     region,
     category,
@@ -361,6 +400,7 @@ export default function RealProcurementsPage({
     query ||
     minScore ||
     onlySuitable ||
+    onlyPromising ||
     region ||
     category ||
     sourceFilter ||
@@ -1047,6 +1087,15 @@ export default function RealProcurementsPage({
             />
             <span>Только подходящие</span>
           </label>
+          <label className="suitable-filter">
+            <input
+              type="checkbox"
+              checked={onlyPromising}
+              onChange={(e) => setOnlyPromising(e.target.checked)}
+              data-testid="imported-only-promising"
+            />
+            <span>Наиболее перспективные</span>
+          </label>
           <label className="real-sort">
             <span className="sr-only">Регион</span>
             <select
@@ -1117,7 +1166,8 @@ export default function RealProcurementsPage({
               onChange={(e) => setSort(e.target.value as Sort)}
               data-testid="csv-sort"
             >
-              <option value="score">Балл: по убыванию</option>
+              <option value="score">Соответствие: по убыванию</option>
+              <option value="priority">Рейтинг: по убыванию</option>
               <option value="budget-asc">Бюджет: по возрастанию</option>
               <option value="budget-desc">Бюджет: по убыванию</option>
               <option value="deadline-asc">Срок: по возрастанию</option>
@@ -1169,6 +1219,7 @@ export default function RealProcurementsPage({
                 setQuery("");
                 setMinScore("");
                 setOnlySuitable(false);
+                setOnlyPromising(false);
                 setRegion("");
                 setCategory("");
                 setSourceFilter("");
@@ -1271,7 +1322,8 @@ export default function RealProcurementsPage({
             <table className="opportunity-table">
               <thead>
                 <tr>
-                  <th className="score-col">БАЛЛ</th>
+                  <th className="score-col">СООТВЕТСТВИЕ</th>
+                  <th>ПРИОРИТЕТ</th>
                   <th>ЗАКУПКА</th>
                   <th>ЗАКАЗЧИК</th>
                   <th>ОТРАСЛЬ / РЕГИОН</th>
@@ -1283,7 +1335,7 @@ export default function RealProcurementsPage({
                 </tr>
               </thead>
               <tbody>
-                {rows.map(({ item, opp, breakdown }) => (
+                {rows.map(({ item, opp, breakdown, priority }) => (
                   <tr
                     key={item.id}
                     className="opportunity-row"
@@ -1301,6 +1353,12 @@ export default function RealProcurementsPage({
                         reason={breakdown.criteria
                           .map((c) => `${c.label}: ${c.explanation}`)
                           .join("\n")}
+                      />
+                    </td>
+                    <td>
+                      <ProcurementPriorityBadge
+                        priority={priority}
+                        testId={`imported-priority-${item.id}`}
                       />
                     </td>
                     <td>
@@ -1439,7 +1497,7 @@ export default function RealProcurementsPage({
                 ))}
                 {rows.length === 0 && (
                   <tr>
-                    <td colSpan={9}>
+                    <td colSpan={10}>
                       <div className="empty-state">
                         <div className="empty-icon">
                           <Building2 size={19} />
@@ -1479,6 +1537,7 @@ export default function RealProcurementsPage({
         <OpportunityDetails
           opportunity={selected.opp}
           profile={profile}
+          priority={selected.priority}
           state={{
             opportunityId: selected.opp.id,
             favorite: selected.item.favorite,
