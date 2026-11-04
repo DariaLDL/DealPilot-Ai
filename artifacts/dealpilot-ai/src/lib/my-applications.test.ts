@@ -4,8 +4,10 @@ import {
   calendarDateInputValue,
   countApplications,
   applicationInput,
+  addCalendarDays,
   filterApplications,
   getApplicationReminder,
+  getApplicationReminderGroups,
   getApplicationsRequiringAttention,
   type ApplicationTrackerRecord,
 } from './my-applications.ts';
@@ -95,6 +97,8 @@ test('repeat-contact update payload preserves the record and sends calendar date
     sentDate: null,
     lastContactDate: '2026-11-01',
     nextActionDate: '2026-11-20',
+    reminderSnoozedUntil: null,
+    reminderCompletedDate: null,
     orderAmount: null,
     paidAmount: null,
     responseDate: null,
@@ -202,8 +206,8 @@ test('today, overdue, and no-response filters return distinct matching records',
   ];
   assert.deepEqual(filterApplications(testRecords, { reminder: 'today' }, '2026-11-04').map((item) => item.title), ['Задача на сегодня', 'Сегодня']);
   assert.deepEqual(filterApplications(testRecords, { reminder: 'overdue' }, '2026-11-04').map((item) => item.title), ['Просрочено']);
-  assert.deepEqual(filterApplications(testRecords, { reminder: 'no-response' }, '2026-11-04').map((item) => item.title), ['Без срока', 'Сегодня', 'Просрочено']);
-  assert.deepEqual(getApplicationsRequiringAttention(testRecords, '2026-11-04').map((item) => item.title), ['Просрочено', 'Сегодня', 'Задача на сегодня']);
+  assert.deepEqual(filterApplications(testRecords, { reminder: 'no-response' }, '2026-11-04').map((item) => item.title), ['Просрочено', 'Сегодня', 'Без срока']);
+  assert.deepEqual(getApplicationsRequiringAttention(testRecords, '2026-11-04').map((item) => item.title), ['Просрочено', 'Задача на сегодня', 'Сегодня']);
 });
 
 test('terminal records do not continue generating reminders', () => {
@@ -214,4 +218,50 @@ test('terminal records do not continue generating reminders', () => {
     nextActionDate: '2026-10-02',
   };
   assert.equal(getApplicationReminder(completed, '2026-11-04').level, 'none');
+});
+
+test('calendar snooze adds one day without timezone drift', () => {
+  assert.equal(addCalendarDays('2026-11-30', 1), '2026-12-01');
+  assert.equal(addCalendarDays('2027-01-01', 1), '2027-01-02');
+});
+
+test('reminder queues separate due-today, overdue and response-waiting records', () => {
+  const groups = getApplicationReminderGroups([
+    { ...records[0]!, title: 'Ожидаю', status: 'Ожидаю ответа', lastContactDate: '2026-11-03', nextActionDate: null },
+    { ...records[0]!, title: 'Сегодня', status: 'Отправлено', lastContactDate: '2026-11-01', nextActionDate: null },
+    { ...records[0]!, title: 'Просрочено', status: 'Ожидаю ответа', lastContactDate: '2026-10-20', nextActionDate: null },
+    { ...records[1]!, title: 'В работе без ответа', status: 'В работе', nextActionDate: null },
+  ], '2026-11-04');
+  assert.deepEqual(groups.today.map((item) => item.title), ['Сегодня']);
+  assert.deepEqual(groups.overdue.map((item) => item.title), ['Просрочено']);
+  assert.deepEqual(groups.waiting.map((item) => item.title), ['Ожидаю']);
+});
+
+test('snoozed reminders wait until tomorrow and completed reminders stay closed until renewed contact', () => {
+  const base = {
+    ...records[0]!,
+    status: 'Ожидаю ответа',
+    lastContactDate: '2026-11-01',
+    nextActionDate: null,
+  };
+  const snoozed = { ...base, nextActionDate: '2026-11-05', reminderSnoozedUntil: '2026-11-05' };
+  assert.equal(getApplicationReminder(snoozed, '2026-11-04').level, 'none');
+  assert.equal(getApplicationReminder(snoozed, '2026-11-05').level, 'remind');
+
+  const completed = { ...base, reminderCompletedDate: '2026-11-04' };
+  assert.equal(getApplicationReminder(completed, '2026-11-10').level, 'none');
+  assert.deepEqual(getApplicationReminderGroups([completed], '2026-11-10').waiting, []);
+  const renewed = { ...completed, lastContactDate: '2026-11-10', reminderCompletedDate: null };
+  assert.equal(getApplicationReminder(renewed, '2026-11-13').level, 'remind');
+});
+
+test('recorded responses stop no-response reminders', () => {
+  const responded = {
+    ...records[0]!,
+    status: 'Ожидаю ответа',
+    lastContactDate: '2026-10-01',
+    responseDate: '2026-10-03',
+  };
+  assert.equal(getApplicationReminder(responded, '2026-11-04').level, 'none');
+  assert.deepEqual(getApplicationReminderGroups([responded], '2026-11-04').waiting, []);
 });

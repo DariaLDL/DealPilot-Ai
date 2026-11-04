@@ -11,10 +11,12 @@ import {
   type DealPilotApplicationInput,
 } from '@workspace/api-client-react';
 import {
+  addCalendarDays,
   applicationInput,
   calendarDateInputValue,
   countApplications,
   filterApplications,
+  getApplicationReminderGroups,
   getApplicationReminder,
   getApplicationsRequiringAttention,
   localToday,
@@ -39,6 +41,8 @@ const blankForm = (): DealPilotApplicationInput => ({
   sentDate: null,
   lastContactDate: null,
   nextActionDate: null,
+  reminderSnoozedUntil: null,
+  reminderCompletedDate: null,
   orderAmount: null,
   paidAmount: null,
   responseDate: null,
@@ -81,18 +85,28 @@ function ApplicationForm({
     sentDate: calendarDateInputValue(initial.sentDate),
     lastContactDate: calendarDateInputValue(initial.lastContactDate),
     nextActionDate: calendarDateInputValue(initial.nextActionDate),
+    reminderSnoozedUntil: calendarDateInputValue(initial.reminderSnoozedUntil ?? null),
+    reminderCompletedDate: calendarDateInputValue(initial.reminderCompletedDate ?? null),
     responseDate: calendarDateInputValue(initial.responseDate),
     completionDate: calendarDateInputValue(initial.completionDate),
   }));
   const [validationError, setValidationError] = useState('');
   const setField = <K extends keyof DealPilotApplicationInput>(key: K, value: DealPilotApplicationInput[K]) => {
-    setForm((current) => ({ ...current, [key]: value }));
+    const resetReminder = (key === 'lastContactDate' || key === 'nextActionDate')
+      && form[key] !== value;
+    setForm((current) => ({
+      ...current,
+      [key]: value,
+      ...(resetReminder ? { reminderSnoozedUntil: null, reminderCompletedDate: null } : {}),
+    }));
     setValidationError('');
   };
   const setStatus = (value: DealPilotApplicationInput['status']) => {
     setForm((current) => ({
       ...current,
       status: value,
+      reminderSnoozedUntil: null,
+      reminderCompletedDate: null,
       ...(current.status === 'Найдено' && value !== 'Найдено' && !current.sentDate
         ? { sentDate: localToday() }
         : {}),
@@ -125,6 +139,8 @@ function ApplicationForm({
       sentDate: form.sentDate || null,
       lastContactDate: form.lastContactDate || null,
       nextActionDate: form.nextActionDate || null,
+      reminderSnoozedUntil: form.reminderSnoozedUntil || null,
+      reminderCompletedDate: form.reminderCompletedDate || null,
       orderAmount: form.orderAmount,
       paidAmount: form.paidAmount,
       responseDate: form.responseDate || null,
@@ -172,7 +188,7 @@ function ApplicationForm({
         <label className="application-field"><span>Дата последнего контакта <small>необязательно</small></span>
           <input type="date" value={form.lastContactDate ?? ''} onChange={(event) => setField('lastContactDate', event.target.value || null)} data-testid="input-application-last-contact-date" />
         </label>
-        <label className="application-field"><span>Дата следующего действия <small>необязательно</small></span>
+        <label className="application-field"><span>Дата следующего контакта / действия <small>необязательно</small></span>
           <input type="date" value={form.nextActionDate ?? ''} onChange={(event) => setField('nextActionDate', event.target.value || null)} data-testid="input-application-next-action-date" />
         </label>
         <label className="application-field"><span>Дата получения ответа</span>
@@ -208,6 +224,63 @@ function ApplicationForm({
       </form>
     </section>
   </div>;
+}
+
+function ReminderQueueSection({
+  kind,
+  title,
+  description,
+  items,
+  emptyText,
+  onOpen,
+  onSnooze,
+  onComplete,
+  savingId,
+}: {
+  kind: 'today' | 'overdue' | 'waiting';
+  title: string;
+  description: string;
+  items: DealPilotApplication[];
+  emptyText: string;
+  onOpen: (item: DealPilotApplication) => void;
+  onSnooze: (item: DealPilotApplication) => void;
+  onComplete: (item: DealPilotApplication) => void;
+  savingId: string;
+}) {
+  const icon = kind === 'overdue'
+    ? <CircleAlert size={16} />
+    : kind === 'today' ? <CalendarDays size={16} /> : <MessageCircle size={16} />;
+  return <section className={`applications-reminder-queue queue-${kind}`} aria-label={title} data-testid={`reminder-queue-${kind}`}>
+    <header className="reminder-queue-head">
+      <span className="reminder-queue-icon">{icon}</span>
+      <div><h2>{title}</h2><p>{description}</p></div>
+      <b>{items.length}</b>
+    </header>
+    {items.length === 0
+      ? <p className="reminder-queue-empty">{emptyText}</p>
+      : <div className="reminder-queue-list">
+        {items.map((item) => {
+          const reminder = getApplicationReminder(item, localToday());
+          const age = reminder.daysWithoutResponse;
+          return <article className="reminder-queue-item" key={item.id} data-testid={`reminder-item-${kind}-${item.id}`}>
+            <div className="reminder-queue-copy">
+              <strong title={item.title}>{item.title}</strong>
+              <span>{item.organization || item.category} · {item.status}</span>
+              <small>
+                {kind === 'waiting'
+                  ? age === null ? 'Дата последнего контакта не указана' : `Без ответа · ${age} ${age === 1 ? 'день' : 'дн.'}`
+                  : reminder.dueDate ? `Срок · ${formatDate(reminder.dueDate)}` : reminder.label}
+              </small>
+            </div>
+            <div className="reminder-queue-actions">
+              <button type="button" className="app-button app-button-quiet" onClick={() => onOpen(item)} data-testid={`button-open-reminder-${item.id}`}>Открыть</button>
+              <button type="button" className="app-button app-button-snooze" onClick={() => onSnooze(item)} disabled={savingId === item.id} data-testid={`button-snooze-reminder-${item.id}`}><Clock3 size={13} />{savingId === item.id ? 'Сохраняем…' : 'Напомнить позже'}</button>
+              <button type="button" className="app-button app-button-complete" onClick={() => onComplete(item)} disabled={savingId === item.id} data-testid={`button-complete-reminder-${item.id}`}><Check size={13} />Отметить выполненным</button>
+            </div>
+          </article>;
+        })}
+      </div>}
+  </section>;
 }
 
 function ApplicationCard({ item, onEdit, onDelete, onRepeatContact, deleting, savingContact }: {
@@ -263,6 +336,7 @@ export default function MyApplicationsPage() {
   const [formRecord, setFormRecord] = useState<DealPilotApplication | null | undefined>(undefined);
   const [feedback, setFeedback] = useState('');
   const [mutationError, setMutationError] = useState('');
+  const [savingReminderId, setSavingReminderId] = useState('');
   const applications = applicationsQuery.data?.applications ?? [];
   const today = localToday();
   const counts = countApplications(applications);
@@ -270,6 +344,7 @@ export default function MyApplicationsPage() {
     () => calculateApplicationAnalytics(applications, analyticsPeriod, today),
     [applications, analyticsPeriod, today],
   );
+  const reminderGroups = getApplicationReminderGroups(applications, today);
   const attentionItems = getApplicationsRequiringAttention(applications, today);
   const filtered = useMemo(() => filterApplications(applications, {
     search,
@@ -291,12 +366,50 @@ export default function MyApplicationsPage() {
   }, [applications, applicationsQuery.isLoading, queryString]);
   const repeatContact = (item: DealPilotApplication) => {
     resetFeedback();
-    const data = applicationInput({ ...item, lastContactDate: today }) as DealPilotApplicationInput;
+    const data = applicationInput({
+      ...item,
+      lastContactDate: today,
+      reminderSnoozedUntil: null,
+      reminderCompletedDate: null,
+    }) as DealPilotApplicationInput;
     updateApplication.mutate({ id: item.id, data }, {
       onSuccess: () => { void invalidate(); setFeedback('Дата последнего контакта обновлена.'); },
       onError: (error) => setMutationError(errorMessage(error)),
     });
   };
+  const updateReminder = (
+    item: DealPilotApplication,
+    changes: Partial<Pick<DealPilotApplicationInput, 'nextActionDate' | 'reminderSnoozedUntil' | 'reminderCompletedDate'>>,
+    successMessage: string,
+  ) => {
+    resetFeedback();
+    setSavingReminderId(item.id);
+    const data = applicationInput({ ...item, ...changes }) as DealPilotApplicationInput;
+    updateApplication.mutate({ id: item.id, data }, {
+      onSuccess: () => {
+        void invalidate();
+        setFeedback(successMessage);
+        setSavingReminderId('');
+      },
+      onError: (error) => {
+        setMutationError(errorMessage(error));
+        setSavingReminderId('');
+      },
+    });
+  };
+  const snoozeReminder = (item: DealPilotApplication) => {
+    const tomorrow = addCalendarDays(today, 1);
+    updateReminder(item, {
+      nextActionDate: tomorrow,
+      reminderSnoozedUntil: tomorrow,
+      reminderCompletedDate: null,
+    }, 'Напоминание перенесено на завтра.');
+  };
+  const completeReminder = (item: DealPilotApplication) => updateReminder(item, {
+    nextActionDate: null,
+    reminderSnoozedUntil: null,
+    reminderCompletedDate: today,
+  }, 'Напоминание отмечено выполненным.');
   const save = (data: DealPilotApplicationInput) => {
     resetFeedback();
     if (formRecord) {
@@ -353,30 +466,16 @@ export default function MyApplicationsPage() {
     {activeTab === 'analytics'
       ? <ApplicationAnalyticsTab analytics={analytics} period={analyticsPeriod} onPeriodChange={setAnalyticsPeriod} />
       : <>
-    <section className="applications-attention" aria-label="Требуют внимания" data-testid="applications-attention">
-      <div className="applications-attention-head">
-        <div className="applications-attention-title"><span><Bell size={16} /></span><div><h2>Требуют внимания</h2><p>Напоминания по срокам и ответам</p></div></div>
-        <b>{attentionItems.length}</b>
+    <section className="applications-reminder-board" aria-label="Напоминания" data-testid="applications-attention">
+      <div className="applications-reminder-board-heading">
+        <div><span className="overline"><span className="overline-mark" /> КОНТРОЛЬ СЛЕДУЮЩИХ ШАГОВ</span><h2>Напоминания</h2></div>
+        <span>{attentionItems.length + reminderGroups.waiting.length} заявок в очереди</span>
       </div>
-      {attentionItems.length === 0
-        ? <p className="applications-attention-empty">Сейчас нет заявок, по которым нужно действовать.</p>
-        : <div className="applications-attention-list">
-          {attentionItems.map((item) => {
-            const reminder = getApplicationReminder(item, today);
-            const tracksResponse = ['Отправлено', 'Ожидаю ответа'].includes(item.status);
-            return <article className={`applications-attention-item ${reminder.level === 'overdue' ? 'is-overdue' : ''}`} key={item.id}>
-              <div className="applications-attention-copy">
-                <strong>{item.title}</strong>
-                <span>{item.organization || item.category} · {item.status}</span>
-                <small>{reminder.label}{reminder.daysWithoutResponse !== null ? ` · без ответа ${reminder.daysWithoutResponse} дн.` : ''}</small>
-              </div>
-              <div className="applications-attention-actions">
-                <button type="button" className="app-button app-button-quiet" onClick={() => { resetFeedback(); setFormRecord(item); }} data-testid={`button-open-attention-${item.id}`}>Открыть</button>
-                {tracksResponse && <button type="button" className="app-button app-button-reminder" onClick={() => repeatContact(item)} disabled={updateApplication.isPending} data-testid={`button-repeat-contact-attention-${item.id}`}><MessageCircle size={14} />Написала повторно</button>}
-              </div>
-            </article>;
-          })}
-        </div>}
+      <div className="applications-reminder-grid">
+        <ReminderQueueSection kind="today" title="Ответить сегодня" description="Срок напоминания наступил" items={reminderGroups.today} emptyText="Сегодня нет запланированных действий." onOpen={(item) => { resetFeedback(); setFormRecord(item); }} onSnooze={snoozeReminder} onComplete={completeReminder} savingId={savingReminderId} />
+        <ReminderQueueSection kind="overdue" title="Просрочено" description="Действие или ответ задерживается" items={reminderGroups.overdue} emptyText="Просроченных заявок нет." onOpen={(item) => { resetFeedback(); setFormRecord(item); }} onSnooze={snoozeReminder} onComplete={completeReminder} savingId={savingReminderId} />
+        <ReminderQueueSection kind="waiting" title="Ожидаю ответа" description="Нет отмеченного ответа" items={reminderGroups.waiting} emptyText="Нет заявок, ожидающих ответа." onOpen={(item) => { resetFeedback(); setFormRecord(item); }} onSnooze={snoozeReminder} onComplete={completeReminder} savingId={savingReminderId} />
+      </div>
     </section>
 
     <section className="applications-summary" aria-label="Сводка по заявкам">

@@ -27,6 +27,10 @@ export interface DealPilotApplicationInput {
   lastContactDate: Date | null;
   /** @nullable */
   nextActionDate: Date | null;
+  /** @nullable */
+  reminderSnoozedUntil: Date | null;
+  /** @nullable */
+  reminderCompletedDate: Date | null;
   /**
      * @minimum 0
      * @maximum 999999999999.99

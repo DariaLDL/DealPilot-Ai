@@ -12,6 +12,8 @@ export const dealpilotApplications = pgTable("dealpilot_applications", {
   sentDate: date("sent_date", { mode: "string" }),
   lastContactDate: date("last_contact_date", { mode: "string" }),
   nextActionDate: date("next_action_date", { mode: "string" }),
+  reminderSnoozedUntil: date("reminder_snoozed_until", { mode: "string" }),
+  reminderCompletedDate: date("reminder_completed_date", { mode: "string" }),
   orderAmount: numeric("order_amount", { precision: 14, scale: 2, mode: "number" }),
   paidAmount: numeric("paid_amount", { precision: 14, scale: 2, mode: "number" }),
   responseDate: date("response_date", { mode: "string" }),

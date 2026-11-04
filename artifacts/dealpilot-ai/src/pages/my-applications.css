@@ -256,7 +256,150 @@
   line-height:1.45;
 }
 
+.applications-reminder-board {
+  margin:0 0 19px;
+  padding:15px;
+  border:1px solid var(--app-line);
+  border-radius:9px;
+  background:linear-gradient(115deg,#f7f5ee,#fffefa 70%);
+}
+.applications-reminder-board-heading {
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:13px;
+}
+.applications-reminder-board-heading .overline { font-size:8px; }
+.applications-reminder-board-heading h2 {
+  margin:5px 0 0;
+  color:var(--app-ink);
+  font-family:var(--app-font-serif);
+  font-size:16px;
+  font-weight:800;
+}
+.applications-reminder-board-heading > span {
+  color:var(--app-muted);
+  font-size:9px;
+  white-space:nowrap;
+}
+.applications-reminder-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+}
+.applications-reminder-queue {
+  min-width:0;
+  overflow:hidden;
+  border:1px solid #e7e2d8;
+  border-radius:7px;
+  background:#fffefa;
+}
+.reminder-queue-head {
+  min-height:58px;
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:10px;
+  border-bottom:1px solid #eeeae2;
+  background:#faf9f5;
+}
+.reminder-queue-icon {
+  width:29px;
+  height:29px;
+  display:grid;
+  flex:none;
+  place-items:center;
+  border-radius:7px;
+  background:#e8efe8;
+  color:var(--app-green);
+}
+.queue-overdue .reminder-queue-icon { background:#f8eae5; color:#a15e4a; }
+.queue-waiting .reminder-queue-icon { background:#f6f0df; color:#927435; }
+.reminder-queue-head > div { min-width:0; }
+.reminder-queue-head h2 {
+  margin:0;
+  color:var(--app-ink);
+  font-family:var(--app-font-serif);
+  font-size:12px;
+  font-weight:800;
+}
+.reminder-queue-head p {
+  margin:3px 0 0;
+  color:var(--app-muted);
+  font-size:8px;
+}
+.reminder-queue-head > b {
+  min-width:23px;
+  margin-left:auto;
+  padding:4px 6px;
+  border-radius:5px;
+  background:#e8efe8;
+  color:var(--app-green);
+  font:600 10px var(--app-font-mono);
+  text-align:center;
+}
+.queue-overdue .reminder-queue-head > b { background:#f8eae5; color:#a15e4a; }
+.reminder-queue-empty {
+  min-height:71px;
+  display:grid;
+  place-items:center;
+  margin:0;
+  padding:14px 12px;
+  color:#828b85;
+  font-size:9px;
+  text-align:center;
+  line-height:1.5;
+}
+.reminder-queue-list { max-height:360px; overflow-y:auto; }
+.reminder-queue-item { padding:10px; border-bottom:1px solid #f0ede6; }
+.reminder-queue-item:last-child { border-bottom:0; }
+.reminder-queue-copy { display:grid; gap:4px; min-width:0; }
+.reminder-queue-copy strong {
+  overflow:hidden;
+  color:#30434a;
+  font-size:10px;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.reminder-queue-copy span,.reminder-queue-copy small {
+  overflow:hidden;
+  color:#7b8580;
+  font-size:8px;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.reminder-queue-copy small { color:#927435; }
+.queue-overdue .reminder-queue-copy small { color:#a15e4a; }
+.reminder-queue-actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  margin-top:9px;
+}
+.reminder-queue-actions .app-button {
+  min-height:29px;
+  flex:1 1 auto;
+  gap:5px;
+  padding-inline:7px;
+  font-size:8px;
+  white-space:nowrap;
+}
+.app-button-snooze { border-color:#e4dcc8; background:#faf7ee; color:#79652f; }
+.app-button-snooze:hover:not(:disabled) { border-color:#d2c08c; background:#f6f0df; }
+.app-button-complete { border-color:#d5e3d6; background:#f1f7f0; color:#397459; }
+.app-button-complete:hover:not(:disabled) { border-color:#aecbb5; background:#e8f2e8; }
+
 @media (max-width:767px) {
   .applications-view-tabs { gap:5px; margin-bottom:0; padding-bottom:10px; }
   .applications-view-tabs .app-button { flex:1; min-width:0; padding-inline:8px; }
+  .applications-reminder-board { padding:12px; }
+  .applications-reminder-board-heading { align-items:flex-start; }
+  .applications-reminder-board-heading > span { padding-top:5px; font-size:8px; }
+  .applications-reminder-grid { grid-template-columns:1fr; gap:8px; }
+  .reminder-queue-head { min-height:54px; }
+  .reminder-queue-list { max-height:260px; }
+  .reminder-queue-item { padding:10px 9px; }
+  .reminder-queue-actions { display:grid; grid-template-columns:1fr 1fr; }
+  .reminder-queue-actions .app-button:first-child { grid-column:1/-1; }
 }
