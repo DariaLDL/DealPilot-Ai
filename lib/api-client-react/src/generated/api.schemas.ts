@@ -115,6 +115,7 @@ export const DealPilotClientActivityType = {
   сообщение: 'сообщение',
   комментарий: 'комментарий',
   этап: 'этап',
+  ai_text: 'ai_text',
 } as const;
 
 export interface DealPilotClientInput {
@@ -159,6 +160,7 @@ export type DealPilotClientActivityInputType = typeof DealPilotClientActivityInp
 export const DealPilotClientActivityInputType = {
   сообщение: 'сообщение',
   комментарий: 'комментарий',
+  ai_text: 'ai_text',
 } as const;
 
 export interface DealPilotClientActivityInput {
@@ -168,6 +170,56 @@ export interface DealPilotClientActivityInput {
      * @maxLength 8000
      */
   content: string;
+}
+
+export type DealPilotClientAIAssistMode = typeof DealPilotClientAIAssistMode[keyof typeof DealPilotClientAIAssistMode];
+
+
+export const DealPilotClientAIAssistMode = {
+  first_message: 'first_message',
+  email: 'email',
+  telegram: 'telegram',
+  call_script: 'call_script',
+  analyze_reply: 'analyze_reply',
+  follow_up: 'follow_up',
+  deal_score: 'deal_score',
+} as const;
+
+export interface DealPilotClientAIAssistInput {
+  mode: DealPilotClientAIAssistMode;
+  /** @maxLength 8000 */
+  clientReply: string;
+  /**
+     * @minimum 0
+     * @maximum 3650
+     * @nullable
+     */
+  daysWithoutReply: number | null;
+  /** @maxLength 3000 */
+  additionalContext: string;
+}
+
+export interface DealPilotClientAIAssistResponse {
+  mode: DealPilotClientAIAssistMode;
+  /** @maxLength 300 */
+  title: string;
+  /** @maxLength 12000 */
+  body: string;
+  /** @maxLength 2000 */
+  nextAction: string;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  score: number | null;
+  /** @maxLength 4000 */
+  scoreExplanation: string;
+  /**
+     * @maxItems 12
+     * @items.maxLength 300
+     */
+  missingInformation: string[];
 }
 
 export interface DealPilotClientAttachment {

@@ -250,6 +250,47 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /dealpilot/clients/{clientId}/ai-assist:
+    post:
+      operationId: createDealPilotClientAIAssist
+      tags: [dealpilot]
+      summary: Generate a sales draft or analyze a manually entered client reply
+      parameters:
+        - name: clientId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DealPilotClientAIAssistInput"
+      responses:
+        "200":
+          description: AI-generated draft or deal assessment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealPilotClientAIAssistResponse"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Client not found in this workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: AI integration is not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /dealpilot/opportunities/economics:
     get:
       operationId: getDealPilotOpportunityEconomics
@@ -908,7 +949,7 @@ components:
       enum: [Новый, Написали, Ответил, Переговоры, Договор, Оплата, Завершено]
     DealPilotClientActivityType:
       type: string
-      enum: [сообщение, комментарий, этап]
+      enum: [сообщение, комментарий, этап, ai_text]
     DealPilotClientInput:
       type: object
       required: [name, contact, telegram, email, service, budget, inquiryDate, stage, lastContactDate, nextContactDate, reminderSnoozedUntil, reminderCompletedDate, linkedApplicationId, notes]
@@ -933,8 +974,33 @@ components:
       properties:
         type:
           type: string
-          enum: [сообщение, комментарий]
+          enum: [сообщение, комментарий, ai_text]
         content: { type: string, minLength: 1, maxLength: 8000 }
+    DealPilotClientAIAssistMode:
+      type: string
+      enum: [first_message, email, telegram, call_script, analyze_reply, follow_up, deal_score]
+    DealPilotClientAIAssistInput:
+      type: object
+      required: [mode, clientReply, daysWithoutReply, additionalContext]
+      properties:
+        mode: { $ref: "#/components/schemas/DealPilotClientAIAssistMode" }
+        clientReply: { type: string, maxLength: 8000 }
+        daysWithoutReply: { type: ["integer", "null"], minimum: 0, maximum: 3650 }
+        additionalContext: { type: string, maxLength: 3000 }
+    DealPilotClientAIAssistResponse:
+      type: object
+      required: [mode, title, body, nextAction, score, scoreExplanation, missingInformation]
+      properties:
+        mode: { $ref: "#/components/schemas/DealPilotClientAIAssistMode" }
+        title: { type: string, maxLength: 300 }
+        body: { type: string, maxLength: 12000 }
+        nextAction: { type: string, maxLength: 2000 }
+        score: { type: ["integer", "null"], minimum: 0, maximum: 100 }
+        scoreExplanation: { type: string, maxLength: 4000 }
+        missingInformation:
+          type: array
+          maxItems: 12
+          items: { type: string, maxLength: 300 }
     DealPilotClientAttachment:
       type: object
       required: [id, name, objectPath, contentType, sizeBytes, createdAt]

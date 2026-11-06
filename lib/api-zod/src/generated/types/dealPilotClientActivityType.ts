@@ -13,4 +13,5 @@ export const DealPilotClientActivityType = {
   сообщение: 'сообщение',
   комментарий: 'комментарий',
   этап: 'этап',
+  ai_text: 'ai_text',
 } as const;

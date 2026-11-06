@@ -5,6 +5,7 @@ import importedProcurementsRouter from "./imported-procurements";
 import supplierComparisonRouter from "./supplier-comparison";
 import calendarRouter from "./calendar";
 import clientsRouter from "./clients";
+import clientAiSalesRouter from "./client-ai-sales";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use(importedProcurementsRouter);
 router.use(supplierComparisonRouter);
 router.use(calendarRouter);
 router.use(clientsRouter);
+router.use(clientAiSalesRouter);
 
 export default router;

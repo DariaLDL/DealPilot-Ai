@@ -12,4 +12,5 @@ export type DealPilotClientActivityInputType = typeof DealPilotClientActivityInp
 export const DealPilotClientActivityInputType = {
   сообщение: 'сообщение',
   комментарий: 'комментарий',
+  ai_text: 'ai_text',
 } as const;

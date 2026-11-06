@@ -332,7 +332,7 @@ export const GetDealPilotClientsResponse = zod.object({
   "activities": zod.array(zod.object({
   "id": zod.string().uuid(),
   "clientId": zod.string().uuid(),
-  "type": zod.enum(['сообщение', 'комментарий', 'этап']),
+  "type": zod.enum(['сообщение', 'комментарий', 'этап', 'ai_text']),
   "content": zod.string(),
   "fromStage": zod.string().nullable(),
   "toStage": zod.string().nullable(),
@@ -428,7 +428,7 @@ export const CreateDealPilotClientResponse = zod.object({
   "activities": zod.array(zod.object({
   "id": zod.string().uuid(),
   "clientId": zod.string().uuid(),
-  "type": zod.enum(['сообщение', 'комментарий', 'этап']),
+  "type": zod.enum(['сообщение', 'комментарий', 'этап', 'ai_text']),
   "content": zod.string(),
   "fromStage": zod.string().nullable(),
   "toStage": zod.string().nullable(),
@@ -524,7 +524,7 @@ export const UpdateDealPilotClientResponse = zod.object({
   "activities": zod.array(zod.object({
   "id": zod.string().uuid(),
   "clientId": zod.string().uuid(),
-  "type": zod.enum(['сообщение', 'комментарий', 'этап']),
+  "type": zod.enum(['сообщение', 'комментарий', 'этап', 'ai_text']),
   "content": zod.string(),
   "fromStage": zod.string().nullable(),
   "toStage": zod.string().nullable(),
@@ -557,7 +557,7 @@ export const createDealPilotClientActivityBodyContentMax = 8000;
 
 
 export const CreateDealPilotClientActivityBody = zod.object({
-  "type": zod.enum(['сообщение', 'комментарий']),
+  "type": zod.enum(['сообщение', 'комментарий', 'ai_text']),
   "content": zod.string().min(1).max(createDealPilotClientActivityBodyContentMax)
 })
 
@@ -568,7 +568,7 @@ export const createDealPilotClientActivityResponseAttachmentsItemSizeBytesMin = 
 export const CreateDealPilotClientActivityResponse = zod.object({
   "id": zod.string().uuid(),
   "clientId": zod.string().uuid(),
-  "type": zod.enum(['сообщение', 'комментарий', 'этап']),
+  "type": zod.enum(['сообщение', 'комментарий', 'этап', 'ai_text']),
   "content": zod.string(),
   "fromStage": zod.string().nullable(),
   "toStage": zod.string().nullable(),
@@ -581,6 +581,57 @@ export const CreateDealPilotClientActivityResponse = zod.object({
   "sizeBytes": zod.number().int().min(createDealPilotClientActivityResponseAttachmentsItemSizeBytesMin),
   "createdAt": zod.coerce.date()
 }))
+})
+
+
+/**
+ * @summary Generate a sales draft or analyze a manually entered client reply
+ */
+export const CreateDealPilotClientAIAssistParams = zod.object({
+  "clientId": zod.coerce.string().uuid()
+})
+
+export const createDealPilotClientAIAssistBodyClientReplyMax = 8000;
+
+export const createDealPilotClientAIAssistBodyDaysWithoutReplyMin = 0;
+export const createDealPilotClientAIAssistBodyDaysWithoutReplyMax = 3650;
+
+export const createDealPilotClientAIAssistBodyAdditionalContextMax = 3000;
+
+
+
+export const CreateDealPilotClientAIAssistBody = zod.object({
+  "mode": zod.enum(['first_message', 'email', 'telegram', 'call_script', 'analyze_reply', 'follow_up', 'deal_score']),
+  "clientReply": zod.string().max(createDealPilotClientAIAssistBodyClientReplyMax),
+  "daysWithoutReply": zod.number().int().min(createDealPilotClientAIAssistBodyDaysWithoutReplyMin).max(createDealPilotClientAIAssistBodyDaysWithoutReplyMax).nullable(),
+  "additionalContext": zod.string().max(createDealPilotClientAIAssistBodyAdditionalContextMax)
+})
+
+export const createDealPilotClientAIAssistResponseTitleMax = 300;
+
+export const createDealPilotClientAIAssistResponseBodyMax = 12000;
+
+export const createDealPilotClientAIAssistResponseNextActionMax = 2000;
+
+export const createDealPilotClientAIAssistResponseScoreMin = 0;
+export const createDealPilotClientAIAssistResponseScoreMax = 100;
+
+export const createDealPilotClientAIAssistResponseScoreExplanationMax = 4000;
+
+export const createDealPilotClientAIAssistResponseMissingInformationItemMax = 300;
+
+export const createDealPilotClientAIAssistResponseMissingInformationMax = 12;
+
+
+
+export const CreateDealPilotClientAIAssistResponse = zod.object({
+  "mode": zod.enum(['first_message', 'email', 'telegram', 'call_script', 'analyze_reply', 'follow_up', 'deal_score']),
+  "title": zod.string().max(createDealPilotClientAIAssistResponseTitleMax),
+  "body": zod.string().max(createDealPilotClientAIAssistResponseBodyMax),
+  "nextAction": zod.string().max(createDealPilotClientAIAssistResponseNextActionMax),
+  "score": zod.number().int().min(createDealPilotClientAIAssistResponseScoreMin).max(createDealPilotClientAIAssistResponseScoreMax).nullable(),
+  "scoreExplanation": zod.string().max(createDealPilotClientAIAssistResponseScoreExplanationMax),
+  "missingInformation": zod.array(zod.string().max(createDealPilotClientAIAssistResponseMissingInformationItemMax)).max(createDealPilotClientAIAssistResponseMissingInformationMax)
 })
 
 

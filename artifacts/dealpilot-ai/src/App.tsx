@@ -24,6 +24,7 @@ import MyApplicationsPage from '@/pages/MyApplicationsPage';
 import SupplierComparisonPage from '@/pages/SupplierComparisonPage';
 import CalendarPage from '@/pages/CalendarPage';
 import MyClientsPage from '@/pages/MyClientsPage';
+import AISalesPage from '@/pages/AISalesPage';
 import './scoring.css';
 
 const queryClient = new QueryClient();
@@ -72,12 +73,13 @@ function Shell({ children, profile }: { children: ReactNode; profile: CompanyPro
     { href: '/analytics', label: 'Аналитика', icon: BarChart3 },
     { href: '/my-applications', label: 'Мои заявки', icon: Briefcase },
     { href: '/my-clients', label: 'Мои клиенты', icon: UsersRound },
+    { href: '/ai-sales', label: 'AI-продажи', icon: Sparkles },
     { href: '/calendar', label: 'Календарь', icon: CalendarDays },
     { href: '/favorites', label: 'Избранное', icon: Heart },
     { href: '/profile', label: 'Профиль компании', icon: Building2 },
     { href: '/scoring', label: 'Как считаем', icon: Gauge },
   ];
-  const pageLabel = location === '/import' ? 'Импорт закупок' : location === '/profile' ? 'Профиль компании' : location === '/scoring' ? 'Логика оценки' : location === '/real' ? 'Реальные закупки' : location === '/favorites' ? 'Избранное' : location === '/analytics' ? 'Аналитика' : location === '/my-applications' ? 'Мои заявки' : location === '/my-clients' ? 'Мои клиенты' : location === '/supplier-comparison' ? 'Сравнение поставщиков' : location === '/calendar' ? 'Календарь' : 'Закупки';
+  const pageLabel = location === '/import' ? 'Импорт закупок' : location === '/profile' ? 'Профиль компании' : location === '/scoring' ? 'Логика оценки' : location === '/real' ? 'Реальные закупки' : location === '/favorites' ? 'Избранное' : location === '/analytics' ? 'Аналитика' : location === '/my-applications' ? 'Мои заявки' : location === '/my-clients' ? 'Мои клиенты' : location === '/ai-sales' ? 'AI-продажи' : location === '/supplier-comparison' ? 'Сравнение поставщиков' : location === '/calendar' ? 'Календарь' : 'Закупки';
   return <div className="min-h-[100dvh] bg-background">
     <aside className={`app-sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
       <div className="sidebar-brand"><BrandMark /><button className="mobile-close" aria-label="Закрыть меню" onClick={() => setMobileOpen(false)} data-testid="button-close-menu"><X size={18} /></button></div>
@@ -427,6 +429,7 @@ function AppBody() {
     <Route path="/analytics"><AnalyticsPage profile={profile} /></Route>
     <Route path="/my-applications" component={MyApplicationsPage} />
     <Route path="/my-clients" component={MyClientsPage} />
+    <Route path="/ai-sales" component={AISalesPage} />
     <Route path="/calendar" component={CalendarPage} />
     <Route path="/supplier-comparison" component={SupplierComparisonPage} />
     <Route path="/scoring" component={ScoringPage} />

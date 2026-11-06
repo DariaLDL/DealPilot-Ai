@@ -14,7 +14,7 @@ export const dealPilotClientStages = [
   "Завершено",
 ] as const;
 
-export const dealPilotClientActivityTypes = ["сообщение", "комментарий", "этап"] as const;
+export const dealPilotClientActivityTypes = ["сообщение", "комментарий", "этап", "ai_text"] as const;
 
 export const dealpilotClients = pgTable("dealpilot_clients", {
   id: uuid("id").defaultRandom().primaryKey(),
