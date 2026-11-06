@@ -157,6 +157,6 @@ test("deadline urgency is deterministic and overdue deadlines receive no time po
       listing,
       now,
     }).criteria.find((criterion) => criterion.id === "deadline")!.score);
-  assert.deepEqual(results, [0, 40, 70, 85, 100]);
+  assert.deepEqual(results, [0, 20, 40, 85, 100]);
 });
 

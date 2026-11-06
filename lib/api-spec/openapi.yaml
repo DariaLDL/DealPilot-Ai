@@ -130,6 +130,126 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CompanyProfile"
+  /dealpilot/clients:
+    get:
+      operationId: getDealPilotClients
+      tags: [dealpilot]
+      summary: List CRM clients and activity history in the current workspace
+      responses:
+        "200":
+          description: CRM clients and activity history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealPilotClientList"
+    post:
+      operationId: createDealPilotClient
+      tags: [dealpilot]
+      summary: Create a CRM client
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DealPilotClientInput"
+      responses:
+        "201":
+          description: Created CRM client
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealPilotClient"
+        "400":
+          description: Invalid CRM client data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /dealpilot/clients/{clientId}:
+    put:
+      operationId: updateDealPilotClient
+      tags: [dealpilot]
+      parameters:
+        - name: clientId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DealPilotClientInput"
+      responses:
+        "200":
+          description: Updated CRM client
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealPilotClient"
+        "400":
+          description: Invalid CRM client data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: CRM client not found in this workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      operationId: deleteDealPilotClient
+      tags: [dealpilot]
+      parameters:
+        - name: clientId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: CRM client deleted
+        "404":
+          description: CRM client not found in this workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /dealpilot/clients/{clientId}/activities:
+    post:
+      operationId: createDealPilotClientActivity
+      tags: [dealpilot]
+      parameters:
+        - name: clientId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DealPilotClientActivityInput"
+      responses:
+        "201":
+          description: Created CRM activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealPilotClientActivity"
+        "400":
+          description: Invalid CRM activity data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: CRM client not found in this workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /dealpilot/opportunities/economics:
     get:
       operationId: getDealPilotOpportunityEconomics
@@ -783,6 +903,81 @@ components:
         applications:
           type: array
           items: { $ref: "#/components/schemas/DealPilotApplication" }
+    DealPilotClientStage:
+      type: string
+      enum: [Новый, Написали, Ответил, Переговоры, Договор, Оплата, Завершено]
+    DealPilotClientActivityType:
+      type: string
+      enum: [сообщение, комментарий, этап]
+    DealPilotClientInput:
+      type: object
+      required: [name, contact, telegram, email, service, budget, inquiryDate, stage, lastContactDate, nextContactDate, reminderSnoozedUntil, reminderCompletedDate, linkedApplicationId, notes]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 300 }
+        contact: { type: string, maxLength: 300 }
+        telegram: { type: string, maxLength: 300 }
+        email: { type: string, maxLength: 254 }
+        service: { type: string, maxLength: 500 }
+        budget: { type: [number, "null"], minimum: 0, maximum: 999999999999.99 }
+        inquiryDate: { type: string, format: date }
+        stage: { $ref: "#/components/schemas/DealPilotClientStage" }
+        lastContactDate: { type: [string, "null"], format: date }
+        nextContactDate: { type: [string, "null"], format: date }
+        reminderSnoozedUntil: { type: [string, "null"], format: date }
+        reminderCompletedDate: { type: [string, "null"], format: date }
+        linkedApplicationId: { type: [string, "null"], format: uuid }
+        notes: { type: string, maxLength: 4000 }
+    DealPilotClientActivityInput:
+      type: object
+      required: [type, content]
+      properties:
+        type:
+          type: string
+          enum: [сообщение, комментарий]
+        content: { type: string, minLength: 1, maxLength: 8000 }
+    DealPilotClientAttachment:
+      type: object
+      required: [id, name, objectPath, contentType, sizeBytes, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        objectPath: { type: string }
+        contentType: { type: string }
+        sizeBytes: { type: integer, minimum: 0 }
+        createdAt: { type: string, format: date-time }
+    DealPilotClientActivity:
+      type: object
+      required: [id, clientId, type, content, fromStage, toStage, createdAt, attachments]
+      properties:
+        id: { type: string, format: uuid }
+        clientId: { type: string, format: uuid }
+        type: { $ref: "#/components/schemas/DealPilotClientActivityType" }
+        content: { type: string }
+        fromStage: { type: ["string", "null"] }
+        toStage: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+        attachments:
+          type: array
+          items: { $ref: "#/components/schemas/DealPilotClientAttachment" }
+    DealPilotClient:
+      allOf:
+        - $ref: "#/components/schemas/DealPilotClientInput"
+        - type: object
+          required: [id, createdAt, updatedAt, activities]
+          properties:
+            id: { type: string, format: uuid }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+            activities:
+              type: array
+              items: { $ref: "#/components/schemas/DealPilotClientActivity" }
+    DealPilotClientList:
+      type: object
+      required: [clients]
+      properties:
+        clients:
+          type: array
+          items: { $ref: "#/components/schemas/DealPilotClient" }
     SupplierComparisonPaymentType:
       type: string
       enum: [prepaid, partial_prepay, on_delivery, deferred, custom]

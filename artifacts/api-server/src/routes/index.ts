@@ -4,6 +4,7 @@ import dealpilotRouter from "./dealpilot";
 import importedProcurementsRouter from "./imported-procurements";
 import supplierComparisonRouter from "./supplier-comparison";
 import calendarRouter from "./calendar";
+import clientsRouter from "./clients";
 
 const router: IRouter = Router();
 
@@ -12,5 +13,6 @@ router.use(dealpilotRouter);
 router.use(importedProcurementsRouter);
 router.use(supplierComparisonRouter);
 router.use(calendarRouter);
+router.use(clientsRouter);
 
 export default router;

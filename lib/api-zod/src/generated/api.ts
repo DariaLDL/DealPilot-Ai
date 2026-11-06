@@ -288,6 +288,303 @@ export const SaveDealPilotProfileResponse = zod.object({
 
 
 /**
+ * @summary List CRM clients and activity history in the current workspace
+ */
+export const getDealPilotClientsResponseClientsItemOneNameMax = 300;
+
+export const getDealPilotClientsResponseClientsItemOneContactMax = 300;
+
+export const getDealPilotClientsResponseClientsItemOneTelegramMax = 300;
+
+export const getDealPilotClientsResponseClientsItemOneEmailMax = 254;
+
+export const getDealPilotClientsResponseClientsItemOneServiceMax = 500;
+
+export const getDealPilotClientsResponseClientsItemOneBudgetMin = 0;
+export const getDealPilotClientsResponseClientsItemOneBudgetMax = 999999999999.99;
+
+export const getDealPilotClientsResponseClientsItemOneNotesMax = 4000;
+
+export const getDealPilotClientsResponseClientsItemTwoActivitiesItemAttachmentsItemSizeBytesMin = 0;
+
+
+
+export const GetDealPilotClientsResponse = zod.object({
+  "clients": zod.array(zod.object({
+  "name": zod.string().min(1).max(getDealPilotClientsResponseClientsItemOneNameMax),
+  "contact": zod.string().max(getDealPilotClientsResponseClientsItemOneContactMax),
+  "telegram": zod.string().max(getDealPilotClientsResponseClientsItemOneTelegramMax),
+  "email": zod.string().max(getDealPilotClientsResponseClientsItemOneEmailMax),
+  "service": zod.string().max(getDealPilotClientsResponseClientsItemOneServiceMax),
+  "budget": zod.number().min(getDealPilotClientsResponseClientsItemOneBudgetMin).max(getDealPilotClientsResponseClientsItemOneBudgetMax).nullable(),
+  "inquiryDate": zod.coerce.date(),
+  "stage": zod.enum(['Новый', 'Написали', 'Ответил', 'Переговоры', 'Договор', 'Оплата', 'Завершено']),
+  "lastContactDate": zod.coerce.date().nullable(),
+  "nextContactDate": zod.coerce.date().nullable(),
+  "reminderSnoozedUntil": zod.coerce.date().nullable(),
+  "reminderCompletedDate": zod.coerce.date().nullable(),
+  "linkedApplicationId": zod.string().uuid().nullable(),
+  "notes": zod.string().max(getDealPilotClientsResponseClientsItemOneNotesMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "activities": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "clientId": zod.string().uuid(),
+  "type": zod.enum(['сообщение', 'комментарий', 'этап']),
+  "content": zod.string(),
+  "fromStage": zod.string().nullable(),
+  "toStage": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "attachments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "objectPath": zod.string(),
+  "contentType": zod.string(),
+  "sizeBytes": zod.number().int().min(getDealPilotClientsResponseClientsItemTwoActivitiesItemAttachmentsItemSizeBytesMin),
+  "createdAt": zod.coerce.date()
+}))
+}))
+})))
+})
+
+
+/**
+ * @summary Create a CRM client
+ */
+export const createDealPilotClientBodyNameMax = 300;
+
+export const createDealPilotClientBodyContactMax = 300;
+
+export const createDealPilotClientBodyTelegramMax = 300;
+
+export const createDealPilotClientBodyEmailMax = 254;
+
+export const createDealPilotClientBodyServiceMax = 500;
+
+export const createDealPilotClientBodyBudgetMin = 0;
+export const createDealPilotClientBodyBudgetMax = 999999999999.99;
+
+export const createDealPilotClientBodyNotesMax = 4000;
+
+
+
+export const CreateDealPilotClientBody = zod.object({
+  "name": zod.string().min(1).max(createDealPilotClientBodyNameMax),
+  "contact": zod.string().max(createDealPilotClientBodyContactMax),
+  "telegram": zod.string().max(createDealPilotClientBodyTelegramMax),
+  "email": zod.string().max(createDealPilotClientBodyEmailMax),
+  "service": zod.string().max(createDealPilotClientBodyServiceMax),
+  "budget": zod.number().min(createDealPilotClientBodyBudgetMin).max(createDealPilotClientBodyBudgetMax).nullable(),
+  "inquiryDate": zod.coerce.date(),
+  "stage": zod.enum(['Новый', 'Написали', 'Ответил', 'Переговоры', 'Договор', 'Оплата', 'Завершено']),
+  "lastContactDate": zod.coerce.date().nullable(),
+  "nextContactDate": zod.coerce.date().nullable(),
+  "reminderSnoozedUntil": zod.coerce.date().nullable(),
+  "reminderCompletedDate": zod.coerce.date().nullable(),
+  "linkedApplicationId": zod.string().uuid().nullable(),
+  "notes": zod.string().max(createDealPilotClientBodyNotesMax)
+})
+
+export const createDealPilotClientResponseOneNameMax = 300;
+
+export const createDealPilotClientResponseOneContactMax = 300;
+
+export const createDealPilotClientResponseOneTelegramMax = 300;
+
+export const createDealPilotClientResponseOneEmailMax = 254;
+
+export const createDealPilotClientResponseOneServiceMax = 500;
+
+export const createDealPilotClientResponseOneBudgetMin = 0;
+export const createDealPilotClientResponseOneBudgetMax = 999999999999.99;
+
+export const createDealPilotClientResponseOneNotesMax = 4000;
+
+export const createDealPilotClientResponseTwoActivitiesItemAttachmentsItemSizeBytesMin = 0;
+
+
+
+export const CreateDealPilotClientResponse = zod.object({
+  "name": zod.string().min(1).max(createDealPilotClientResponseOneNameMax),
+  "contact": zod.string().max(createDealPilotClientResponseOneContactMax),
+  "telegram": zod.string().max(createDealPilotClientResponseOneTelegramMax),
+  "email": zod.string().max(createDealPilotClientResponseOneEmailMax),
+  "service": zod.string().max(createDealPilotClientResponseOneServiceMax),
+  "budget": zod.number().min(createDealPilotClientResponseOneBudgetMin).max(createDealPilotClientResponseOneBudgetMax).nullable(),
+  "inquiryDate": zod.coerce.date(),
+  "stage": zod.enum(['Новый', 'Написали', 'Ответил', 'Переговоры', 'Договор', 'Оплата', 'Завершено']),
+  "lastContactDate": zod.coerce.date().nullable(),
+  "nextContactDate": zod.coerce.date().nullable(),
+  "reminderSnoozedUntil": zod.coerce.date().nullable(),
+  "reminderCompletedDate": zod.coerce.date().nullable(),
+  "linkedApplicationId": zod.string().uuid().nullable(),
+  "notes": zod.string().max(createDealPilotClientResponseOneNotesMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "activities": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "clientId": zod.string().uuid(),
+  "type": zod.enum(['сообщение', 'комментарий', 'этап']),
+  "content": zod.string(),
+  "fromStage": zod.string().nullable(),
+  "toStage": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "attachments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "objectPath": zod.string(),
+  "contentType": zod.string(),
+  "sizeBytes": zod.number().int().min(createDealPilotClientResponseTwoActivitiesItemAttachmentsItemSizeBytesMin),
+  "createdAt": zod.coerce.date()
+}))
+}))
+}))
+
+
+export const UpdateDealPilotClientParams = zod.object({
+  "clientId": zod.coerce.string().uuid()
+})
+
+export const updateDealPilotClientBodyNameMax = 300;
+
+export const updateDealPilotClientBodyContactMax = 300;
+
+export const updateDealPilotClientBodyTelegramMax = 300;
+
+export const updateDealPilotClientBodyEmailMax = 254;
+
+export const updateDealPilotClientBodyServiceMax = 500;
+
+export const updateDealPilotClientBodyBudgetMin = 0;
+export const updateDealPilotClientBodyBudgetMax = 999999999999.99;
+
+export const updateDealPilotClientBodyNotesMax = 4000;
+
+
+
+export const UpdateDealPilotClientBody = zod.object({
+  "name": zod.string().min(1).max(updateDealPilotClientBodyNameMax),
+  "contact": zod.string().max(updateDealPilotClientBodyContactMax),
+  "telegram": zod.string().max(updateDealPilotClientBodyTelegramMax),
+  "email": zod.string().max(updateDealPilotClientBodyEmailMax),
+  "service": zod.string().max(updateDealPilotClientBodyServiceMax),
+  "budget": zod.number().min(updateDealPilotClientBodyBudgetMin).max(updateDealPilotClientBodyBudgetMax).nullable(),
+  "inquiryDate": zod.coerce.date(),
+  "stage": zod.enum(['Новый', 'Написали', 'Ответил', 'Переговоры', 'Договор', 'Оплата', 'Завершено']),
+  "lastContactDate": zod.coerce.date().nullable(),
+  "nextContactDate": zod.coerce.date().nullable(),
+  "reminderSnoozedUntil": zod.coerce.date().nullable(),
+  "reminderCompletedDate": zod.coerce.date().nullable(),
+  "linkedApplicationId": zod.string().uuid().nullable(),
+  "notes": zod.string().max(updateDealPilotClientBodyNotesMax)
+})
+
+export const updateDealPilotClientResponseOneNameMax = 300;
+
+export const updateDealPilotClientResponseOneContactMax = 300;
+
+export const updateDealPilotClientResponseOneTelegramMax = 300;
+
+export const updateDealPilotClientResponseOneEmailMax = 254;
+
+export const updateDealPilotClientResponseOneServiceMax = 500;
+
+export const updateDealPilotClientResponseOneBudgetMin = 0;
+export const updateDealPilotClientResponseOneBudgetMax = 999999999999.99;
+
+export const updateDealPilotClientResponseOneNotesMax = 4000;
+
+export const updateDealPilotClientResponseTwoActivitiesItemAttachmentsItemSizeBytesMin = 0;
+
+
+
+export const UpdateDealPilotClientResponse = zod.object({
+  "name": zod.string().min(1).max(updateDealPilotClientResponseOneNameMax),
+  "contact": zod.string().max(updateDealPilotClientResponseOneContactMax),
+  "telegram": zod.string().max(updateDealPilotClientResponseOneTelegramMax),
+  "email": zod.string().max(updateDealPilotClientResponseOneEmailMax),
+  "service": zod.string().max(updateDealPilotClientResponseOneServiceMax),
+  "budget": zod.number().min(updateDealPilotClientResponseOneBudgetMin).max(updateDealPilotClientResponseOneBudgetMax).nullable(),
+  "inquiryDate": zod.coerce.date(),
+  "stage": zod.enum(['Новый', 'Написали', 'Ответил', 'Переговоры', 'Договор', 'Оплата', 'Завершено']),
+  "lastContactDate": zod.coerce.date().nullable(),
+  "nextContactDate": zod.coerce.date().nullable(),
+  "reminderSnoozedUntil": zod.coerce.date().nullable(),
+  "reminderCompletedDate": zod.coerce.date().nullable(),
+  "linkedApplicationId": zod.string().uuid().nullable(),
+  "notes": zod.string().max(updateDealPilotClientResponseOneNotesMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "activities": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "clientId": zod.string().uuid(),
+  "type": zod.enum(['сообщение', 'комментарий', 'этап']),
+  "content": zod.string(),
+  "fromStage": zod.string().nullable(),
+  "toStage": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "attachments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "objectPath": zod.string(),
+  "contentType": zod.string(),
+  "sizeBytes": zod.number().int().min(updateDealPilotClientResponseTwoActivitiesItemAttachmentsItemSizeBytesMin),
+  "createdAt": zod.coerce.date()
+}))
+}))
+}))
+
+
+export const DeleteDealPilotClientParams = zod.object({
+  "clientId": zod.coerce.string().uuid()
+})
+
+export const DeleteDealPilotClientResponse = zod.void()
+
+
+export const CreateDealPilotClientActivityParams = zod.object({
+  "clientId": zod.coerce.string().uuid()
+})
+
+export const createDealPilotClientActivityBodyContentMax = 8000;
+
+
+
+export const CreateDealPilotClientActivityBody = zod.object({
+  "type": zod.enum(['сообщение', 'комментарий']),
+  "content": zod.string().min(1).max(createDealPilotClientActivityBodyContentMax)
+})
+
+export const createDealPilotClientActivityResponseAttachmentsItemSizeBytesMin = 0;
+
+
+
+export const CreateDealPilotClientActivityResponse = zod.object({
+  "id": zod.string().uuid(),
+  "clientId": zod.string().uuid(),
+  "type": zod.enum(['сообщение', 'комментарий', 'этап']),
+  "content": zod.string(),
+  "fromStage": zod.string().nullable(),
+  "toStage": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "attachments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "objectPath": zod.string(),
+  "contentType": zod.string(),
+  "sizeBytes": zod.number().int().min(createDealPilotClientActivityResponseAttachmentsItemSizeBytesMin),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
  * @summary List saved procurement economics for the current workspace
  */
 export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneInitialPriceMin = 0;

@@ -95,6 +95,115 @@ export interface DealPilotApplicationList {
   applications: DealPilotApplication[];
 }
 
+export type DealPilotClientStage = typeof DealPilotClientStage[keyof typeof DealPilotClientStage];
+
+
+export const DealPilotClientStage = {
+  Новый: 'Новый',
+  Написали: 'Написали',
+  Ответил: 'Ответил',
+  Переговоры: 'Переговоры',
+  Договор: 'Договор',
+  Оплата: 'Оплата',
+  Завершено: 'Завершено',
+} as const;
+
+export type DealPilotClientActivityType = typeof DealPilotClientActivityType[keyof typeof DealPilotClientActivityType];
+
+
+export const DealPilotClientActivityType = {
+  сообщение: 'сообщение',
+  комментарий: 'комментарий',
+  этап: 'этап',
+} as const;
+
+export interface DealPilotClientInput {
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  name: string;
+  /** @maxLength 300 */
+  contact: string;
+  /** @maxLength 300 */
+  telegram: string;
+  /** @maxLength 254 */
+  email: string;
+  /** @maxLength 500 */
+  service: string;
+  /**
+     * @minimum 0
+     * @maximum 999999999999.99
+     * @nullable
+     */
+  budget: number | null;
+  inquiryDate: string;
+  stage: DealPilotClientStage;
+  /** @nullable */
+  lastContactDate: string | null;
+  /** @nullable */
+  nextContactDate: string | null;
+  /** @nullable */
+  reminderSnoozedUntil: string | null;
+  /** @nullable */
+  reminderCompletedDate: string | null;
+  /** @nullable */
+  linkedApplicationId: string | null;
+  /** @maxLength 4000 */
+  notes: string;
+}
+
+export type DealPilotClientActivityInputType = typeof DealPilotClientActivityInputType[keyof typeof DealPilotClientActivityInputType];
+
+
+export const DealPilotClientActivityInputType = {
+  сообщение: 'сообщение',
+  комментарий: 'комментарий',
+} as const;
+
+export interface DealPilotClientActivityInput {
+  type: DealPilotClientActivityInputType;
+  /**
+     * @minLength 1
+     * @maxLength 8000
+     */
+  content: string;
+}
+
+export interface DealPilotClientAttachment {
+  id: string;
+  name: string;
+  objectPath: string;
+  contentType: string;
+  /** @minimum 0 */
+  sizeBytes: number;
+  createdAt: string;
+}
+
+export interface DealPilotClientActivity {
+  id: string;
+  clientId: string;
+  type: DealPilotClientActivityType;
+  content: string;
+  /** @nullable */
+  fromStage: string | null;
+  /** @nullable */
+  toStage: string | null;
+  createdAt: string;
+  attachments: DealPilotClientAttachment[];
+}
+
+export type DealPilotClient = DealPilotClientInput & {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  activities: DealPilotClientActivity[];
+};
+
+export interface DealPilotClientList {
+  clients: DealPilotClient[];
+}
+
 export type SupplierComparisonPaymentType = typeof SupplierComparisonPaymentType[keyof typeof SupplierComparisonPaymentType];
 
 
