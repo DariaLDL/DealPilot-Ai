@@ -28,3 +28,4 @@ export * from "./dealpilot-applications";
 export * from "./dealpilot-supplier-comparison";
 export * from "./dealpilot-calendar-tasks";
 export * from "./dealpilot-clients";
+export * from "./dealpilot-finances";

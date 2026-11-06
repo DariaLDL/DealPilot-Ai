@@ -256,6 +256,120 @@ export interface DealPilotClientList {
   clients: DealPilotClient[];
 }
 
+export type DealPilotFinanceEntryKind = typeof DealPilotFinanceEntryKind[keyof typeof DealPilotFinanceEntryKind];
+
+
+export const DealPilotFinanceEntryKind = {
+  planned_income: 'planned_income',
+  income: 'income',
+  expense: 'expense',
+  commission: 'commission',
+} as const;
+
+export type DealPilotFinanceGoalPeriod = typeof DealPilotFinanceGoalPeriod[keyof typeof DealPilotFinanceGoalPeriod];
+
+
+export const DealPilotFinanceGoalPeriod = {
+  week: 'week',
+  month: 'month',
+  year: 'year',
+} as const;
+
+export interface DealPilotFinanceProjectInput {
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  name: string;
+  /** @nullable */
+  clientId: string | null;
+  /** @nullable */
+  applicationId: string | null;
+  /**
+     * @minimum 0
+     * @maximum 999999999999.99
+     * @nullable
+     */
+  contractAmount: number | null;
+  /** @maxLength 4000 */
+  notes: string;
+}
+
+export interface DealPilotFinanceProjectUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  name: string;
+  /**
+     * @minimum 0
+     * @maximum 999999999999.99
+     * @nullable
+     */
+  contractAmount: number | null;
+  /** @maxLength 4000 */
+  notes: string;
+}
+
+export type DealPilotFinanceProject = DealPilotFinanceProjectInput & ({
+  id: string;
+  /** @nullable */
+  clientName: string | null;
+  /** @nullable */
+  applicationTitle: string | null;
+  createdAt: string;
+  updatedAt: string;
+});
+
+export interface DealPilotFinanceEntryInput {
+  kind: DealPilotFinanceEntryKind;
+  /**
+     * @minimum 0
+     * @maximum 999999999999.99
+     */
+  amount: number;
+  /** @nullable */
+  entryDate: string | null;
+  /** @maxLength 1000 */
+  description: string;
+}
+
+export type DealPilotFinanceEntryOrigin = typeof DealPilotFinanceEntryOrigin[keyof typeof DealPilotFinanceEntryOrigin];
+
+
+export const DealPilotFinanceEntryOrigin = {
+  manual: 'manual',
+  application_import: 'application_import',
+} as const;
+
+export type DealPilotFinanceEntry = DealPilotFinanceEntryInput & {
+  id: string;
+  projectId: string;
+  origin: DealPilotFinanceEntryOrigin;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export interface DealPilotFinanceGoalInput {
+  /**
+     * @minimum 0
+     * @maximum 999999999999.99
+     */
+  targetAmount: number;
+  period: DealPilotFinanceGoalPeriod;
+}
+
+export type DealPilotFinanceGoal = DealPilotFinanceGoalInput & {
+  id: string;
+  updatedAt: string;
+};
+
+export interface DealPilotFinanceWorkspace {
+  projects: DealPilotFinanceProject[];
+  entries: DealPilotFinanceEntry[];
+  goal: DealPilotFinanceGoal | null;
+}
+
 export type SupplierComparisonPaymentType = typeof SupplierComparisonPaymentType[keyof typeof SupplierComparisonPaymentType];
 
 

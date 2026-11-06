@@ -35,6 +35,14 @@ import type {
   DealPilotClientActivityInput,
   DealPilotClientInput,
   DealPilotClientList,
+  DealPilotFinanceEntry,
+  DealPilotFinanceEntryInput,
+  DealPilotFinanceGoal,
+  DealPilotFinanceGoalInput,
+  DealPilotFinanceProject,
+  DealPilotFinanceProjectInput,
+  DealPilotFinanceProjectUpdate,
+  DealPilotFinanceWorkspace,
   DealPilotWorkspace,
   EconomicsScenario,
   EconomicsScenarioInput,
@@ -1126,6 +1134,678 @@ export const useCreateDealPilotClientAIAssist = <TError = ErrorType<Error>,
         TContext
       > => {
       return useMutation(getCreateDealPilotClientAIAssistMutationOptions(options));
+    }
+
+export const getGetDealPilotFinancesUrl = () => {
+
+
+
+
+  return `/api/dealpilot/finances`
+}
+
+/**
+ * @summary Get freelance finance projects, ledger entries and financial goal
+ */
+export const getDealPilotFinances = async ( options?: Parameters<typeof customFetch>[1]): Promise<DealPilotFinanceWorkspace> => {
+
+  return customFetch<DealPilotFinanceWorkspace>(getGetDealPilotFinancesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDealPilotFinancesQueryKey = () => {
+    return [
+    `/api/dealpilot/finances`
+    ] as const;
+    }
+
+
+export const getGetDealPilotFinancesQueryOptions = <TData = Awaited<ReturnType<typeof getDealPilotFinances>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDealPilotFinances>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDealPilotFinancesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDealPilotFinances>>> = ({ signal }) => getDealPilotFinances({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDealPilotFinances>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDealPilotFinancesQueryResult = NonNullable<Awaited<ReturnType<typeof getDealPilotFinances>>>
+export type GetDealPilotFinancesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get freelance finance projects, ledger entries and financial goal
+ */
+
+export function useGetDealPilotFinances<TData = Awaited<ReturnType<typeof getDealPilotFinances>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDealPilotFinances>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDealPilotFinancesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveDealPilotFinanceGoalUrl = () => {
+
+
+
+
+  return `/api/dealpilot/finances/goal`
+}
+
+/**
+ * @summary Save the workspace financial goal
+ */
+export const saveDealPilotFinanceGoal = async (dealPilotFinanceGoalInput: DealPilotFinanceGoalInput, options?: Parameters<typeof customFetch>[1]): Promise<DealPilotFinanceGoal> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DealPilotFinanceGoal>(getSaveDealPilotFinanceGoalUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(dealPilotFinanceGoalInput)
+  }
+);}
+
+
+
+
+
+export const getSaveDealPilotFinanceGoalMutationKey = () => ['saveDealPilotFinanceGoal'] as const;
+
+export const getSaveDealPilotFinanceGoalMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveDealPilotFinanceGoal>>, TError,SaveDealPilotFinanceGoalMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveDealPilotFinanceGoal>>, TError,SaveDealPilotFinanceGoalMutationVariables, TContext> => {
+
+const mutationKey = getSaveDealPilotFinanceGoalMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveDealPilotFinanceGoal>>, SaveDealPilotFinanceGoalMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveDealPilotFinanceGoal(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveDealPilotFinanceGoalMutationResult = NonNullable<Awaited<ReturnType<typeof saveDealPilotFinanceGoal>>>
+    export type SaveDealPilotFinanceGoalMutationBody = BodyType<DealPilotFinanceGoalInput>
+    export type SaveDealPilotFinanceGoalMutationError = ErrorType<Error>
+    export type SaveDealPilotFinanceGoalMutationVariables = {data: BodyType<DealPilotFinanceGoalInput>}
+
+    /**
+ * @summary Save the workspace financial goal
+ */
+export const useSaveDealPilotFinanceGoal = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveDealPilotFinanceGoal>>, TError,SaveDealPilotFinanceGoalMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof saveDealPilotFinanceGoal>>,
+        TError,
+        SaveDealPilotFinanceGoalMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveDealPilotFinanceGoalMutationOptions(options));
+    }
+
+export const getCreateDealPilotFinanceProjectUrl = () => {
+
+
+
+
+  return `/api/dealpilot/finance-projects`
+}
+
+/**
+ * @summary Create a freelance finance project linked to CRM and applications
+ */
+export const createDealPilotFinanceProject = async (dealPilotFinanceProjectInput: DealPilotFinanceProjectInput, options?: Parameters<typeof customFetch>[1]): Promise<DealPilotFinanceProject> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DealPilotFinanceProject>(getCreateDealPilotFinanceProjectUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(dealPilotFinanceProjectInput)
+  }
+);}
+
+
+
+
+
+export const getCreateDealPilotFinanceProjectMutationKey = () => ['createDealPilotFinanceProject'] as const;
+
+export const getCreateDealPilotFinanceProjectMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDealPilotFinanceProject>>, TError,CreateDealPilotFinanceProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDealPilotFinanceProject>>, TError,CreateDealPilotFinanceProjectMutationVariables, TContext> => {
+
+const mutationKey = getCreateDealPilotFinanceProjectMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDealPilotFinanceProject>>, CreateDealPilotFinanceProjectMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createDealPilotFinanceProject(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDealPilotFinanceProjectMutationResult = NonNullable<Awaited<ReturnType<typeof createDealPilotFinanceProject>>>
+    export type CreateDealPilotFinanceProjectMutationBody = BodyType<DealPilotFinanceProjectInput>
+    export type CreateDealPilotFinanceProjectMutationError = ErrorType<Error>
+    export type CreateDealPilotFinanceProjectMutationVariables = {data: BodyType<DealPilotFinanceProjectInput>}
+
+    /**
+ * @summary Create a freelance finance project linked to CRM and applications
+ */
+export const useCreateDealPilotFinanceProject = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDealPilotFinanceProject>>, TError,CreateDealPilotFinanceProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createDealPilotFinanceProject>>,
+        TError,
+        CreateDealPilotFinanceProjectMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateDealPilotFinanceProjectMutationOptions(options));
+    }
+
+export const getUpdateDealPilotFinanceProjectUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/dealpilot/finance-projects/${projectId}`
+}
+
+/**
+ * @summary Update finance project details
+ */
+export const updateDealPilotFinanceProject = async (projectId: string,
+    dealPilotFinanceProjectUpdate: DealPilotFinanceProjectUpdate, options?: Parameters<typeof customFetch>[1]): Promise<DealPilotFinanceProject> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DealPilotFinanceProject>(getUpdateDealPilotFinanceProjectUrl(projectId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(dealPilotFinanceProjectUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateDealPilotFinanceProjectMutationKey = () => ['updateDealPilotFinanceProject'] as const;
+
+export const getUpdateDealPilotFinanceProjectMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDealPilotFinanceProject>>, TError,UpdateDealPilotFinanceProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDealPilotFinanceProject>>, TError,UpdateDealPilotFinanceProjectMutationVariables, TContext> => {
+
+const mutationKey = getUpdateDealPilotFinanceProjectMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDealPilotFinanceProject>>, UpdateDealPilotFinanceProjectMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  updateDealPilotFinanceProject(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDealPilotFinanceProjectMutationResult = NonNullable<Awaited<ReturnType<typeof updateDealPilotFinanceProject>>>
+    export type UpdateDealPilotFinanceProjectMutationBody = BodyType<DealPilotFinanceProjectUpdate>
+    export type UpdateDealPilotFinanceProjectMutationError = ErrorType<Error>
+    export type UpdateDealPilotFinanceProjectMutationVariables = {projectId: string;data: BodyType<DealPilotFinanceProjectUpdate>}
+
+    /**
+ * @summary Update finance project details
+ */
+export const useUpdateDealPilotFinanceProject = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDealPilotFinanceProject>>, TError,UpdateDealPilotFinanceProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateDealPilotFinanceProject>>,
+        TError,
+        UpdateDealPilotFinanceProjectMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateDealPilotFinanceProjectMutationOptions(options));
+    }
+
+export const getDeleteDealPilotFinanceProjectUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/dealpilot/finance-projects/${projectId}`
+}
+
+/**
+ * @summary Delete finance project and its ledger entries
+ */
+export const deleteDealPilotFinanceProject = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteDealPilotFinanceProjectUrl(projectId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteDealPilotFinanceProjectMutationKey = () => ['deleteDealPilotFinanceProject'] as const;
+
+export const getDeleteDealPilotFinanceProjectMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDealPilotFinanceProject>>, TError,DeleteDealPilotFinanceProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteDealPilotFinanceProject>>, TError,DeleteDealPilotFinanceProjectMutationVariables, TContext> => {
+
+const mutationKey = getDeleteDealPilotFinanceProjectMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDealPilotFinanceProject>>, DeleteDealPilotFinanceProjectMutationVariables> = (props) => {
+          const {projectId} = props ?? {};
+
+          return  deleteDealPilotFinanceProject(projectId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteDealPilotFinanceProjectMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDealPilotFinanceProject>>>
+
+    export type DeleteDealPilotFinanceProjectMutationError = ErrorType<Error>
+    export type DeleteDealPilotFinanceProjectMutationVariables = {projectId: string}
+
+    /**
+ * @summary Delete finance project and its ledger entries
+ */
+export const useDeleteDealPilotFinanceProject = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDealPilotFinanceProject>>, TError,DeleteDealPilotFinanceProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteDealPilotFinanceProject>>,
+        TError,
+        DeleteDealPilotFinanceProjectMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteDealPilotFinanceProjectMutationOptions(options));
+    }
+
+export const getCreateDealPilotFinanceEntryUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/dealpilot/finance-projects/${projectId}/entries`
+}
+
+/**
+ * @summary Add a planned receipt, payment, expense or commission
+ */
+export const createDealPilotFinanceEntry = async (projectId: string,
+    dealPilotFinanceEntryInput: DealPilotFinanceEntryInput, options?: Parameters<typeof customFetch>[1]): Promise<DealPilotFinanceEntry> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DealPilotFinanceEntry>(getCreateDealPilotFinanceEntryUrl(projectId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(dealPilotFinanceEntryInput)
+  }
+);}
+
+
+
+
+
+export const getCreateDealPilotFinanceEntryMutationKey = () => ['createDealPilotFinanceEntry'] as const;
+
+export const getCreateDealPilotFinanceEntryMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDealPilotFinanceEntry>>, TError,CreateDealPilotFinanceEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDealPilotFinanceEntry>>, TError,CreateDealPilotFinanceEntryMutationVariables, TContext> => {
+
+const mutationKey = getCreateDealPilotFinanceEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDealPilotFinanceEntry>>, CreateDealPilotFinanceEntryMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  createDealPilotFinanceEntry(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDealPilotFinanceEntryMutationResult = NonNullable<Awaited<ReturnType<typeof createDealPilotFinanceEntry>>>
+    export type CreateDealPilotFinanceEntryMutationBody = BodyType<DealPilotFinanceEntryInput>
+    export type CreateDealPilotFinanceEntryMutationError = ErrorType<Error>
+    export type CreateDealPilotFinanceEntryMutationVariables = {projectId: string;data: BodyType<DealPilotFinanceEntryInput>}
+
+    /**
+ * @summary Add a planned receipt, payment, expense or commission
+ */
+export const useCreateDealPilotFinanceEntry = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDealPilotFinanceEntry>>, TError,CreateDealPilotFinanceEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createDealPilotFinanceEntry>>,
+        TError,
+        CreateDealPilotFinanceEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateDealPilotFinanceEntryMutationOptions(options));
+    }
+
+export const getUpdateDealPilotFinanceEntryUrl = (projectId: string,
+    entryId: string,) => {
+
+
+
+
+  return `/api/dealpilot/finance-projects/${projectId}/entries/${entryId}`
+}
+
+/**
+ * @summary Update a finance ledger entry
+ */
+export const updateDealPilotFinanceEntry = async (projectId: string,
+    entryId: string,
+    dealPilotFinanceEntryInput: DealPilotFinanceEntryInput, options?: Parameters<typeof customFetch>[1]): Promise<DealPilotFinanceEntry> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DealPilotFinanceEntry>(getUpdateDealPilotFinanceEntryUrl(projectId,entryId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(dealPilotFinanceEntryInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateDealPilotFinanceEntryMutationKey = () => ['updateDealPilotFinanceEntry'] as const;
+
+export const getUpdateDealPilotFinanceEntryMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDealPilotFinanceEntry>>, TError,UpdateDealPilotFinanceEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDealPilotFinanceEntry>>, TError,UpdateDealPilotFinanceEntryMutationVariables, TContext> => {
+
+const mutationKey = getUpdateDealPilotFinanceEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDealPilotFinanceEntry>>, UpdateDealPilotFinanceEntryMutationVariables> = (props) => {
+          const {projectId,entryId,data} = props ?? {};
+
+          return  updateDealPilotFinanceEntry(projectId,entryId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDealPilotFinanceEntryMutationResult = NonNullable<Awaited<ReturnType<typeof updateDealPilotFinanceEntry>>>
+    export type UpdateDealPilotFinanceEntryMutationBody = BodyType<DealPilotFinanceEntryInput>
+    export type UpdateDealPilotFinanceEntryMutationError = ErrorType<Error>
+    export type UpdateDealPilotFinanceEntryMutationVariables = {projectId: string;entryId: string;data: BodyType<DealPilotFinanceEntryInput>}
+
+    /**
+ * @summary Update a finance ledger entry
+ */
+export const useUpdateDealPilotFinanceEntry = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDealPilotFinanceEntry>>, TError,UpdateDealPilotFinanceEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateDealPilotFinanceEntry>>,
+        TError,
+        UpdateDealPilotFinanceEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateDealPilotFinanceEntryMutationOptions(options));
+    }
+
+export const getDeleteDealPilotFinanceEntryUrl = (projectId: string,
+    entryId: string,) => {
+
+
+
+
+  return `/api/dealpilot/finance-projects/${projectId}/entries/${entryId}`
+}
+
+/**
+ * @summary Delete a finance ledger entry
+ */
+export const deleteDealPilotFinanceEntry = async (projectId: string,
+    entryId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteDealPilotFinanceEntryUrl(projectId,entryId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteDealPilotFinanceEntryMutationKey = () => ['deleteDealPilotFinanceEntry'] as const;
+
+export const getDeleteDealPilotFinanceEntryMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDealPilotFinanceEntry>>, TError,DeleteDealPilotFinanceEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteDealPilotFinanceEntry>>, TError,DeleteDealPilotFinanceEntryMutationVariables, TContext> => {
+
+const mutationKey = getDeleteDealPilotFinanceEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDealPilotFinanceEntry>>, DeleteDealPilotFinanceEntryMutationVariables> = (props) => {
+          const {projectId,entryId} = props ?? {};
+
+          return  deleteDealPilotFinanceEntry(projectId,entryId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteDealPilotFinanceEntryMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDealPilotFinanceEntry>>>
+
+    export type DeleteDealPilotFinanceEntryMutationError = ErrorType<Error>
+    export type DeleteDealPilotFinanceEntryMutationVariables = {projectId: string;entryId: string}
+
+    /**
+ * @summary Delete a finance ledger entry
+ */
+export const useDeleteDealPilotFinanceEntry = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDealPilotFinanceEntry>>, TError,DeleteDealPilotFinanceEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteDealPilotFinanceEntry>>,
+        TError,
+        DeleteDealPilotFinanceEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteDealPilotFinanceEntryMutationOptions(options));
     }
 
 export const getGetDealPilotOpportunityEconomicsUrl = () => {

@@ -636,6 +636,298 @@ export const CreateDealPilotClientAIAssistResponse = zod.object({
 
 
 /**
+ * @summary Get freelance finance projects, ledger entries and financial goal
+ */
+export const getDealPilotFinancesResponseProjectsItemOneNameMax = 300;
+
+export const getDealPilotFinancesResponseProjectsItemOneContractAmountMin = 0;
+export const getDealPilotFinancesResponseProjectsItemOneContractAmountMax = 999999999999.99;
+export const getDealPilotFinancesResponseProjectsItemOneContractAmountMultipleOf = 0.01;
+
+export const getDealPilotFinancesResponseProjectsItemOneNotesMax = 4000;
+
+export const getDealPilotFinancesResponseEntriesItemOneAmountMin = 0;
+export const getDealPilotFinancesResponseEntriesItemOneAmountMax = 999999999999.99;
+export const getDealPilotFinancesResponseEntriesItemOneAmountMultipleOf = 0.01;
+
+export const getDealPilotFinancesResponseEntriesItemOneDescriptionMax = 1000;
+
+export const getDealPilotFinancesResponseGoalOneOneTargetAmountMin = 0;
+export const getDealPilotFinancesResponseGoalOneOneTargetAmountMax = 999999999999.99;
+export const getDealPilotFinancesResponseGoalOneOneTargetAmountMultipleOf = 0.01;
+
+
+
+export const GetDealPilotFinancesResponse = zod.object({
+  "projects": zod.array(zod.object({
+  "name": zod.string().min(1).max(getDealPilotFinancesResponseProjectsItemOneNameMax),
+  "clientId": zod.string().uuid().nullable(),
+  "applicationId": zod.string().uuid().nullable(),
+  "contractAmount": zod.number().min(getDealPilotFinancesResponseProjectsItemOneContractAmountMin).max(getDealPilotFinancesResponseProjectsItemOneContractAmountMax).multipleOf(getDealPilotFinancesResponseProjectsItemOneContractAmountMultipleOf).nullable(),
+  "notes": zod.string().max(getDealPilotFinancesResponseProjectsItemOneNotesMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "clientName": zod.string().nullable(),
+  "applicationTitle": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))),
+  "entries": zod.array(zod.object({
+  "kind": zod.enum(['planned_income', 'income', 'expense', 'commission']),
+  "amount": zod.number().min(getDealPilotFinancesResponseEntriesItemOneAmountMin).max(getDealPilotFinancesResponseEntriesItemOneAmountMax).multipleOf(getDealPilotFinancesResponseEntriesItemOneAmountMultipleOf),
+  "entryDate": zod.coerce.date().nullable(),
+  "description": zod.string().max(getDealPilotFinancesResponseEntriesItemOneDescriptionMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "projectId": zod.string().uuid(),
+  "origin": zod.enum(['manual', 'application_import']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))),
+  "goal": zod.union([zod.object({
+  "targetAmount": zod.number().min(getDealPilotFinancesResponseGoalOneOneTargetAmountMin).max(getDealPilotFinancesResponseGoalOneOneTargetAmountMax).multipleOf(getDealPilotFinancesResponseGoalOneOneTargetAmountMultipleOf),
+  "period": zod.enum(['week', 'month', 'year'])
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "updatedAt": zod.coerce.date()
+})),zod.null()])
+})
+
+
+/**
+ * @summary Save the workspace financial goal
+ */
+export const saveDealPilotFinanceGoalBodyTargetAmountMin = 0;
+export const saveDealPilotFinanceGoalBodyTargetAmountMax = 999999999999.99;
+export const saveDealPilotFinanceGoalBodyTargetAmountMultipleOf = 0.01;
+
+
+
+export const SaveDealPilotFinanceGoalBody = zod.object({
+  "targetAmount": zod.number().min(saveDealPilotFinanceGoalBodyTargetAmountMin).max(saveDealPilotFinanceGoalBodyTargetAmountMax).multipleOf(saveDealPilotFinanceGoalBodyTargetAmountMultipleOf),
+  "period": zod.enum(['week', 'month', 'year'])
+})
+
+export const saveDealPilotFinanceGoalResponseOneTargetAmountMin = 0;
+export const saveDealPilotFinanceGoalResponseOneTargetAmountMax = 999999999999.99;
+export const saveDealPilotFinanceGoalResponseOneTargetAmountMultipleOf = 0.01;
+
+
+
+export const SaveDealPilotFinanceGoalResponse = zod.object({
+  "targetAmount": zod.number().min(saveDealPilotFinanceGoalResponseOneTargetAmountMin).max(saveDealPilotFinanceGoalResponseOneTargetAmountMax).multipleOf(saveDealPilotFinanceGoalResponseOneTargetAmountMultipleOf),
+  "period": zod.enum(['week', 'month', 'year'])
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "updatedAt": zod.coerce.date()
+}))
+
+
+/**
+ * @summary Create a freelance finance project linked to CRM and applications
+ */
+export const createDealPilotFinanceProjectBodyNameMax = 300;
+
+export const createDealPilotFinanceProjectBodyContractAmountMin = 0;
+export const createDealPilotFinanceProjectBodyContractAmountMax = 999999999999.99;
+export const createDealPilotFinanceProjectBodyContractAmountMultipleOf = 0.01;
+
+export const createDealPilotFinanceProjectBodyNotesMax = 4000;
+
+
+
+export const CreateDealPilotFinanceProjectBody = zod.object({
+  "name": zod.string().min(1).max(createDealPilotFinanceProjectBodyNameMax),
+  "clientId": zod.string().uuid().nullable(),
+  "applicationId": zod.string().uuid().nullable(),
+  "contractAmount": zod.number().min(createDealPilotFinanceProjectBodyContractAmountMin).max(createDealPilotFinanceProjectBodyContractAmountMax).multipleOf(createDealPilotFinanceProjectBodyContractAmountMultipleOf).nullable(),
+  "notes": zod.string().max(createDealPilotFinanceProjectBodyNotesMax)
+})
+
+export const createDealPilotFinanceProjectResponseOneNameMax = 300;
+
+export const createDealPilotFinanceProjectResponseOneContractAmountMin = 0;
+export const createDealPilotFinanceProjectResponseOneContractAmountMax = 999999999999.99;
+export const createDealPilotFinanceProjectResponseOneContractAmountMultipleOf = 0.01;
+
+export const createDealPilotFinanceProjectResponseOneNotesMax = 4000;
+
+
+
+export const CreateDealPilotFinanceProjectResponse = zod.object({
+  "name": zod.string().min(1).max(createDealPilotFinanceProjectResponseOneNameMax),
+  "clientId": zod.string().uuid().nullable(),
+  "applicationId": zod.string().uuid().nullable(),
+  "contractAmount": zod.number().min(createDealPilotFinanceProjectResponseOneContractAmountMin).max(createDealPilotFinanceProjectResponseOneContractAmountMax).multipleOf(createDealPilotFinanceProjectResponseOneContractAmountMultipleOf).nullable(),
+  "notes": zod.string().max(createDealPilotFinanceProjectResponseOneNotesMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "clientName": zod.string().nullable(),
+  "applicationTitle": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+
+
+/**
+ * @summary Update finance project details
+ */
+export const UpdateDealPilotFinanceProjectParams = zod.object({
+  "projectId": zod.coerce.string().uuid()
+})
+
+export const updateDealPilotFinanceProjectBodyNameMax = 300;
+
+export const updateDealPilotFinanceProjectBodyContractAmountMin = 0;
+export const updateDealPilotFinanceProjectBodyContractAmountMax = 999999999999.99;
+export const updateDealPilotFinanceProjectBodyContractAmountMultipleOf = 0.01;
+
+export const updateDealPilotFinanceProjectBodyNotesMax = 4000;
+
+
+
+export const UpdateDealPilotFinanceProjectBody = zod.object({
+  "name": zod.string().min(1).max(updateDealPilotFinanceProjectBodyNameMax),
+  "contractAmount": zod.number().min(updateDealPilotFinanceProjectBodyContractAmountMin).max(updateDealPilotFinanceProjectBodyContractAmountMax).multipleOf(updateDealPilotFinanceProjectBodyContractAmountMultipleOf).nullable(),
+  "notes": zod.string().max(updateDealPilotFinanceProjectBodyNotesMax)
+})
+
+export const updateDealPilotFinanceProjectResponseOneNameMax = 300;
+
+export const updateDealPilotFinanceProjectResponseOneContractAmountMin = 0;
+export const updateDealPilotFinanceProjectResponseOneContractAmountMax = 999999999999.99;
+export const updateDealPilotFinanceProjectResponseOneContractAmountMultipleOf = 0.01;
+
+export const updateDealPilotFinanceProjectResponseOneNotesMax = 4000;
+
+
+
+export const UpdateDealPilotFinanceProjectResponse = zod.object({
+  "name": zod.string().min(1).max(updateDealPilotFinanceProjectResponseOneNameMax),
+  "clientId": zod.string().uuid().nullable(),
+  "applicationId": zod.string().uuid().nullable(),
+  "contractAmount": zod.number().min(updateDealPilotFinanceProjectResponseOneContractAmountMin).max(updateDealPilotFinanceProjectResponseOneContractAmountMax).multipleOf(updateDealPilotFinanceProjectResponseOneContractAmountMultipleOf).nullable(),
+  "notes": zod.string().max(updateDealPilotFinanceProjectResponseOneNotesMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "clientName": zod.string().nullable(),
+  "applicationTitle": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+
+
+/**
+ * @summary Delete finance project and its ledger entries
+ */
+export const DeleteDealPilotFinanceProjectParams = zod.object({
+  "projectId": zod.coerce.string().uuid()
+})
+
+export const DeleteDealPilotFinanceProjectResponse = zod.void()
+
+
+/**
+ * @summary Add a planned receipt, payment, expense or commission
+ */
+export const CreateDealPilotFinanceEntryParams = zod.object({
+  "projectId": zod.coerce.string().uuid()
+})
+
+export const createDealPilotFinanceEntryBodyAmountMin = 0;
+export const createDealPilotFinanceEntryBodyAmountMax = 999999999999.99;
+export const createDealPilotFinanceEntryBodyAmountMultipleOf = 0.01;
+
+export const createDealPilotFinanceEntryBodyDescriptionMax = 1000;
+
+
+
+export const CreateDealPilotFinanceEntryBody = zod.object({
+  "kind": zod.enum(['planned_income', 'income', 'expense', 'commission']),
+  "amount": zod.number().min(createDealPilotFinanceEntryBodyAmountMin).max(createDealPilotFinanceEntryBodyAmountMax).multipleOf(createDealPilotFinanceEntryBodyAmountMultipleOf),
+  "entryDate": zod.coerce.date().nullable(),
+  "description": zod.string().max(createDealPilotFinanceEntryBodyDescriptionMax)
+})
+
+export const createDealPilotFinanceEntryResponseOneAmountMin = 0;
+export const createDealPilotFinanceEntryResponseOneAmountMax = 999999999999.99;
+export const createDealPilotFinanceEntryResponseOneAmountMultipleOf = 0.01;
+
+export const createDealPilotFinanceEntryResponseOneDescriptionMax = 1000;
+
+
+
+export const CreateDealPilotFinanceEntryResponse = zod.object({
+  "kind": zod.enum(['planned_income', 'income', 'expense', 'commission']),
+  "amount": zod.number().min(createDealPilotFinanceEntryResponseOneAmountMin).max(createDealPilotFinanceEntryResponseOneAmountMax).multipleOf(createDealPilotFinanceEntryResponseOneAmountMultipleOf),
+  "entryDate": zod.coerce.date().nullable(),
+  "description": zod.string().max(createDealPilotFinanceEntryResponseOneDescriptionMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "projectId": zod.string().uuid(),
+  "origin": zod.enum(['manual', 'application_import']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+
+
+/**
+ * @summary Update a finance ledger entry
+ */
+export const UpdateDealPilotFinanceEntryParams = zod.object({
+  "projectId": zod.coerce.string().uuid(),
+  "entryId": zod.coerce.string().uuid()
+})
+
+export const updateDealPilotFinanceEntryBodyAmountMin = 0;
+export const updateDealPilotFinanceEntryBodyAmountMax = 999999999999.99;
+export const updateDealPilotFinanceEntryBodyAmountMultipleOf = 0.01;
+
+export const updateDealPilotFinanceEntryBodyDescriptionMax = 1000;
+
+
+
+export const UpdateDealPilotFinanceEntryBody = zod.object({
+  "kind": zod.enum(['planned_income', 'income', 'expense', 'commission']),
+  "amount": zod.number().min(updateDealPilotFinanceEntryBodyAmountMin).max(updateDealPilotFinanceEntryBodyAmountMax).multipleOf(updateDealPilotFinanceEntryBodyAmountMultipleOf),
+  "entryDate": zod.coerce.date().nullable(),
+  "description": zod.string().max(updateDealPilotFinanceEntryBodyDescriptionMax)
+})
+
+export const updateDealPilotFinanceEntryResponseOneAmountMin = 0;
+export const updateDealPilotFinanceEntryResponseOneAmountMax = 999999999999.99;
+export const updateDealPilotFinanceEntryResponseOneAmountMultipleOf = 0.01;
+
+export const updateDealPilotFinanceEntryResponseOneDescriptionMax = 1000;
+
+
+
+export const UpdateDealPilotFinanceEntryResponse = zod.object({
+  "kind": zod.enum(['planned_income', 'income', 'expense', 'commission']),
+  "amount": zod.number().min(updateDealPilotFinanceEntryResponseOneAmountMin).max(updateDealPilotFinanceEntryResponseOneAmountMax).multipleOf(updateDealPilotFinanceEntryResponseOneAmountMultipleOf),
+  "entryDate": zod.coerce.date().nullable(),
+  "description": zod.string().max(updateDealPilotFinanceEntryResponseOneDescriptionMax)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "projectId": zod.string().uuid(),
+  "origin": zod.enum(['manual', 'application_import']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+
+
+/**
+ * @summary Delete a finance ledger entry
+ */
+export const DeleteDealPilotFinanceEntryParams = zod.object({
+  "projectId": zod.coerce.string().uuid(),
+  "entryId": zod.coerce.string().uuid()
+})
+
+export const DeleteDealPilotFinanceEntryResponse = zod.void()
+
+
+/**
  * @summary List saved procurement economics for the current workspace
  */
 export const getDealPilotOpportunityEconomicsResponseEconomicsItemOneInitialPriceMin = 0;

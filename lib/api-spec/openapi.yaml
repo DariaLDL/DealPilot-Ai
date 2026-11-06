@@ -291,6 +291,221 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /dealpilot/finances:
+    get:
+      operationId: getDealPilotFinances
+      tags: [dealpilot]
+      summary: Get freelance finance projects, ledger entries and financial goal
+      responses:
+        "200":
+          description: Finance workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealPilotFinanceWorkspace"
+  /dealpilot/finances/goal:
+    put:
+      operationId: saveDealPilotFinanceGoal
+      tags: [dealpilot]
+      summary: Save the workspace financial goal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DealPilotFinanceGoalInput"
+      responses:
+        "200":
+          description: Saved financial goal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealPilotFinanceGoal"
+        "400":
+          description: Invalid financial goal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /dealpilot/finance-projects:
+    post:
+      operationId: createDealPilotFinanceProject
+      tags: [dealpilot]
+      summary: Create a freelance finance project linked to CRM and applications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DealPilotFinanceProjectInput"
+      responses:
+        "201":
+          description: Created finance project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealPilotFinanceProject"
+        "400":
+          description: Invalid finance project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Application already has a finance project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /dealpilot/finance-projects/{projectId}:
+    put:
+      operationId: updateDealPilotFinanceProject
+      tags: [dealpilot]
+      summary: Update finance project details
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DealPilotFinanceProjectUpdate"
+      responses:
+        "200":
+          description: Updated finance project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealPilotFinanceProject"
+        "400":
+          description: Invalid finance project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Finance project not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      operationId: deleteDealPilotFinanceProject
+      tags: [dealpilot]
+      summary: Delete finance project and its ledger entries
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: Finance project deleted
+        "404":
+          description: Finance project not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /dealpilot/finance-projects/{projectId}/entries:
+    post:
+      operationId: createDealPilotFinanceEntry
+      tags: [dealpilot]
+      summary: Add a planned receipt, payment, expense or commission
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DealPilotFinanceEntryInput"
+      responses:
+        "201":
+          description: Created finance ledger entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealPilotFinanceEntry"
+        "400":
+          description: Invalid finance ledger entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Finance project not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /dealpilot/finance-projects/{projectId}/entries/{entryId}:
+    put:
+      operationId: updateDealPilotFinanceEntry
+      tags: [dealpilot]
+      summary: Update a finance ledger entry
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: entryId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DealPilotFinanceEntryInput"
+      responses:
+        "200":
+          description: Updated finance ledger entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealPilotFinanceEntry"
+        "400":
+          description: Invalid finance ledger entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Finance entry or project not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      operationId: deleteDealPilotFinanceEntry
+      tags: [dealpilot]
+      summary: Delete a finance ledger entry
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: entryId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: Finance entry deleted
+        "404":
+          description: Finance entry or project not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /dealpilot/opportunities/economics:
     get:
       operationId: getDealPilotOpportunityEconomics
@@ -1044,6 +1259,85 @@ components:
         clients:
           type: array
           items: { $ref: "#/components/schemas/DealPilotClient" }
+    DealPilotFinanceEntryKind:
+      type: string
+      enum: [planned_income, income, expense, commission]
+    DealPilotFinanceGoalPeriod:
+      type: string
+      enum: [week, month, year]
+    DealPilotFinanceProjectInput:
+      type: object
+      required: [name, clientId, applicationId, contractAmount, notes]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 300 }
+        clientId: { type: [string, "null"], format: uuid }
+        applicationId: { type: [string, "null"], format: uuid }
+        contractAmount: { type: [number, "null"], minimum: 0, maximum: 999999999999.99, multipleOf: 0.01 }
+        notes: { type: string, maxLength: 4000 }
+    DealPilotFinanceProjectUpdate:
+      type: object
+      required: [name, contractAmount, notes]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 300 }
+        contractAmount: { type: [number, "null"], minimum: 0, maximum: 999999999999.99, multipleOf: 0.01 }
+        notes: { type: string, maxLength: 4000 }
+    DealPilotFinanceProject:
+      allOf:
+        - $ref: "#/components/schemas/DealPilotFinanceProjectInput"
+        - type: object
+          required: [id, clientName, applicationTitle, createdAt, updatedAt]
+          properties:
+            id: { type: string, format: uuid }
+            clientName: { type: [string, "null"] }
+            applicationTitle: { type: [string, "null"] }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+    DealPilotFinanceEntryInput:
+      type: object
+      required: [kind, amount, entryDate, description]
+      properties:
+        kind: { $ref: "#/components/schemas/DealPilotFinanceEntryKind" }
+        amount: { type: number, minimum: 0, maximum: 999999999999.99, multipleOf: 0.01 }
+        entryDate: { type: [string, "null"], format: date }
+        description: { type: string, maxLength: 1000 }
+    DealPilotFinanceEntry:
+      allOf:
+        - $ref: "#/components/schemas/DealPilotFinanceEntryInput"
+        - type: object
+          required: [id, projectId, origin, createdAt, updatedAt]
+          properties:
+            id: { type: string, format: uuid }
+            projectId: { type: string, format: uuid }
+            origin:
+              type: string
+              enum: [manual, application_import]
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+    DealPilotFinanceGoalInput:
+      type: object
+      required: [targetAmount, period]
+      properties:
+        targetAmount: { type: number, minimum: 0, maximum: 999999999999.99, multipleOf: 0.01 }
+        period: { $ref: "#/components/schemas/DealPilotFinanceGoalPeriod" }
+    DealPilotFinanceGoal:
+      allOf:
+        - $ref: "#/components/schemas/DealPilotFinanceGoalInput"
+        - type: object
+          required: [id, updatedAt]
+          properties:
+            id: { type: string, format: uuid }
+            updatedAt: { type: string, format: date-time }
+    DealPilotFinanceWorkspace:
+      type: object
+      required: [projects, entries, goal]
+      properties:
+        projects:
+          type: array
+          items: { $ref: "#/components/schemas/DealPilotFinanceProject" }
+        entries:
+          type: array
+          items: { $ref: "#/components/schemas/DealPilotFinanceEntry" }
+        goal: { anyOf: [{ $ref: "#/components/schemas/DealPilotFinanceGoal" }, { type: "null" }] }
     SupplierComparisonPaymentType:
       type: string
       enum: [prepaid, partial_prepay, on_delivery, deferred, custom]
