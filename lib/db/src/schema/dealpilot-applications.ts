@@ -1,4 +1,5 @@
-import { date, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { date, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 export const dealpilotApplications = pgTable("dealpilot_applications", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -20,7 +21,17 @@ export const dealpilotApplications = pgTable("dealpilot_applications", {
   responseResult: text("response_result"),
   completionDate: date("completion_date", { mode: "string" }),
   comment: text("comment").notNull().default(""),
+  procurementNumber: text("procurement_number"),
+  procurementAmount: numeric("procurement_amount", { precision: 14, scale: 2, mode: "number" }),
+  procurementCurrency: text("procurement_currency"),
+  procurementDeadline: date("procurement_deadline", { mode: "string" }),
+  linkedProcurementSource: text("linked_procurement_source"),
+  linkedProcurementId: text("linked_procurement_id"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (table) => [
+  uniqueIndex("dealpilot_applications_procurement_link_unique")
+    .on(table.workspaceId, table.linkedProcurementSource, table.linkedProcurementId)
+    .where(sql`${table.linkedProcurementSource} IS NOT NULL AND ${table.linkedProcurementId} IS NOT NULL`),
+]);
 
 export type DealPilotApplication = typeof dealpilotApplications.$inferSelect;

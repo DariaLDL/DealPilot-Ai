@@ -1117,13 +1117,13 @@ components:
   schemas:
     DealPilotApplicationCategory:
       type: string
-      enum: [Вакансия, Фриланс-заказ, Кастинг, Олимпиада, Мероприятие, Другое]
+      enum: [Вакансия, Фриланс-заказ, Кастинг, Олимпиада, Мероприятие, Закупка, Другое]
     DealPilotApplicationStatus:
       type: string
       enum: [Найдено, Отправлено, Ожидаю ответа, В работе, Успешно, Отказ]
     DealPilotApplicationInput:
       type: object
-      required: [title, category, organization, link, status, sentDate, lastContactDate, nextActionDate, reminderSnoozedUntil, reminderCompletedDate, orderAmount, paidAmount, responseDate, responseResult, completionDate, comment]
+      required: [title, category, organization, link, status, sentDate, lastContactDate, nextActionDate, reminderSnoozedUntil, reminderCompletedDate, orderAmount, paidAmount, responseDate, responseResult, completionDate, comment, procurementNumber, procurementAmount, procurementCurrency, procurementDeadline, linkedProcurementSource, linkedProcurementId]
       properties:
         title: { type: string, minLength: 1, maxLength: 300 }
         category: { $ref: "#/components/schemas/DealPilotApplicationCategory" }
@@ -1143,6 +1143,14 @@ components:
           enum: [Положительный, Отрицательный, Нейтральный, null]
         completionDate: { type: [string, "null"], format: date }
         comment: { type: string, maxLength: 4000 }
+        procurementNumber: { type: [string, "null"], maxLength: 200 }
+        procurementAmount: { type: [number, "null"], minimum: 0, maximum: 999999999999.99 }
+        procurementCurrency: { type: [string, "null"], maxLength: 12 }
+        procurementDeadline: { type: [string, "null"], format: date }
+        linkedProcurementSource:
+          type: [string, "null"]
+          enum: [demo, imported, null]
+        linkedProcurementId: { type: [string, "null"], maxLength: 100 }
     DealPilotApplication:
       allOf:
         - $ref: "#/components/schemas/DealPilotApplicationInput"

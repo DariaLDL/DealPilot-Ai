@@ -61,6 +61,10 @@
 .applications-table tbody tr:hover { background:#fbfaf6; }
 .applications-table tbody tr:last-child td { border-bottom:0; }
 .applications-table-title { min-width:170px; color:#2e4249!important; font-weight:700; }
+.application-origin-link { display:flex; align-items:center; gap:4px; margin-top:4px; color:var(--app-green); font-size:8px; font-weight:650; text-decoration:none; }
+.application-origin-link:hover { text-decoration:underline; }
+.application-source-link a { display:inline-flex; align-items:center; gap:5px; color:var(--app-green); font-size:10px; font-weight:650; text-decoration:none; }
+.application-source-link a:hover { text-decoration:underline; }
 .application-table-comment { min-width:150px; white-space:pre-wrap; overflow-wrap:anywhere; }
 .applications-table .application-card-actions { opacity:1; }
 .applications-mobile-list { display:none; }

@@ -79,6 +79,10 @@
 .detail-state-controls { display:flex; align-items:center; gap:9px; margin-top:14px; }
 .favorite-control { display:flex; align-items:center; justify-content:center; gap:7px; min-height:36px; padding:0 11px; border:1px solid hsl(var(--border)); border-radius:6px; background:hsl(var(--card)); color:hsl(var(--primary)); font-size:10px; font-weight:650; cursor:pointer; }
 .favorite-control:hover,.favorite-control.is-favorite { border-color:#e3c7b7; background:#f8ece6; color:#a55b45; }
+.procurement-application-action { display:flex; margin-top:14px; }
+.procurement-application-action > a,.procurement-application-action > button { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:35px; padding:0 12px; border:1px solid #cbd8cf; border-radius:6px; background:#f0f5f0; color:#38634f; font:650 10px var(--app-font-sans); text-decoration:none; cursor:pointer; }
+.procurement-application-action > a:hover,.procurement-application-action > button:hover:not(:disabled) { border-color:#83a28e; background:#e7f0e8; }
+.procurement-application-action > button:disabled { opacity:.6; cursor:wait; }
 .status-control { position:relative; display:flex; align-items:center; gap:8px; min-height:36px; margin-left:auto; padding:0 9px; border:1px solid hsl(var(--border)); border-radius:6px; background:hsl(var(--card)); color:hsl(var(--muted-foreground)); font-size:9px; }
 .status-control select { max-width:170px; padding-right:16px; appearance:none; border:0; outline:0; background:transparent; color:hsl(var(--foreground)); font-size:10px; cursor:pointer; }
 .status-control svg { position:absolute; right:8px; pointer-events:none; }

@@ -11,6 +11,12 @@ export interface ApplicationTrackerRecord {
   reminderCompletedDate?: string | null;
   orderAmount?: number | null;
   paidAmount?: number | null;
+  procurementNumber?: string | null;
+  procurementAmount?: number | null;
+  procurementCurrency?: string | null;
+  procurementDeadline?: string | null;
+  linkedProcurementSource?: 'demo' | 'imported' | null;
+  linkedProcurementId?: string | null;
   responseDate?: string | null;
   responseResult?: string | null;
   completionDate?: string | null;
@@ -78,6 +84,12 @@ export function applicationInput(item: ApplicationTrackerRecord) {
     reminderCompletedDate: calendarDateInputValue(item.reminderCompletedDate ?? null),
     orderAmount: item.orderAmount ?? null,
     paidAmount: item.paidAmount ?? null,
+    procurementNumber: item.procurementNumber ?? null,
+    procurementAmount: item.procurementAmount ?? null,
+    procurementCurrency: item.procurementCurrency ?? null,
+    procurementDeadline: calendarDateInputValue(item.procurementDeadline ?? null),
+    linkedProcurementSource: item.linkedProcurementSource ?? null,
+    linkedProcurementId: item.linkedProcurementId ?? null,
     responseDate: calendarDateInputValue(item.responseDate ?? null),
     responseResult: item.responseResult ?? null,
     completionDate: calendarDateInputValue(item.completionDate ?? null),
@@ -251,6 +263,7 @@ export function filterApplications<T extends ApplicationTrackerRecord>(
       item.status,
       item.link,
       item.comment,
+      item.procurementNumber ?? '',
       item.nextActionDate ?? '',
     ].join(' ').toLocaleLowerCase('ru');
     return (!needle || searchable.includes(needle))

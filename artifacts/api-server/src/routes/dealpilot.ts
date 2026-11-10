@@ -67,8 +67,12 @@ const validateApplicationInput = (input: {
   reminderCompletedDate: Date | null;
   responseDate: Date | null;
   completionDate: Date | null;
+  procurementDeadline: Date | null;
   orderAmount: number | null;
   paidAmount: number | null;
+  procurementAmount: number | null;
+  linkedProcurementSource: "demo" | "imported" | null;
+  linkedProcurementId: string | null;
 }): string | null => {
   if (!input.title.trim()) return "Укажите название заявки.";
   if (input.link.trim()) {
@@ -89,6 +93,7 @@ const validateApplicationInput = (input: {
     [input.reminderCompletedDate, "выполнения напоминания"],
     [input.responseDate, "получения ответа"],
     [input.completionDate, "завершения"],
+    [input.procurementDeadline, "подачи заявок"],
   ];
   for (const [value, label] of dates) {
     if (value && Number.isNaN(value.getTime())) return `Укажите корректную дату ${label}.`;
@@ -96,12 +101,18 @@ const validateApplicationInput = (input: {
   const amounts: Array<[number | null, string]> = [
     [input.orderAmount, "сумму заказа"],
     [input.paidAmount, "сумму полученной оплаты"],
+    [input.procurementAmount, "цену закупки"],
   ];
   for (const [value, label] of amounts) {
     const hasExtraPrecision = value !== null && Math.abs(value * 100 - Math.round(value * 100)) > Number.EPSILON * Math.max(1, Math.abs(value * 100));
     if (value !== null && (!Number.isFinite(value) || value < 0 || value > 999999999999.99 || hasExtraPrecision)) {
       return `Проверьте ${label}: укажите неотрицательное число до 999 999 999 999,99 ₽ с точностью до копеек.`;
     }
+  }
+  const hasLinkedSource = input.linkedProcurementSource !== null;
+  const hasLinkedId = input.linkedProcurementId !== null;
+  if (hasLinkedSource !== hasLinkedId) {
+    return "Для связи с закупкой нужны одновременно источник и идентификатор.";
   }
   return null;
 };
@@ -137,13 +148,28 @@ router.post("/dealpilot/applications", async (req, res): Promise<void> => {
     reminderCompletedDate: calendarDate(parsed.data.reminderCompletedDate),
     responseDate: calendarDate(parsed.data.responseDate),
     completionDate: calendarDate(parsed.data.completionDate),
+    procurementDeadline: calendarDate(parsed.data.procurementDeadline),
     title: parsed.data.title.trim(),
     organization: parsed.data.organization.trim(),
     link: parsed.data.link.trim(),
     comment: parsed.data.comment.trim(),
     workspaceId: res.locals.workspaceId as string,
     updatedAt: new Date(),
-  }).returning();
+  }).onConflictDoNothing().returning();
+  if (!saved) {
+    const [existing] = parsed.data.linkedProcurementSource && parsed.data.linkedProcurementId
+      ? await db.select({ id: dealpilotApplications.id }).from(dealpilotApplications).where(and(
+        eq(dealpilotApplications.workspaceId, res.locals.workspaceId as string),
+        eq(dealpilotApplications.linkedProcurementSource, parsed.data.linkedProcurementSource),
+        eq(dealpilotApplications.linkedProcurementId, parsed.data.linkedProcurementId),
+      )).limit(1)
+      : [];
+    res.status(409).json({
+      error: "Для этой закупки уже создана заявка.",
+      ...(existing ? { applicationId: existing.id } : {}),
+    });
+    return;
+  }
   res.status(201).json(CreateDealPilotApplicationResponse.parse(serializeApplication(saved!)));
 });
 
@@ -172,6 +198,7 @@ router.put("/dealpilot/applications/:id", async (req, res): Promise<void> => {
     reminderCompletedDate: calendarDate(parsed.data.reminderCompletedDate),
     responseDate: calendarDate(parsed.data.responseDate),
     completionDate: calendarDate(parsed.data.completionDate),
+    procurementDeadline: calendarDate(parsed.data.procurementDeadline),
     title: parsed.data.title.trim(),
     organization: parsed.data.organization.trim(),
     link: parsed.data.link.trim(),

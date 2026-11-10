@@ -14,6 +14,7 @@ export const DealPilotApplicationCategory = {
   Кастинг: 'Кастинг',
   Олимпиада: 'Олимпиада',
   Мероприятие: 'Мероприятие',
+  Закупка: 'Закупка',
   Другое: 'Другое',
 } as const;
 
@@ -39,6 +40,17 @@ export const DealPilotApplicationInputResponseResult = {
   Положительный: 'Положительный',
   Отрицательный: 'Отрицательный',
   Нейтральный: 'Нейтральный',
+} as const;
+
+/**
+ * @nullable
+ */
+export type DealPilotApplicationInputLinkedProcurementSource = typeof DealPilotApplicationInputLinkedProcurementSource[keyof typeof DealPilotApplicationInputLinkedProcurementSource] | null;
+
+
+export const DealPilotApplicationInputLinkedProcurementSource = {
+  demo: 'demo',
+  imported: 'imported',
 } as const;
 
 export interface DealPilotApplicationInput {
@@ -83,6 +95,31 @@ export interface DealPilotApplicationInput {
   completionDate: string | null;
   /** @maxLength 4000 */
   comment: string;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  procurementNumber: string | null;
+  /**
+     * @minimum 0
+     * @maximum 999999999999.99
+     * @nullable
+     */
+  procurementAmount: number | null;
+  /**
+     * @maxLength 12
+     * @nullable
+     */
+  procurementCurrency: string | null;
+  /** @nullable */
+  procurementDeadline: string | null;
+  /** @nullable */
+  linkedProcurementSource: DealPilotApplicationInputLinkedProcurementSource;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  linkedProcurementId: string | null;
 }
 
 export type DealPilotApplication = DealPilotApplicationInput & {

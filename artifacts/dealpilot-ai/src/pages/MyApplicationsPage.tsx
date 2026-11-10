@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useSearch } from 'wouter';
+import { Link, useSearch } from 'wouter';
 import {
   useCreateDealPilotApplication,
   useDeleteDealPilotApplication,
@@ -24,10 +24,11 @@ import {
 import { calculateApplicationAnalytics, type ApplicationAnalyticsPeriod } from '../lib/application-analytics';
 import ApplicationAnalyticsTab from '../components/ApplicationAnalyticsTab';
 import { ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, CircleAlert, Clock3, ExternalLink, FilePlus2, FilterX, MessageCircle, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { PROCUREMENT_APPLICATION_DRAFT_KEY, procurementApplicationHref } from '../lib/procurement-application';
 import './my-applications.css';
 
 const categories: DealPilotApplicationInput['category'][] = [
-  'Вакансия', 'Фриланс-заказ', 'Кастинг', 'Олимпиада', 'Мероприятие', 'Другое',
+  'Вакансия', 'Фриланс-заказ', 'Кастинг', 'Олимпиада', 'Мероприятие', 'Закупка', 'Другое',
 ];
 const statuses: DealPilotApplicationInput['status'][] = [
   'Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ',
@@ -49,6 +50,12 @@ const blankForm = (): DealPilotApplicationInput => ({
   responseResult: null,
   completionDate: null,
   comment: '',
+  procurementNumber: null,
+  procurementAmount: null,
+  procurementCurrency: null,
+  procurementDeadline: null,
+  linkedProcurementSource: null,
+  linkedProcurementId: null,
 });
 const formatDate = (value: string) => {
   const [year, month, day] = value.slice(0, 10).split('-').map(Number);
@@ -69,12 +76,14 @@ const statusClass = (status: DealPilotApplication['status']) => ({
 
 function ApplicationForm({
   initial,
+  editing,
   pending,
   saveError,
   onClose,
   onSubmit,
 }: {
   initial: DealPilotApplicationInput;
+  editing: boolean;
   pending: boolean;
   saveError: string;
   onClose: () => void;
@@ -89,6 +98,7 @@ function ApplicationForm({
     reminderCompletedDate: calendarDateInputValue(initial.reminderCompletedDate ?? null),
     responseDate: calendarDateInputValue(initial.responseDate),
     completionDate: calendarDateInputValue(initial.completionDate),
+    procurementDeadline: calendarDateInputValue(initial.procurementDeadline),
   }));
   const [validationError, setValidationError] = useState('');
   const setField = <K extends keyof DealPilotApplicationInput>(key: K, value: DealPilotApplicationInput[K]) => {
@@ -146,6 +156,12 @@ function ApplicationForm({
       responseDate: form.responseDate || null,
       responseResult: form.responseResult,
       completionDate: form.completionDate || null,
+      procurementNumber: form.procurementNumber?.trim() || null,
+      procurementAmount: form.procurementAmount,
+      procurementCurrency: form.procurementCurrency?.trim() || null,
+      procurementDeadline: form.procurementDeadline || null,
+      linkedProcurementSource: form.linkedProcurementSource,
+      linkedProcurementId: form.linkedProcurementId,
     });
   };
 
@@ -154,8 +170,8 @@ function ApplicationForm({
   }}>
     <section className="application-dialog" role="dialog" aria-modal="true" aria-labelledby="application-form-title">
       <header className="application-dialog-head">
-        <div><span className="application-eyebrow">{initial.title ? 'ИЗМЕНИТЬ ЗАПИСЬ' : 'НОВАЯ ЗАПИСЬ'}</span>
-          <h2 id="application-form-title">{initial.title ? 'Редактирование' : 'Добавить возможность'}</h2>
+        <div><span className="application-eyebrow">{editing ? 'ИЗМЕНИТЬ ЗАПИСЬ' : initial.category === 'Закупка' ? 'ЗАЯВКА ИЗ ЗАКУПКИ' : 'НОВАЯ ЗАПИСЬ'}</span>
+          <h2 id="application-form-title">{editing ? 'Редактирование' : initial.category === 'Закупка' ? 'Новая заявка на закупку' : 'Добавить возможность'}</h2>
         </div>
         <button type="button" className="app-icon-button" onClick={onClose} disabled={pending} aria-label="Закрыть форму" data-testid="button-close-application-form"><X size={18} /></button>
       </header>
@@ -179,6 +195,26 @@ function ApplicationForm({
         <label className="application-field application-field-wide"><span>Ссылка на возможность</span>
           <input type="url" inputMode="url" maxLength={2048} value={form.link} onChange={(event) => setField('link', event.target.value)} placeholder="https://…" data-testid="input-application-link" />
         </label>
+        {form.linkedProcurementSource && form.linkedProcurementId && <div className="application-field-section application-field-wide application-source-link">
+          <Link href={procurementApplicationHref(form.linkedProcurementSource, form.linkedProcurementId)} data-testid="link-linked-procurement">Открыть исходную закупку <ArrowUpRight size={14} /></Link>
+        </div>}
+        {form.category === 'Закупка' && <>
+          <div className="application-field-section application-field-wide">
+            <strong>Данные закупки</strong><small>Подставленные значения можно изменить до сохранения. Неизвестные данные остаются пустыми.</small>
+          </div>
+          <label className="application-field application-field-wide"><span>Номер закупки</span>
+            <input maxLength={200} value={form.procurementNumber ?? ''} onChange={(event) => setField('procurementNumber', event.target.value || null)} placeholder="Не указан" data-testid="input-application-procurement-number" />
+          </label>
+          <label className="application-field"><span>Сумма закупки</span>
+            <input type="number" min="0" max="999999999999.99" step="0.01" inputMode="decimal" value={form.procurementAmount ?? ''} onChange={(event) => setField('procurementAmount', event.target.value === '' ? null : Number(event.target.value))} placeholder="Не указана" data-testid="input-application-procurement-amount" />
+          </label>
+          <label className="application-field"><span>Валюта</span>
+            <input maxLength={12} value={form.procurementCurrency ?? ''} onChange={(event) => setField('procurementCurrency', event.target.value || null)} placeholder="Не указана" data-testid="input-application-procurement-currency" />
+          </label>
+          <label className="application-field"><span>Срок подачи заявок</span>
+            <input type="date" value={form.procurementDeadline ?? ''} onChange={(event) => setField('procurementDeadline', event.target.value || null)} data-testid="input-application-procurement-deadline" />
+          </label>
+        </>}
         <div className="application-field-section application-field-wide">
           <strong>Данные для аналитики</strong><small>Необязательно · дата отправки ставится при смене статуса с «Найдено»</small>
         </div>
@@ -309,6 +345,7 @@ function ApplicationCard({ item, onEdit, onDelete, onRepeatContact, deleting, sa
         {tracksResponse && <span className="application-response-age"><Clock3 size={13} />{reminder.daysWithoutResponse === null ? 'Дата контакта не указана' : `Без ответа · ${reminder.daysWithoutResponse} дн.`}</span>}
         {item.nextActionDate && <span className={`application-next-action ${reminder.level === 'overdue' ? 'is-overdue' : ''}`}><CalendarDays size={13} />Следующее действие · {formatDate(item.nextActionDate)}</span>}
         {item.link && <a href={item.link} target="_blank" rel="noreferrer" className="application-link" aria-label={`Открыть ссылку: ${item.title}`} data-testid={`link-application-${item.id}`}><ExternalLink size={13} />Открыть</a>}
+        {item.linkedProcurementSource && item.linkedProcurementId && <Link href={procurementApplicationHref(item.linkedProcurementSource, item.linkedProcurementId)} className="application-link" data-testid={`link-origin-procurement-mobile-${item.id}`}><ArrowUpRight size={13} />Исходная закупка</Link>}
       </div>
     </div>
     <div className="application-card-actions">
@@ -327,6 +364,7 @@ export default function MyApplicationsPage() {
   const deleteApplication = useDeleteDealPilotApplication();
   const queryString = useSearch();
   const openedFromTask = useRef('');
+  const openedFromProcurement = useRef(false);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -334,6 +372,7 @@ export default function MyApplicationsPage() {
   const [activeTab, setActiveTab] = useState<'list' | 'analytics'>('list');
   const [analyticsPeriod, setAnalyticsPeriod] = useState<ApplicationAnalyticsPeriod>('all');
   const [formRecord, setFormRecord] = useState<DealPilotApplication | null | undefined>(undefined);
+  const [formPrefill, setFormPrefill] = useState<DealPilotApplicationInput | null>(null);
   const [feedback, setFeedback] = useState('');
   const [mutationError, setMutationError] = useState('');
   const [savingReminderId, setSavingReminderId] = useState('');
@@ -364,6 +403,31 @@ export default function MyApplicationsPage() {
       setFormRecord(record);
     }
   }, [applications, applicationsQuery.isLoading, queryString]);
+  useEffect(() => {
+    if (openedFromProcurement.current) return;
+    const params = new URLSearchParams(queryString);
+    if (params.get('fromProcurement') !== '1') return;
+    openedFromProcurement.current = true;
+    try {
+      const raw = window.sessionStorage.getItem(PROCUREMENT_APPLICATION_DRAFT_KEY);
+      window.sessionStorage.removeItem(PROCUREMENT_APPLICATION_DRAFT_KEY);
+      if (raw) {
+        const prefill = JSON.parse(raw) as DealPilotApplicationInput;
+        if (prefill.title && prefill.category === 'Закупка') {
+          resetFeedback();
+          setFormRecord(null);
+          setFormPrefill(prefill);
+        } else {
+          setMutationError('Не удалось открыть данные закупки. Создайте заявку вручную.');
+        }
+      } else {
+        setMutationError('Данные закупки устарели. Создайте заявку вручную.');
+      }
+    } catch {
+      setMutationError('Не удалось прочитать данные закупки. Создайте заявку вручную.');
+    }
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+  }, [queryString]);
   const repeatContact = (item: DealPilotApplication) => {
     resetFeedback();
     const data = applicationInput({
@@ -414,12 +478,12 @@ export default function MyApplicationsPage() {
     resetFeedback();
     if (formRecord) {
       updateApplication.mutate({ id: formRecord.id, data }, {
-        onSuccess: () => { void invalidate(); setFormRecord(undefined); setFeedback('Изменения сохранены.'); },
+        onSuccess: () => { void invalidate(); setFormRecord(undefined); setFormPrefill(null); setFeedback('Изменения сохранены.'); },
         onError: (error) => setMutationError(errorMessage(error)),
       });
     } else {
       createApplication.mutate({ data }, {
-        onSuccess: () => { void invalidate(); setFormRecord(undefined); setFeedback('Запись добавлена.'); },
+        onSuccess: () => { void invalidate(); setFormRecord(undefined); setFormPrefill(null); setFeedback('Запись добавлена.'); },
         onError: (error) => setMutationError(errorMessage(error)),
       });
     }
@@ -455,7 +519,7 @@ export default function MyApplicationsPage() {
         <h1 className="page-title font-display">Мои заявки<span className="title-period">.</span></h1>
         <p className="page-subtitle">Соберите важные возможности в одном месте — и не теряйте следующий шаг.</p>
       </div>
-      <button type="button" className="app-button app-button-primary applications-add" onClick={() => { resetFeedback(); setFormRecord(null); }} data-testid="button-add-application"><Plus size={17} />Новая заявка</button>
+      <button type="button" className="app-button app-button-primary applications-add" onClick={() => { resetFeedback(); setFormPrefill(null); setFormRecord(null); }} data-testid="button-add-application"><Plus size={17} />Новая заявка</button>
     </header>
 
     <div className="applications-view-tabs" role="group" aria-label="Разделы заявок">
@@ -512,7 +576,7 @@ export default function MyApplicationsPage() {
           <span className="applications-empty-kicker">НАЧНИТЕ С ОДНОЙ ЗАПИСИ</span>
           <h3>Пока здесь тихо</h3>
           <p>Добавьте вакансию, проект или событие — и сохраните дату следующего шага, чтобы вернуться вовремя.</p>
-          <button type="button" className="app-button app-button-primary" onClick={() => { resetFeedback(); setFormRecord(null); }} data-testid="button-add-first-application"><Plus size={16} />Новая заявка</button>
+          <button type="button" className="app-button app-button-primary" onClick={() => { resetFeedback(); setFormPrefill(null); setFormRecord(null); }} data-testid="button-add-first-application"><Plus size={16} />Новая заявка</button>
         </div>
         : filtered.length === 0
           ? <div className="applications-empty applications-filter-empty" data-testid="applications-filter-empty">
@@ -529,7 +593,7 @@ export default function MyApplicationsPage() {
                   <th scope="col">Последний контакт / без ответа</th><th scope="col">Следующее действие</th><th scope="col">Комментарий</th><th scope="col"><span className="sr-only">Действия</span></th>
                 </tr></thead>
                 <tbody>{filtered.map((item) => <tr key={item.id} data-testid={`application-row-${item.id}`}>
-                  <td className="application-table-title">{item.title}</td>
+                  <td className="application-table-title">{item.title}{item.linkedProcurementSource && item.linkedProcurementId && <Link className="application-origin-link" href={procurementApplicationHref(item.linkedProcurementSource, item.linkedProcurementId)} data-testid={`link-origin-procurement-${item.id}`}>Исходная закупка <ArrowUpRight size={12} /></Link>}</td>
                   <td>{item.category}</td>
                   <td>{item.organization || '—'}</td>
                   <td>{item.link ? <a href={item.link} target="_blank" rel="noreferrer" className="application-link" aria-label={`Открыть ссылку: ${item.title}`}><ExternalLink size={13} />Открыть</a> : '—'}</td>
@@ -555,11 +619,12 @@ export default function MyApplicationsPage() {
     </>}
 
     {formRecord !== undefined && <ApplicationForm
-      key={formRecord?.id ?? 'new'}
-      initial={formRecord ?? blankForm()}
+      key={formRecord?.id ?? formPrefill?.linkedProcurementId ?? 'new'}
+      initial={formPrefill ?? formRecord ?? blankForm()}
+      editing={Boolean(formRecord)}
       pending={pending}
       saveError={mutationError}
-      onClose={() => { if (!pending) setFormRecord(undefined); }}
+      onClose={() => { if (!pending) { setFormRecord(undefined); setFormPrefill(null); } }}
       onSubmit={save}
     />}
   </div>;

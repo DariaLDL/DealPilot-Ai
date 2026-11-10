@@ -11,6 +11,7 @@ export * from './companyProfileInput';
 export * from './dealPilotApplication';
 export * from './dealPilotApplicationCategory';
 export * from './dealPilotApplicationInput';
+export * from './dealPilotApplicationInputLinkedProcurementSource';
 export * from './dealPilotApplicationInputResponseResult';
 export * from './dealPilotApplicationList';
 export * from './dealPilotApplicationStatus';

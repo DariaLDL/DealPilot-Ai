@@ -101,6 +101,12 @@ test('repeat-contact update payload preserves the record and sends calendar date
     reminderCompletedDate: null,
     orderAmount: null,
     paidAmount: null,
+    procurementNumber: null,
+    procurementAmount: null,
+    procurementCurrency: null,
+    procurementDeadline: null,
+    linkedProcurementSource: null,
+    linkedProcurementId: null,
     responseDate: null,
     responseResult: null,
     completionDate: null,
@@ -141,6 +147,25 @@ test('repeat-contact payload preserves financial and response analytics fields',
     responseResult: 'Положительный',
     completionDate: null,
   });
+});
+
+test('repeat-contact payload preserves procurement fields and its origin link', () => {
+  const payload = applicationInput({
+    ...records[0]!,
+    category: 'Закупка',
+    procurementNumber: 'TEST-2026-001',
+    procurementAmount: 850000,
+    procurementCurrency: 'RUB',
+    procurementDeadline: '2026-12-01T00:00:00.000Z',
+    linkedProcurementSource: 'imported',
+    linkedProcurementId: '3d3f8b92-64ce-4cdd-866e-6445b499b462',
+  });
+  assert.equal(payload.procurementNumber, 'TEST-2026-001');
+  assert.equal(payload.procurementAmount, 850000);
+  assert.equal(payload.procurementCurrency, 'RUB');
+  assert.equal(payload.procurementDeadline, '2026-12-01');
+  assert.equal(payload.linkedProcurementSource, 'imported');
+  assert.equal(payload.linkedProcurementId, '3d3f8b92-64ce-4cdd-866e-6445b499b462');
 });
 
 test('response reminders begin after three calendar days and become overdue after seven', () => {

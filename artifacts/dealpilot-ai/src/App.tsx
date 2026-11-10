@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { Link, Route, Router as WouterRouter, Switch, useLocation } from 'wouter';
+import { Link, Route, Router as WouterRouter, Switch, useLocation, useSearch } from 'wouter';
 import { ArrowDownRight, ArrowUpRight, Banknote, BarChart3, Briefcase, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, ClipboardList, Database, FileUp, FilterX, Gauge, Heart, MapPin, Menu, Scale, Search, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, UsersRound, X } from 'lucide-react';
-import { getGetDealPilotWorkspaceQueryKey, useGetDealPilotOpportunityEconomics, useGetDealPilotWorkspace, useSaveDealPilotProfile, useUpdateDealPilotOpportunity, type CompanyProfileInput, type FavoritePriority, type FavoriteWorkStatus, type OpportunityState, type OpportunityStatus } from '@workspace/api-client-react';
+import { getGetDealPilotWorkspaceQueryKey, useGetDealPilotApplications, useGetDealPilotOpportunityEconomics, useGetDealPilotWorkspace, useSaveDealPilotProfile, useUpdateDealPilotOpportunity, type CompanyProfileInput, type FavoritePriority, type FavoriteWorkStatus, type OpportunityState, type OpportunityStatus } from '@workspace/api-client-react';
 import { opportunities, industries, regions, type Opportunity } from './data/opportunities';
 import { defaultProfile, scoreOpportunity, type CompanyProfile, type ScoreBreakdown } from './lib/scoring';
 import { readBudget, matchesBudgetFilter } from './lib/budget';
@@ -17,6 +17,7 @@ import { favoritePriorities, favoriteWorkStatuses, matchesFavoriteWorkflowFilter
 import type { RiskSourceContext } from './lib/risk-analysis';
 import { calculateProcurementPriority, compareProcurementPriority, type ProcurementPriority } from './lib/procurement-priority';
 import { ProcurementPriorityBadge, ProcurementPriorityBreakdown } from './components/ProcurementPriority';
+import { PROCUREMENT_APPLICATION_DRAFT_KEY, procurementApplicationHref, procurementApplicationInput, type ProcurementSource } from './lib/procurement-application';
 import NotFound from '@/pages/not-found';
 import RealProcurementsPage from '@/pages/RealProcurementsPage';
 import AnalyticsPage from '@/pages/AnalyticsPage';
@@ -133,10 +134,33 @@ export function ScoreBreakdownView({ breakdown }: { breakdown: ScoreBreakdown })
   </div>;
 }
 
-export function OpportunityDetails({ opportunity, profile, state, onClose, onChangeState, statePending, metadata, dataNotice, riskContext, priority }: { metadata?: ReactNode; dataNotice?: { title: string; footnote: string } | null; riskContext?: RiskSourceContext; priority?: ProcurementPriority; opportunity: Opportunity; profile: CompanyProfile; state: OpportunityState; onClose: () => void; onChangeState: (id: string, state: Pick<OpportunityState, 'favorite' | 'status'>) => void; statePending: boolean }) {
+export function OpportunityDetails({ opportunity, profile, state, onClose, onChangeState, statePending, metadata, dataNotice, riskContext, priority, procurement }: { metadata?: ReactNode; dataNotice?: { title: string; footnote: string } | null; riskContext?: RiskSourceContext; priority?: ProcurementPriority; procurement?: { source: ProcurementSource; id: string; procurementNumber?: string | null; amount?: number | null; currency?: string | null; sourceUrl?: string | null }; opportunity: Opportunity; profile: CompanyProfile; state: OpportunityState; onClose: () => void; onChangeState: (id: string, state: Pick<OpportunityState, 'favorite' | 'status'>) => void; statePending: boolean }) {
   const score = scoreOpportunity(opportunity, profile);
   const [activeTab, setActiveTab] = useState<'overview' | 'risks' | 'finance'>('overview');
+  const applicationsQuery = useGetDealPilotApplications();
+  const [, setLocation] = useLocation();
   const riskSource = riskContext ?? { kind: 'demo' as const };
+  const linkedApplication = procurement
+    ? applicationsQuery.data?.applications.find((application) =>
+      application.linkedProcurementSource === procurement.source
+      && application.linkedProcurementId === procurement.id)
+    : undefined;
+  const createApplication = () => {
+    if (!procurement) return;
+    const draft = procurementApplicationInput({
+      ...procurement,
+      title: opportunity.title,
+      buyer: opportunity.buyer,
+      deadline: opportunity.deadline,
+      sourceUrl: procurement.sourceUrl ?? null,
+    });
+    try {
+      window.sessionStorage.setItem(PROCUREMENT_APPLICATION_DRAFT_KEY, JSON.stringify(draft));
+      setLocation('/my-applications?fromProcurement=1');
+    } catch {
+      window.alert('Не удалось передать данные закупки. Попробуйте открыть «Мои заявки» и создать запись вручную.');
+    }
+  };
   return <div className="drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }} data-testid="opportunity-detail-overlay">
     <section className="detail-drawer page-enter" role="dialog" aria-modal="true" aria-labelledby="detail-title">
       <div className="drawer-top"><div className="drawer-eyebrow"><span className="eyebrow-dot" /> КАРТОЧКА ВОЗМОЖНОСТИ</div><button className="icon-button" onClick={onClose} aria-label="Закрыть карточку" data-testid="button-close-details"><X size={19} /></button></div>
@@ -145,6 +169,11 @@ export function OpportunityDetails({ opportunity, profile, state, onClose, onCha
         <h2 id="detail-title" className="detail-title font-display">{opportunity.title}</h2>
         <div className="buyer-line"><Building2 size={15} /><span>{opportunity.buyer}</span></div>
         {dataNotice !== null && <div className="detail-demo-note"><Database size={14} /><span>{dataNotice === undefined ? 'Демо-данные — не реальные закупки' : dataNotice?.title}</span></div>}
+        {procurement && <div className="procurement-application-action" data-testid="procurement-application-action">
+          {linkedApplication
+            ? <Link href={`/my-applications?open=${encodeURIComponent(linkedApplication.id)}`} data-testid="button-open-linked-application"><Briefcase size={15} />Открыть заявку</Link>
+            : <button type="button" onClick={createApplication} disabled={applicationsQuery.isLoading} data-testid="button-create-application-from-procurement"><Briefcase size={15} />{applicationsQuery.isLoading ? 'Проверяем связь…' : 'Создать заявку'}</button>}
+        </div>}
         <div className="detail-state-controls">
           <button className={`favorite-control ${state.favorite ? 'is-favorite' : ''}`} aria-pressed={state.favorite} aria-label={state.favorite ? 'Убрать из избранного' : 'Добавить в избранное'} onClick={() => onChangeState(opportunity.id, { favorite: !state.favorite, status: state.status })} disabled={statePending} data-testid="button-detail-favorite"><Heart size={16} fill={state.favorite ? 'currentColor' : 'none'} />{state.favorite ? 'В избранном' : 'В избранное'}</button>
           <label className="status-control"><span>Статус</span><select value={state.status} onChange={(event) => onChangeState(opportunity.id, { favorite: state.favorite, status: event.target.value as OpportunityStatus })} disabled={statePending} aria-label="Статус возможности" data-testid="select-detail-status">{statuses.map((status) => <option key={status}>{status}</option>)}</select><ChevronDown size={13} /></label>
@@ -182,6 +211,7 @@ export function OpportunityDetails({ opportunity, profile, state, onClose, onCha
 }
 
 function Dashboard({ profile, states, onChangeState, statePending, stateError = '', favoritesOnly = false }: { profile: CompanyProfile; states: OpportunityState[]; onChangeState: (id: string, state: OpportunityStatePatch) => void; statePending: boolean; stateError?: string; favoritesOnly?: boolean }) {
+  const searchString = useSearch();
   const [query, setQuery] = useState('');
   const [industry, setIndustry] = useState('');
   const [region, setRegion] = useState('');
@@ -198,6 +228,13 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
   const [comparisonOpen, setComparisonOpen] = useState(false);
   const economicsQuery = useGetDealPilotOpportunityEconomics();
   const profileSignature = JSON.stringify(profile);
+  useEffect(() => {
+    const requestedId = new URLSearchParams(searchString).get('open');
+    const requested = opportunities.find((opportunity) => opportunity.id === requestedId);
+    if (!requested) return;
+    setSelected(requested);
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+  }, [searchString]);
   const filtered = useMemo(() => {
     const economicsById = new Map((economicsQuery.data?.economics ?? []).map((item) => [item.opportunityId, item]));
     return opportunities.map((opportunity) => {
@@ -299,7 +336,7 @@ function Dashboard({ profile, states, onChangeState, statePending, stateError = 
       <div className="table-footer"><span>Показано {filtered.length} из {favoritesOnly ? states.filter((item) => item.favorite).length : 20} демо-возможностей</span><span><span className="footer-dot" /> Оценка рассчитывается на устройстве</span></div>
     </section>
     <div className="dashboard-foot"><span><CircleHelp size={14} /> Оценка помогает сравнивать соответствие, но не гарантирует результат участия.</span><Link href="/scoring" data-testid="link-scoring-help">Как формируется оценка <ArrowUpRight size={14} /></Link></div>
-    {selected && <OpportunityDetails opportunity={selected} profile={profile} state={getState(states, selected.id)} priority={filtered.find((item) => item.opportunity.id === selected.id)?.priority} onClose={() => setSelected(null)} onChangeState={onChangeState} statePending={statePending} />}
+    {selected && <OpportunityDetails opportunity={selected} profile={profile} state={getState(states, selected.id)} priority={filtered.find((item) => item.opportunity.id === selected.id)?.priority} onClose={() => setSelected(null)} onChangeState={onChangeState} statePending={statePending} procurement={{ source: 'demo', id: selected.id, amount: selected.budgetPrice ?? null, currency: selected.budgetPrice == null ? null : 'RUB' }} />}
     {comparisonOpen && <OpportunityComparison items={comparisonItems} profile={profile} onClose={() => setComparisonOpen(false)} />}
   </div>;
 }

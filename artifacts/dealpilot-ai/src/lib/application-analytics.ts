@@ -49,6 +49,7 @@ export const applicationAnalyticsCategories = [
   'Кастинг',
   'Олимпиада',
   'Мероприятие',
+  'Закупка',
 ] as const;
 
 export const applicationAnalyticsAllCategories = [

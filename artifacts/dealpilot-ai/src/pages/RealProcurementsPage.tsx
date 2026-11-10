@@ -161,11 +161,11 @@ export default function RealProcurementsPage({
     const requestedId = new URLSearchParams(searchString).get("open");
     if (!requestedId || requestedId === calendarOpenHandled.current || !list.data) return;
     const record = list.data.opportunities.find(
-      (opportunity) => opportunity.id === requestedId && !opportunity.isTest,
+      (opportunity) => opportunity.id === requestedId,
     );
     if (!record) return;
     calendarOpenHandled.current = requestedId;
-    setMode("real");
+    setMode(record.isTest ? "test" : "real");
     setOnlyFavorites(false);
     setSelectedId(requestedId);
   }, [searchString, list.data]);
@@ -1650,6 +1650,14 @@ export default function RealProcurementsPage({
 </button>              <SourceAction item={selected.item} />
             </div>
           }
+          procurement={{
+            source: "imported",
+            id: selected.item.id,
+            procurementNumber: selected.item.procurementNumber,
+            amount: selected.item.price,
+            currency: selected.item.currency,
+            sourceUrl: selected.item.sourceUrl,
+          }}
         />
       )}
     </div>

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { DealPilotApplicationCategory } from './dealPilotApplicationCategory';
+import type { DealPilotApplicationInputLinkedProcurementSource } from './dealPilotApplicationInputLinkedProcurementSource';
 import type { DealPilotApplicationInputResponseResult } from './dealPilotApplicationInputResponseResult';
 import type { DealPilotApplicationStatus } from './dealPilotApplicationStatus';
 
@@ -51,4 +52,29 @@ export interface DealPilotApplicationInput {
   completionDate: Date | null;
   /** @maxLength 4000 */
   comment: string;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  procurementNumber: string | null;
+  /**
+     * @minimum 0
+     * @maximum 999999999999.99
+     * @nullable
+     */
+  procurementAmount: number | null;
+  /**
+     * @maxLength 12
+     * @nullable
+     */
+  procurementCurrency: string | null;
+  /** @nullable */
+  procurementDeadline: Date | null;
+  /** @nullable */
+  linkedProcurementSource: DealPilotApplicationInputLinkedProcurementSource;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  linkedProcurementId: string | null;
 }
