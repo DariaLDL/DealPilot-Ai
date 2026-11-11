@@ -62,6 +62,7 @@ const validateApplicationInput = (input: {
   link: string;
   sentDate: Date | null;
   lastContactDate: Date | null;
+  deadlineDate: Date | null;
   nextActionDate: Date | null;
   reminderSnoozedUntil: Date | null;
   reminderCompletedDate: Date | null;
@@ -88,6 +89,7 @@ const validateApplicationInput = (input: {
   const dates: Array<[Date | null, string]> = [
     [input.sentDate, "отправки"],
     [input.lastContactDate, "последнего контакта"],
+    [input.deadlineDate, "срока подачи"],
     [input.nextActionDate, "следующего действия"],
     [input.reminderSnoozedUntil, "переноса напоминания"],
     [input.reminderCompletedDate, "выполнения напоминания"],
@@ -143,6 +145,7 @@ router.post("/dealpilot/applications", async (req, res): Promise<void> => {
     ...parsed.data,
     sentDate: calendarDate(parsed.data.sentDate),
     lastContactDate: calendarDate(parsed.data.lastContactDate),
+    deadlineDate: calendarDate(parsed.data.deadlineDate),
     nextActionDate: calendarDate(parsed.data.nextActionDate),
     reminderSnoozedUntil: calendarDate(parsed.data.reminderSnoozedUntil),
     reminderCompletedDate: calendarDate(parsed.data.reminderCompletedDate),
@@ -193,6 +196,7 @@ router.put("/dealpilot/applications/:id", async (req, res): Promise<void> => {
     ...parsed.data,
     sentDate: calendarDate(parsed.data.sentDate),
     lastContactDate: calendarDate(parsed.data.lastContactDate),
+    deadlineDate: calendarDate(parsed.data.deadlineDate),
     nextActionDate: calendarDate(parsed.data.nextActionDate),
     reminderSnoozedUntil: calendarDate(parsed.data.reminderSnoozedUntil),
     reminderCompletedDate: calendarDate(parsed.data.reminderCompletedDate),

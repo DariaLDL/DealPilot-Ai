@@ -25,6 +25,8 @@ export function procurementApplicationInput(
     status: "Найдено",
     sentDate: null,
     lastContactDate: null,
+    deadlineDate: seed.deadline?.slice(0, 10) ?? null,
+    nextActionText: "",
     nextActionDate: null,
     reminderSnoozedUntil: null,
     reminderCompletedDate: null,

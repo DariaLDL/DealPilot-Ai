@@ -1123,7 +1123,7 @@ components:
       enum: [Найдено, Отправлено, Ожидаю ответа, В работе, Успешно, Отказ]
     DealPilotApplicationInput:
       type: object
-      required: [title, category, organization, link, status, sentDate, lastContactDate, nextActionDate, reminderSnoozedUntil, reminderCompletedDate, orderAmount, paidAmount, responseDate, responseResult, completionDate, comment, procurementNumber, procurementAmount, procurementCurrency, procurementDeadline, linkedProcurementSource, linkedProcurementId]
+      required: [title, category, organization, link, status, sentDate, lastContactDate, deadlineDate, nextActionText, nextActionDate, reminderSnoozedUntil, reminderCompletedDate, orderAmount, paidAmount, responseDate, responseResult, completionDate, comment, procurementNumber, procurementAmount, procurementCurrency, procurementDeadline, linkedProcurementSource, linkedProcurementId]
       properties:
         title: { type: string, minLength: 1, maxLength: 300 }
         category: { $ref: "#/components/schemas/DealPilotApplicationCategory" }
@@ -1132,6 +1132,8 @@ components:
         status: { $ref: "#/components/schemas/DealPilotApplicationStatus" }
         sentDate: { type: [string, "null"], format: date }
         lastContactDate: { type: [string, "null"], format: date }
+        deadlineDate: { type: [string, "null"], format: date }
+        nextActionText: { type: string, maxLength: 300 }
         nextActionDate: { type: [string, "null"], format: date }
         reminderSnoozedUntil: { type: [string, "null"], format: date }
         reminderCompletedDate: { type: [string, "null"], format: date }

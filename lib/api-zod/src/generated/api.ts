@@ -1479,6 +1479,8 @@ export const getDealPilotApplicationsResponseApplicationsItemOneOrganizationMax 
 
 export const getDealPilotApplicationsResponseApplicationsItemOneLinkMax = 2048;
 
+export const getDealPilotApplicationsResponseApplicationsItemOneNextActionTextMax = 300;
+
 export const getDealPilotApplicationsResponseApplicationsItemOneOrderAmountMin = 0;
 export const getDealPilotApplicationsResponseApplicationsItemOneOrderAmountMax = 999999999999.99;
 
@@ -1507,6 +1509,8 @@ export const GetDealPilotApplicationsResponse = zod.object({
   "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
   "sentDate": zod.coerce.date().nullable(),
   "lastContactDate": zod.coerce.date().nullable(),
+  "deadlineDate": zod.coerce.date().nullable(),
+  "nextActionText": zod.string().max(getDealPilotApplicationsResponseApplicationsItemOneNextActionTextMax),
   "nextActionDate": zod.coerce.date().nullable(),
   "reminderSnoozedUntil": zod.coerce.date().nullable(),
   "reminderCompletedDate": zod.coerce.date().nullable(),
@@ -1539,6 +1543,8 @@ export const createDealPilotApplicationBodyOrganizationMax = 300;
 
 export const createDealPilotApplicationBodyLinkMax = 2048;
 
+export const createDealPilotApplicationBodyNextActionTextMax = 300;
+
 export const createDealPilotApplicationBodyOrderAmountMin = 0;
 export const createDealPilotApplicationBodyOrderAmountMax = 999999999999.99;
 
@@ -1566,6 +1572,8 @@ export const CreateDealPilotApplicationBody = zod.object({
   "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
   "sentDate": zod.coerce.date().nullable(),
   "lastContactDate": zod.coerce.date().nullable(),
+  "deadlineDate": zod.coerce.date().nullable(),
+  "nextActionText": zod.string().max(createDealPilotApplicationBodyNextActionTextMax),
   "nextActionDate": zod.coerce.date().nullable(),
   "reminderSnoozedUntil": zod.coerce.date().nullable(),
   "reminderCompletedDate": zod.coerce.date().nullable(),
@@ -1588,6 +1596,8 @@ export const createDealPilotApplicationResponseOneTitleMax = 300;
 export const createDealPilotApplicationResponseOneOrganizationMax = 300;
 
 export const createDealPilotApplicationResponseOneLinkMax = 2048;
+
+export const createDealPilotApplicationResponseOneNextActionTextMax = 300;
 
 export const createDealPilotApplicationResponseOneOrderAmountMin = 0;
 export const createDealPilotApplicationResponseOneOrderAmountMax = 999999999999.99;
@@ -1616,6 +1626,8 @@ export const CreateDealPilotApplicationResponse = zod.object({
   "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
   "sentDate": zod.coerce.date().nullable(),
   "lastContactDate": zod.coerce.date().nullable(),
+  "deadlineDate": zod.coerce.date().nullable(),
+  "nextActionText": zod.string().max(createDealPilotApplicationResponseOneNextActionTextMax),
   "nextActionDate": zod.coerce.date().nullable(),
   "reminderSnoozedUntil": zod.coerce.date().nullable(),
   "reminderCompletedDate": zod.coerce.date().nullable(),
@@ -1648,6 +1660,8 @@ export const updateDealPilotApplicationBodyOrganizationMax = 300;
 
 export const updateDealPilotApplicationBodyLinkMax = 2048;
 
+export const updateDealPilotApplicationBodyNextActionTextMax = 300;
+
 export const updateDealPilotApplicationBodyOrderAmountMin = 0;
 export const updateDealPilotApplicationBodyOrderAmountMax = 999999999999.99;
 
@@ -1675,6 +1689,8 @@ export const UpdateDealPilotApplicationBody = zod.object({
   "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
   "sentDate": zod.coerce.date().nullable(),
   "lastContactDate": zod.coerce.date().nullable(),
+  "deadlineDate": zod.coerce.date().nullable(),
+  "nextActionText": zod.string().max(updateDealPilotApplicationBodyNextActionTextMax),
   "nextActionDate": zod.coerce.date().nullable(),
   "reminderSnoozedUntil": zod.coerce.date().nullable(),
   "reminderCompletedDate": zod.coerce.date().nullable(),
@@ -1697,6 +1713,8 @@ export const updateDealPilotApplicationResponseOneTitleMax = 300;
 export const updateDealPilotApplicationResponseOneOrganizationMax = 300;
 
 export const updateDealPilotApplicationResponseOneLinkMax = 2048;
+
+export const updateDealPilotApplicationResponseOneNextActionTextMax = 300;
 
 export const updateDealPilotApplicationResponseOneOrderAmountMin = 0;
 export const updateDealPilotApplicationResponseOneOrderAmountMax = 999999999999.99;
@@ -1725,6 +1743,8 @@ export const UpdateDealPilotApplicationResponse = zod.object({
   "status": zod.enum(['Найдено', 'Отправлено', 'Ожидаю ответа', 'В работе', 'Успешно', 'Отказ']),
   "sentDate": zod.coerce.date().nullable(),
   "lastContactDate": zod.coerce.date().nullable(),
+  "deadlineDate": zod.coerce.date().nullable(),
+  "nextActionText": zod.string().max(updateDealPilotApplicationResponseOneNextActionTextMax),
   "nextActionDate": zod.coerce.date().nullable(),
   "reminderSnoozedUntil": zod.coerce.date().nullable(),
   "reminderCompletedDate": zod.coerce.date().nullable(),

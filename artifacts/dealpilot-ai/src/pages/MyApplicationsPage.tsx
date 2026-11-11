@@ -18,6 +18,7 @@ import {
   filterApplications,
   getApplicationReminderGroups,
   getApplicationReminder,
+  getApplicationDeadline,
   getApplicationsRequiringAttention,
   localToday,
 } from '../lib/my-applications';
@@ -41,6 +42,8 @@ const blankForm = (): DealPilotApplicationInput => ({
   status: 'Найдено',
   sentDate: null,
   lastContactDate: null,
+  deadlineDate: null,
+  nextActionText: '',
   nextActionDate: null,
   reminderSnoozedUntil: null,
   reminderCompletedDate: null,
@@ -93,6 +96,8 @@ function ApplicationForm({
     ...initial,
     sentDate: calendarDateInputValue(initial.sentDate),
     lastContactDate: calendarDateInputValue(initial.lastContactDate),
+    deadlineDate: calendarDateInputValue(initial.deadlineDate ?? initial.procurementDeadline),
+    nextActionText: initial.nextActionText ?? '',
     nextActionDate: calendarDateInputValue(initial.nextActionDate),
     reminderSnoozedUntil: calendarDateInputValue(initial.reminderSnoozedUntil ?? null),
     reminderCompletedDate: calendarDateInputValue(initial.reminderCompletedDate ?? null),
@@ -148,6 +153,8 @@ function ApplicationForm({
       comment: form.comment.trim(),
       sentDate: form.sentDate || null,
       lastContactDate: form.lastContactDate || null,
+      deadlineDate: form.deadlineDate || null,
+      nextActionText: form.nextActionText.trim(),
       nextActionDate: form.nextActionDate || null,
       reminderSnoozedUntil: form.reminderSnoozedUntil || null,
       reminderCompletedDate: form.reminderCompletedDate || null,
@@ -159,7 +166,9 @@ function ApplicationForm({
       procurementNumber: form.procurementNumber?.trim() || null,
       procurementAmount: form.procurementAmount,
       procurementCurrency: form.procurementCurrency?.trim() || null,
-      procurementDeadline: form.procurementDeadline || null,
+      procurementDeadline: form.category === 'Закупка'
+        ? form.deadlineDate || null
+        : form.procurementDeadline || null,
       linkedProcurementSource: form.linkedProcurementSource,
       linkedProcurementId: form.linkedProcurementId,
     });
@@ -211,10 +220,19 @@ function ApplicationForm({
           <label className="application-field"><span>Валюта</span>
             <input maxLength={12} value={form.procurementCurrency ?? ''} onChange={(event) => setField('procurementCurrency', event.target.value || null)} placeholder="Не указана" data-testid="input-application-procurement-currency" />
           </label>
-          <label className="application-field"><span>Срок подачи заявок</span>
-            <input type="date" value={form.procurementDeadline ?? ''} onChange={(event) => setField('procurementDeadline', event.target.value || null)} data-testid="input-application-procurement-deadline" />
-          </label>
         </>}
+        <div className="application-field-section application-field-wide">
+          <strong>Сроки и следующий шаг</strong><small>Срок подачи и ваше действие — отдельные даты. Без даты срок не предполагается.</small>
+        </div>
+        <label className="application-field"><span>Срок подачи</span>
+          <input type="date" value={form.deadlineDate ?? ''} onChange={(event) => setField('deadlineDate', event.target.value || null)} data-testid="input-application-deadline-date" />
+        </label>
+        <label className="application-field"><span>Дата следующего действия</span>
+          <input type="date" value={form.nextActionDate ?? ''} onChange={(event) => setField('nextActionDate', event.target.value || null)} data-testid="input-application-next-action-date" />
+        </label>
+        <label className="application-field application-field-wide"><span>Следующее действие</span>
+          <input maxLength={300} value={form.nextActionText ?? ''} onChange={(event) => setField('nextActionText', event.target.value)} placeholder="Например, запросить документы или проверить смету" data-testid="input-application-next-action-text" />
+        </label>
         <div className="application-field-section application-field-wide">
           <strong>Данные для аналитики</strong><small>Необязательно · дата отправки ставится при смене статуса с «Найдено»</small>
         </div>
@@ -223,9 +241,6 @@ function ApplicationForm({
         </label>
         <label className="application-field"><span>Дата последнего контакта <small>необязательно</small></span>
           <input type="date" value={form.lastContactDate ?? ''} onChange={(event) => setField('lastContactDate', event.target.value || null)} data-testid="input-application-last-contact-date" />
-        </label>
-        <label className="application-field"><span>Дата следующего контакта / действия <small>необязательно</small></span>
-          <input type="date" value={form.nextActionDate ?? ''} onChange={(event) => setField('nextActionDate', event.target.value || null)} data-testid="input-application-next-action-date" />
         </label>
         <label className="application-field"><span>Дата получения ответа</span>
           <input type="date" value={form.responseDate ?? ''} onChange={(event) => setField('responseDate', event.target.value || null)} data-testid="input-application-response-date" />
@@ -302,11 +317,18 @@ function ReminderQueueSection({
             <div className="reminder-queue-copy">
               <strong title={item.title}>{item.title}</strong>
               <span>{item.organization || item.category} · {item.status}</span>
-              <small>
-                {kind === 'waiting'
-                  ? age === null ? 'Дата последнего контакта не указана' : `Без ответа · ${age} ${age === 1 ? 'день' : 'дн.'}`
-                  : reminder.dueDate ? `Срок · ${formatDate(reminder.dueDate)}` : reminder.label}
-              </small>
+              <small>{getApplicationDeadline(item)
+                ? `Срок подачи · ${formatDate(getApplicationDeadline(item)!)}`
+                : 'Срок не указан'}</small>
+              {(item.nextActionText || item.nextActionDate) && <small>
+                Следующее действие · {item.nextActionText || 'Действие'}{item.nextActionDate ? ` · ${formatDate(item.nextActionDate)}` : ' · дата не указана'}
+              </small>}
+              {kind === 'waiting' && <small>{age === null
+                ? 'Дата последнего контакта не указана'
+                : `Без ответа · ${age} ${age === 1 ? 'день' : 'дн.'}`}</small>}
+              {kind !== 'waiting' && reminder.dueType === 'response' && <small>{age === null
+                ? 'Дата последнего контакта не указана'
+                : `Без ответа · ${age} дн.`}</small>}
             </div>
             <div className="reminder-queue-actions">
               <button type="button" className="app-button app-button-quiet" onClick={() => onOpen(item)} data-testid={`button-open-reminder-${item.id}`}>Открыть</button>
@@ -343,7 +365,8 @@ function ApplicationCard({ item, onEdit, onDelete, onRepeatContact, deleting, sa
         <span><Clock3 size={13} />Добавлено {formatDate(item.addedAt)}</span>
         {item.lastContactDate && <span><MessageCircle size={13} />Последний контакт · {formatDate(item.lastContactDate)}</span>}
         {tracksResponse && <span className="application-response-age"><Clock3 size={13} />{reminder.daysWithoutResponse === null ? 'Дата контакта не указана' : `Без ответа · ${reminder.daysWithoutResponse} дн.`}</span>}
-        {item.nextActionDate && <span className={`application-next-action ${reminder.level === 'overdue' ? 'is-overdue' : ''}`}><CalendarDays size={13} />Следующее действие · {formatDate(item.nextActionDate)}</span>}
+        <span className={`application-next-action ${reminder.dueType === 'deadline' && reminder.level === 'overdue' ? 'is-overdue' : ''}`}><CalendarDays size={13} />Срок подачи · {getApplicationDeadline(item) ? formatDate(getApplicationDeadline(item)!) : 'Срок не указан'}</span>
+        <span className={`application-next-action ${reminder.dueType === 'action' && reminder.level === 'overdue' ? 'is-overdue' : ''}`}><Check size={13} />Следующее действие · {item.nextActionText || 'Не запланировано'}{item.nextActionDate ? ` · ${formatDate(item.nextActionDate)}` : ''}</span>
         {item.link && <a href={item.link} target="_blank" rel="noreferrer" className="application-link" aria-label={`Открыть ссылку: ${item.title}`} data-testid={`link-application-${item.id}`}><ExternalLink size={13} />Открыть</a>}
         {item.linkedProcurementSource && item.linkedProcurementId && <Link href={procurementApplicationHref(item.linkedProcurementSource, item.linkedProcurementId)} className="application-link" data-testid={`link-origin-procurement-mobile-${item.id}`}><ArrowUpRight size={13} />Исходная закупка</Link>}
       </div>
@@ -368,7 +391,7 @@ export default function MyApplicationsPage() {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const [reminderFilter, setReminderFilter] = useState<'today' | 'overdue' | 'no-response' | 'all'>('all');
+  const [reminderFilter, setReminderFilter] = useState<'today' | 'overdue' | 'next-7-days' | 'no-response' | 'all'>('all');
   const [activeTab, setActiveTab] = useState<'list' | 'analytics'>('list');
   const [analyticsPeriod, setAnalyticsPeriod] = useState<ApplicationAnalyticsPeriod>('all');
   const [formRecord, setFormRecord] = useState<DealPilotApplication | null | undefined>(undefined);
@@ -443,7 +466,7 @@ export default function MyApplicationsPage() {
   };
   const updateReminder = (
     item: DealPilotApplication,
-    changes: Partial<Pick<DealPilotApplicationInput, 'nextActionDate' | 'reminderSnoozedUntil' | 'reminderCompletedDate'>>,
+    changes: Partial<Pick<DealPilotApplicationInput, 'nextActionText' | 'nextActionDate' | 'reminderSnoozedUntil' | 'reminderCompletedDate'>>,
     successMessage: string,
   ) => {
     resetFeedback();
@@ -470,6 +493,7 @@ export default function MyApplicationsPage() {
     }, 'Напоминание перенесено на завтра.');
   };
   const completeReminder = (item: DealPilotApplication) => updateReminder(item, {
+    nextActionText: '',
     nextActionDate: null,
     reminderSnoozedUntil: null,
     reminderCompletedDate: today,
@@ -536,8 +560,8 @@ export default function MyApplicationsPage() {
         <span>{attentionItems.length + reminderGroups.waiting.length} заявок в очереди</span>
       </div>
       <div className="applications-reminder-grid">
-        <ReminderQueueSection kind="today" title="Ответить сегодня" description="Срок напоминания наступил" items={reminderGroups.today} emptyText="Сегодня нет запланированных действий." onOpen={(item) => { resetFeedback(); setFormRecord(item); }} onSnooze={snoozeReminder} onComplete={completeReminder} savingId={savingReminderId} />
-        <ReminderQueueSection kind="overdue" title="Просрочено" description="Действие или ответ задерживается" items={reminderGroups.overdue} emptyText="Просроченных заявок нет." onOpen={(item) => { resetFeedback(); setFormRecord(item); }} onSnooze={snoozeReminder} onComplete={completeReminder} savingId={savingReminderId} />
+        <ReminderQueueSection kind="today" title="Ответить сегодня" description="Срок или действие наступили" items={reminderGroups.today} emptyText="Сегодня нет запланированных действий." onOpen={(item) => { resetFeedback(); setFormRecord(item); }} onSnooze={snoozeReminder} onComplete={completeReminder} savingId={savingReminderId} />
+        <ReminderQueueSection kind="overdue" title="Просрочено" description="Срок подачи или действие прошли" items={reminderGroups.overdue} emptyText="Просроченных заявок нет." onOpen={(item) => { resetFeedback(); setFormRecord(item); }} onSnooze={snoozeReminder} onComplete={completeReminder} savingId={savingReminderId} />
         <ReminderQueueSection kind="waiting" title="Ожидаю ответа" description="Нет отмеченного ответа" items={reminderGroups.waiting} emptyText="Нет заявок, ожидающих ответа." onOpen={(item) => { resetFeedback(); setFormRecord(item); }} onSnooze={snoozeReminder} onComplete={completeReminder} savingId={savingReminderId} />
       </div>
     </section>
@@ -561,7 +585,12 @@ export default function MyApplicationsPage() {
         <label className="applications-search"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Поиск по названию, компании, заметке…" aria-label="Поиск записей" data-testid="input-search-applications" />{search && <button type="button" onClick={() => setSearch('')} aria-label="Очистить поиск"><X size={14} /></button>}</label>
         <label className="applications-filter-select"><span className="sr-only">Фильтр по типу</span><select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} data-testid="filter-application-category"><option value="">Все типы</option>{categories.map((item) => <option key={item}>{item}</option>)}</select><ChevronDown size={14} /></label>
         <label className="applications-filter-select"><span className="sr-only">Фильтр по статусу</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} data-testid="filter-application-status"><option value="">Все статусы</option>{statuses.map((item) => <option key={item}>{item}</option>)}</select><ChevronDown size={14} /></label>
-        <label className="applications-filter-select applications-reminder-filter"><span className="sr-only">Фильтр напоминаний</span><select value={reminderFilter} onChange={(event) => setReminderFilter(event.target.value as typeof reminderFilter)} data-testid="filter-application-reminder"><option value="all">Все</option><option value="today">Сегодня</option><option value="overdue">Просроченные</option><option value="no-response">Без ответа</option></select><ChevronDown size={14} /></label>
+        <div className="applications-quick-filters" role="group" aria-label="Быстрые фильтры по срокам">
+          <button type="button" aria-pressed={reminderFilter === 'overdue'} className={`application-quick-filter ${reminderFilter === 'overdue' ? 'is-active is-overdue' : ''}`} onClick={() => setReminderFilter(reminderFilter === 'overdue' ? 'all' : 'overdue')} data-testid="filter-applications-overdue">Просрочено</button>
+          <button type="button" aria-pressed={reminderFilter === 'today'} className={`application-quick-filter ${reminderFilter === 'today' ? 'is-active' : ''}`} onClick={() => setReminderFilter(reminderFilter === 'today' ? 'all' : 'today')} data-testid="filter-applications-today">Сегодня</button>
+          <button type="button" aria-pressed={reminderFilter === 'next-7-days'} className={`application-quick-filter ${reminderFilter === 'next-7-days' ? 'is-active' : ''}`} onClick={() => setReminderFilter(reminderFilter === 'next-7-days' ? 'all' : 'next-7-days')} data-testid="filter-applications-next-7-days">Ближайшие 7 дней</button>
+        </div>
+        <label className="applications-filter-select applications-reminder-filter"><span className="sr-only">Дополнительный фильтр напоминаний</span><select value={reminderFilter === 'no-response' ? 'no-response' : 'all'} onChange={(event) => setReminderFilter(event.target.value as typeof reminderFilter)} data-testid="filter-application-reminder"><option value="all">Все сроки</option><option value="no-response">Без ответа</option></select><ChevronDown size={14} /></label>
         {hasFilters && <button type="button" className="applications-clear" onClick={clearFilters} data-testid="button-clear-application-filters"><FilterX size={14} />Сбросить</button>}
       </div>
       {(feedback || mutationError) && <div className={`applications-feedback ${mutationError ? 'feedback-error' : ''}`} role={mutationError ? 'alert' : 'status'} data-testid="application-mutation-feedback">
@@ -590,7 +619,7 @@ export default function MyApplicationsPage() {
                 <thead><tr>
                   <th scope="col">Название</th><th scope="col">Категория</th><th scope="col">Организация / клиент</th>
                   <th scope="col">Ссылка</th><th scope="col">Дата добавления</th><th scope="col">Статус</th>
-                  <th scope="col">Последний контакт / без ответа</th><th scope="col">Следующее действие</th><th scope="col">Комментарий</th><th scope="col"><span className="sr-only">Действия</span></th>
+                  <th scope="col">Последний контакт / без ответа</th><th scope="col">Срок подачи</th><th scope="col">Следующее действие</th><th scope="col">Комментарий</th><th scope="col"><span className="sr-only">Действия</span></th>
                 </tr></thead>
                 <tbody>{filtered.map((item) => <tr key={item.id} data-testid={`application-row-${item.id}`}>
                   <td className="application-table-title">{item.title}{item.linkedProcurementSource && item.linkedProcurementId && <Link className="application-origin-link" href={procurementApplicationHref(item.linkedProcurementSource, item.linkedProcurementId)} data-testid={`link-origin-procurement-${item.id}`}>Исходная закупка <ArrowUpRight size={12} /></Link>}</td>
@@ -600,7 +629,11 @@ export default function MyApplicationsPage() {
                   <td>{formatDate(item.addedAt)}</td>
                   <td><span className={`application-status status-${statusClass(item.status)}`}><i />{item.status}</span>{getApplicationReminder(item, today).level !== 'none' && <span className={`application-table-reminder ${getApplicationReminder(item, today).level === 'overdue' ? 'is-overdue' : ''}`}>{getApplicationReminder(item, today).label}</span>}</td>
                   <td>{item.lastContactDate ? formatDate(item.lastContactDate) : ['Отправлено', 'Ожидаю ответа'].includes(item.status) ? 'Дата не указана' : '—'}{getApplicationReminder(item, today).daysWithoutResponse !== null && <span className="application-table-response-age">Без ответа · {getApplicationReminder(item, today).daysWithoutResponse} дн.</span>}</td>
-                  <td>{item.nextActionDate ? formatDate(item.nextActionDate) : '—'}</td>
+                  <td className={!getApplicationDeadline(item) ? 'application-no-date' : ''}>{getApplicationDeadline(item) ? formatDate(getApplicationDeadline(item)!) : 'Срок не указан'}{getApplicationDeadline(item) && getApplicationReminder(item, today).dueType === 'deadline' && getApplicationReminder(item, today).level !== 'none' && <span className={`application-table-reminder ${getApplicationReminder(item, today).level === 'overdue' ? 'is-overdue' : ''}`}>{getApplicationReminder(item, today).label}</span>}</td>
+                  <td className="application-table-action">
+                    <strong>{item.nextActionText || 'Не запланировано'}</strong>
+                    <span className={!item.nextActionDate ? 'application-no-date' : ''}>{item.nextActionDate ? formatDate(item.nextActionDate) : 'Дата не указана'}</span>
+                  </td>
                   <td className="application-table-comment">{item.comment || '—'}</td>
                   <td><div className="application-card-actions">
                     {['Отправлено', 'Ожидаю ответа'].includes(item.status) && <button type="button" className="app-button app-button-quiet application-repeat-contact" onClick={() => repeatContact(item)} disabled={updateApplication.isPending} data-testid={`button-repeat-contact-${item.id}`}><MessageCircle size={14} />Написала повторно</button>}

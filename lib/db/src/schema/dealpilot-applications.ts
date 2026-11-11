@@ -12,6 +12,8 @@ export const dealpilotApplications = pgTable("dealpilot_applications", {
   status: text("status").notNull().default("Найдено"),
   sentDate: date("sent_date", { mode: "string" }),
   lastContactDate: date("last_contact_date", { mode: "string" }),
+  deadlineDate: date("deadline_date", { mode: "string" }),
+  nextActionText: text("next_action_text").notNull().default(""),
   nextActionDate: date("next_action_date", { mode: "string" }),
   reminderSnoozedUntil: date("reminder_snoozed_until", { mode: "string" }),
   reminderCompletedDate: date("reminder_completed_date", { mode: "string" }),

@@ -6,6 +6,8 @@ export interface ApplicationTrackerRecord {
   status: string;
   sentDate?: string | null;
   lastContactDate?: string | null;
+  deadlineDate?: string | null;
+  nextActionText?: string;
   nextActionDate: string | null;
   reminderSnoozedUntil?: string | null;
   reminderCompletedDate?: string | null;
@@ -28,7 +30,7 @@ export interface ApplicationTrackerFilters {
   search?: string;
   category?: string;
   status?: string;
-  reminder?: 'today' | 'overdue' | 'no-response' | 'all';
+  reminder?: 'today' | 'overdue' | 'next-7-days' | 'no-response' | 'all';
 }
 
 export type ApplicationReminderLevel = 'none' | 'remind' | 'overdue';
@@ -37,6 +39,7 @@ export interface ApplicationReminder {
   label: 'Нет напоминания' | 'Пора напомнить' | 'Просрочено';
   daysWithoutResponse: number | null;
   dueDate: string | null;
+  dueType: 'deadline' | 'action' | 'response' | null;
 }
 export interface ApplicationReminderGroups<T extends ApplicationTrackerRecord> {
   today: T[];
@@ -79,6 +82,8 @@ export function applicationInput(item: ApplicationTrackerRecord) {
     status: item.status,
     sentDate: calendarDateInputValue(item.sentDate ?? null),
     lastContactDate: calendarDateInputValue(item.lastContactDate ?? null),
+    deadlineDate: calendarDateInputValue(item.deadlineDate ?? item.procurementDeadline ?? null),
+    nextActionText: item.nextActionText ?? '',
     nextActionDate: calendarDateInputValue(item.nextActionDate),
     reminderSnoozedUntil: calendarDateInputValue(item.reminderSnoozedUntil ?? null),
     reminderCompletedDate: calendarDateInputValue(item.reminderCompletedDate ?? null),
@@ -99,6 +104,13 @@ export function applicationInput(item: ApplicationTrackerRecord) {
 
 export function calendarDateInputValue(value: string | null): string | null {
   return value ? value.slice(0, 10) : null;
+}
+
+export function getApplicationDeadline(
+  item: Pick<ApplicationTrackerRecord, 'category' | 'deadlineDate' | 'procurementDeadline'>,
+): string | null {
+  return calendarDateInputValue(item.deadlineDate ?? null)
+    ?? (item.category === 'Закупка' ? calendarDateInputValue(item.procurementDeadline ?? null) : null);
 }
 
 export function addCalendarDays(value: string, days: number): string {
@@ -123,16 +135,17 @@ function reminderCompletedForCurrentCycle(
 
 export function getApplicationReminder(
   item: Pick<ApplicationTrackerRecord,
-    'status' | 'lastContactDate' | 'nextActionDate' | 'responseDate' | 'responseResult'
+    'status' | 'lastContactDate' | 'deadlineDate' | 'procurementDeadline' | 'category'
+    | 'nextActionDate' | 'responseDate' | 'responseResult'
     | 'reminderSnoozedUntil' | 'reminderCompletedDate'>,
   today: string,
 ): ApplicationReminder {
   const todayOrdinal = dayOrdinal(today);
   const lastContactOrdinal = dayOrdinal(item.lastContactDate);
   const actionOrdinal = dayOrdinal(item.nextActionDate);
+  const deadlineOrdinal = dayOrdinal(getApplicationDeadline(item));
   const isOpen = !terminalStatuses.has(item.status);
   const tracksResponse = responseStatuses.has(item.status) && !hasReceivedResponse(item);
-  const completed = reminderCompletedForCurrentCycle(item);
   const daysWithoutResponse = tracksResponse && todayOrdinal !== null && lastContactOrdinal !== null
     ? Math.max(0, todayOrdinal - lastContactOrdinal)
     : null;
@@ -140,37 +153,32 @@ export function getApplicationReminder(
     ? lastContactOrdinal + 3
     : null;
   const completedOrdinal = dayOrdinal(item.reminderCompletedDate);
-  const dueCandidates = [
-    ...(isOpen && actionOrdinal !== null && !(completedOrdinal !== null && completedOrdinal >= actionOrdinal)
-      ? [actionOrdinal] : []),
-    ...(isOpen && responseReminderOrdinal !== null && !(completedOrdinal !== null && completedOrdinal >= responseReminderOrdinal)
-      ? [responseReminderOrdinal] : []),
-  ];
-  const dueOrdinal = dueCandidates.length ? Math.min(...dueCandidates) : null;
-  const dueDate = dueOrdinal === null ? null : ordinalDate(dueOrdinal);
   const snoozedUntilOrdinal = dayOrdinal(item.reminderSnoozedUntil);
-  if (completed || (snoozedUntilOrdinal !== null && todayOrdinal !== null && snoozedUntilOrdinal > todayOrdinal)) {
-    return {
-      level: 'none',
-      label: 'Нет напоминания',
-      daysWithoutResponse,
-      dueDate,
-    };
-  }
+  const snoozed = snoozedUntilOrdinal !== null && todayOrdinal !== null && snoozedUntilOrdinal > todayOrdinal;
+  const actionIsActive = isOpen && actionOrdinal !== null
+    && !(completedOrdinal !== null && completedOrdinal >= actionOrdinal) && !snoozed;
   const responseReminderIsActive = responseReminderOrdinal !== null
-    && !(completedOrdinal !== null && completedOrdinal >= responseReminderOrdinal);
+    && !(completedOrdinal !== null && completedOrdinal >= responseReminderOrdinal) && !snoozed;
+  const dueCandidates: Array<{ ordinal: number; type: NonNullable<ApplicationReminder['dueType']> }> = [
+    ...(isOpen && deadlineOrdinal !== null ? [{ ordinal: deadlineOrdinal, type: 'deadline' as const }] : []),
+    ...(actionIsActive ? [{ ordinal: actionOrdinal!, type: 'action' as const }] : []),
+    ...(isOpen && responseReminderIsActive ? [{ ordinal: responseReminderOrdinal!, type: 'response' as const }] : []),
+  ];
+  const due = dueCandidates.sort((a, b) => a.ordinal - b.ordinal)[0] ?? null;
+  const dueDate = due ? ordinalDate(due.ordinal) : null;
   const overdue = isOpen && (
-    (actionOrdinal !== null && todayOrdinal !== null && actionOrdinal < todayOrdinal
-      && !(completedOrdinal !== null && completedOrdinal >= actionOrdinal))
+    (deadlineOrdinal !== null && todayOrdinal !== null && deadlineOrdinal < todayOrdinal)
+    || (actionIsActive && actionOrdinal !== null && todayOrdinal !== null && actionOrdinal < todayOrdinal)
     || (responseReminderIsActive && daysWithoutResponse !== null && daysWithoutResponse >= 7)
   );
-  const reminderIsDue = isOpen && dueOrdinal !== null && todayOrdinal !== null && dueOrdinal <= todayOrdinal;
+  const reminderIsDue = isOpen && due !== null && todayOrdinal !== null && due.ordinal <= todayOrdinal;
   const level: ApplicationReminderLevel = overdue ? 'overdue' : reminderIsDue ? 'remind' : 'none';
   return {
     level,
     label: level === 'overdue' ? 'Просрочено' : level === 'remind' ? 'Пора напомнить' : 'Нет напоминания',
     daysWithoutResponse,
     dueDate,
+    dueType: due?.type ?? null,
   };
 }
 
@@ -184,10 +192,16 @@ export function matchesReminderFilter(
     && !hasReceivedResponse(item) && !reminderCompletedForCurrentCycle(item);
   const reminder = getApplicationReminder(item, today);
   if (filter === 'overdue') return reminder.level === 'overdue';
-  return reminder.level === 'remind' && Boolean(reminder.dueDate && reminder.dueDate <= today);
+  if (filter === 'today') return reminder.level === 'remind' && reminder.dueDate === today;
+  const todayOrdinal = dayOrdinal(today);
+  const dueOrdinal = dayOrdinal(reminder.dueDate);
+  return !terminalStatuses.has(item.status)
+    && todayOrdinal !== null && dueOrdinal !== null
+    && dueOrdinal > todayOrdinal && dueOrdinal <= todayOrdinal + 7;
 }
 
 function urgencyRank(item: ApplicationTrackerRecord, today: string): number {
+  if (terminalStatuses.has(item.status)) return 5;
   const reminder = getApplicationReminder(item, today);
   if (reminder.level === 'overdue') return 0;
   if (reminder.level === 'remind') return 1;
@@ -265,6 +279,8 @@ export function filterApplications<T extends ApplicationTrackerRecord>(
       item.comment,
       item.procurementNumber ?? '',
       item.nextActionDate ?? '',
+      item.deadlineDate ?? '',
+      item.nextActionText ?? '',
     ].join(' ').toLocaleLowerCase('ru');
     return (!needle || searchable.includes(needle))
       && (!filters.category || item.category === filters.category)

@@ -70,6 +70,10 @@ export interface DealPilotApplicationInput {
   /** @nullable */
   lastContactDate: string | null;
   /** @nullable */
+  deadlineDate: string | null;
+  /** @maxLength 300 */
+  nextActionText: string;
+  /** @nullable */
   nextActionDate: string | null;
   /** @nullable */
   reminderSnoozedUntil: string | null;

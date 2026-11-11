@@ -7,6 +7,7 @@ import {
   addCalendarDays,
   filterApplications,
   getApplicationReminder,
+  getApplicationDeadline,
   getApplicationReminderGroups,
   getApplicationsRequiringAttention,
   type ApplicationTrackerRecord,
@@ -96,6 +97,8 @@ test('repeat-contact update payload preserves the record and sends calendar date
     status: 'Ожидаю ответа',
     sentDate: null,
     lastContactDate: '2026-11-01',
+    deadlineDate: null,
+    nextActionText: '',
     nextActionDate: '2026-11-20',
     reminderSnoozedUntil: null,
     reminderCompletedDate: null,
@@ -164,6 +167,8 @@ test('repeat-contact payload preserves procurement fields and its origin link', 
   assert.equal(payload.procurementAmount, 850000);
   assert.equal(payload.procurementCurrency, 'RUB');
   assert.equal(payload.procurementDeadline, '2026-12-01');
+  assert.equal(payload.deadlineDate, '2026-12-01');
+  assert.equal(payload.nextActionText, '');
   assert.equal(payload.linkedProcurementSource, 'imported');
   assert.equal(payload.linkedProcurementId, '3d3f8b92-64ce-4cdd-866e-6445b499b462');
 });
@@ -180,18 +185,21 @@ test('response reminders begin after three calendar days and become overdue afte
     label: 'Нет напоминания',
     daysWithoutResponse: 2,
     dueDate: '2026-11-04',
+    dueType: 'response',
   });
   assert.deepEqual(getApplicationReminder(waiting, '2026-11-04'), {
     level: 'remind',
     label: 'Пора напомнить',
     daysWithoutResponse: 3,
     dueDate: '2026-11-04',
+    dueType: 'response',
   });
   assert.deepEqual(getApplicationReminder(waiting, '2026-11-08'), {
     level: 'overdue',
     label: 'Просрочено',
     daysWithoutResponse: 7,
     dueDate: '2026-11-04',
+    dueType: 'response',
   });
 });
 
@@ -219,6 +227,7 @@ test('missing contact date does not infer elapsed time from the added date', () 
     label: 'Нет напоминания',
     daysWithoutResponse: null,
     dueDate: null,
+    dueType: null,
   });
 });
 
@@ -289,4 +298,75 @@ test('recorded responses stop no-response reminders', () => {
   };
   assert.equal(getApplicationReminder(responded, '2026-11-04').level, 'none');
   assert.deepEqual(getApplicationReminderGroups([responded], '2026-11-04').waiting, []);
+});
+
+test('submission deadline and next action remain distinct and drive urgent filters', () => {
+  const items: ApplicationTrackerRecord[] = [
+    {
+      ...records[0]!,
+      title: 'Просроченная заявка',
+      status: 'В работе',
+      deadlineDate: '2026-11-03',
+      nextActionText: 'Проверить смету',
+      nextActionDate: '2026-11-06',
+    },
+    {
+      ...records[0]!,
+      title: 'Срок сегодня',
+      status: 'Отправлено',
+      deadlineDate: '2026-11-04',
+      nextActionText: 'Запросить документы',
+      nextActionDate: '2026-11-05',
+    },
+    {
+      ...records[0]!,
+      title: 'В течение недели',
+      status: 'В работе',
+      deadlineDate: '2026-11-10',
+      nextActionText: 'Согласовать бюджет',
+      nextActionDate: '2026-11-07',
+    },
+    {
+      ...records[0]!,
+      title: 'Уже завершена',
+      status: 'Успешно',
+      deadlineDate: '2026-11-02',
+      nextActionText: 'Не должно напоминать',
+      nextActionDate: '2026-11-02',
+    },
+    {
+      ...records[1]!,
+      title: 'Без дат',
+      status: 'Найдено',
+      deadlineDate: null,
+      nextActionText: '',
+      nextActionDate: null,
+    },
+  ];
+  const today = '2026-11-04';
+
+  assert.equal(getApplicationDeadline(items[0]!), '2026-11-03');
+  assert.deepEqual(filterApplications(items, { reminder: 'overdue' }, today).map((item) => item.title), ['Просроченная заявка']);
+  assert.deepEqual(filterApplications(items, { reminder: 'today' }, today).map((item) => item.title), ['Срок сегодня']);
+  assert.deepEqual(filterApplications(items, { reminder: 'next-7-days' }, today).map((item) => item.title), ['В течение недели']);
+  assert.deepEqual(filterApplications(items, {}, today).map((item) => item.title).sort(), [
+    'Без дат', 'В течение недели', 'Просроченная заявка', 'Срок сегодня', 'Уже завершена',
+  ]);
+  assert.equal(getApplicationReminder(items[3]!, today).level, 'none');
+  assert.equal(getApplicationReminder(items[0]!, today).dueType, 'deadline');
+  assert.equal(getApplicationReminder(items[1]!, today).dueDate, '2026-11-04');
+});
+
+test('legacy procurement deadlines fill the new deadline field without losing source data', () => {
+  const item = {
+    ...records[0]!,
+    category: 'Закупка',
+    procurementDeadline: '2026-11-09T00:00:00.000Z',
+    deadlineDate: null,
+    nextActionText: 'Запросить документы',
+  };
+  assert.equal(getApplicationDeadline(item), '2026-11-09');
+  const payload = applicationInput(item);
+  assert.equal(payload.deadlineDate, '2026-11-09');
+  assert.equal(payload.nextActionText, 'Запросить документы');
 });
