@@ -53,6 +53,31 @@ export const DealPilotApplicationInputLinkedProcurementSource = {
   imported: 'imported',
 } as const;
 
+/**
+ * @nullable
+ */
+export type DealPilotApplicationInputParticipationDecision = typeof DealPilotApplicationInputParticipationDecision[keyof typeof DealPilotApplicationInputParticipationDecision] | null;
+
+
+export const DealPilotApplicationInputParticipationDecision = {
+  Участвуем: 'Участвуем',
+  Нужно_уточнить: 'Нужно уточнить',
+  Пропускаем: 'Пропускаем',
+} as const;
+
+export interface DealPilotApplicationChecklistItem {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  id: string;
+  /** @maxLength 300 */
+  text: string;
+  completed: boolean;
+  /** @maxLength 1000 */
+  comment: string;
+}
+
 export interface DealPilotApplicationInput {
   /**
      * @minLength 1
@@ -124,6 +149,12 @@ export interface DealPilotApplicationInput {
      * @nullable
      */
   linkedProcurementId: string | null;
+  /** @maxItems 30 */
+  preparationChecklist: DealPilotApplicationChecklistItem[];
+  /** @nullable */
+  participationDecision: DealPilotApplicationInputParticipationDecision;
+  /** @maxLength 2000 */
+  participationReason: string;
 }
 
 export type DealPilotApplication = DealPilotApplicationInput & {

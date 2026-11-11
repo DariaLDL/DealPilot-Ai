@@ -22,6 +22,8 @@ test("demo purchase prefill leaves unknown number, exact amount, and source blan
   assert.equal(input.procurementDeadline, "2026-11-24");
   assert.equal(input.linkedProcurementSource, "demo");
   assert.equal(input.linkedProcurementId, "dp-003");
+  assert.equal(input.preparationChecklist.length, 5);
+  assert.equal(input.participationDecision, null);
 });
 
 test("imported purchase prefill transfers available official record fields", () => {
@@ -51,5 +53,9 @@ test("origin links route back to the matching demo or imported card", () => {
   assert.equal(
     procurementApplicationHref("imported", "abc-123"),
     "/real?open=abc-123",
+  );
+  assert.equal(
+    procurementApplicationHref("demo", "dp-003", "finance"),
+    "/?open=dp-003&tab=finance",
   );
 });

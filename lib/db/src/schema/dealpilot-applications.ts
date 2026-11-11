@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { date, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { date, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 export const dealpilotApplications = pgTable("dealpilot_applications", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -29,6 +29,14 @@ export const dealpilotApplications = pgTable("dealpilot_applications", {
   procurementDeadline: date("procurement_deadline", { mode: "string" }),
   linkedProcurementSource: text("linked_procurement_source"),
   linkedProcurementId: text("linked_procurement_id"),
+  preparationChecklist: jsonb("preparation_checklist").$type<Array<{
+    id: string;
+    text: string;
+    completed: boolean;
+    comment: string;
+  }>>().notNull().default([]),
+  participationDecision: text("participation_decision"),
+  participationReason: text("participation_reason").notNull().default(""),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   uniqueIndex("dealpilot_applications_procurement_link_unique")

@@ -1,3 +1,5 @@
+import type { DealPilotApplicationChecklistItem, DealPilotApplicationInput } from '@workspace/api-client-react';
+
 export interface ApplicationTrackerRecord {
   title: string;
   category: string;
@@ -19,6 +21,9 @@ export interface ApplicationTrackerRecord {
   procurementDeadline?: string | null;
   linkedProcurementSource?: 'demo' | 'imported' | null;
   linkedProcurementId?: string | null;
+  preparationChecklist?: DealPilotApplicationChecklistItem[];
+  participationDecision?: 'Участвуем' | 'Нужно уточнить' | 'Пропускаем' | null;
+  participationReason?: string;
   responseDate?: string | null;
   responseResult?: string | null;
   completionDate?: string | null;
@@ -95,6 +100,9 @@ export function applicationInput(item: ApplicationTrackerRecord) {
     procurementDeadline: calendarDateInputValue(item.procurementDeadline ?? null),
     linkedProcurementSource: item.linkedProcurementSource ?? null,
     linkedProcurementId: item.linkedProcurementId ?? null,
+    preparationChecklist: item.preparationChecklist ?? [],
+    participationDecision: item.participationDecision ?? null,
+    participationReason: item.participationReason ?? '',
     responseDate: calendarDateInputValue(item.responseDate ?? null),
     responseResult: item.responseResult ?? null,
     completionDate: calendarDateInputValue(item.completionDate ?? null),

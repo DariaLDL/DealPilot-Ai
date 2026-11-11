@@ -6,7 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { DealPilotApplicationCategory } from './dealPilotApplicationCategory';
+import type { DealPilotApplicationChecklistItem } from './dealPilotApplicationChecklistItem';
 import type { DealPilotApplicationInputLinkedProcurementSource } from './dealPilotApplicationInputLinkedProcurementSource';
+import type { DealPilotApplicationInputParticipationDecision } from './dealPilotApplicationInputParticipationDecision';
 import type { DealPilotApplicationInputResponseResult } from './dealPilotApplicationInputResponseResult';
 import type { DealPilotApplicationStatus } from './dealPilotApplicationStatus';
 
@@ -81,4 +83,10 @@ export interface DealPilotApplicationInput {
      * @nullable
      */
   linkedProcurementId: string | null;
+  /** @maxItems 30 */
+  preparationChecklist: DealPilotApplicationChecklistItem[];
+  /** @nullable */
+  participationDecision: DealPilotApplicationInputParticipationDecision;
+  /** @maxLength 2000 */
+  participationReason: string;
 }

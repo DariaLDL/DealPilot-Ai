@@ -136,7 +136,10 @@ export function ScoreBreakdownView({ breakdown }: { breakdown: ScoreBreakdown })
 
 export function OpportunityDetails({ opportunity, profile, state, onClose, onChangeState, statePending, metadata, dataNotice, riskContext, priority, procurement }: { metadata?: ReactNode; dataNotice?: { title: string; footnote: string } | null; riskContext?: RiskSourceContext; priority?: ProcurementPriority; procurement?: { source: ProcurementSource; id: string; procurementNumber?: string | null; amount?: number | null; currency?: string | null; sourceUrl?: string | null }; opportunity: Opportunity; profile: CompanyProfile; state: OpportunityState; onClose: () => void; onChangeState: (id: string, state: Pick<OpportunityState, 'favorite' | 'status'>) => void; statePending: boolean }) {
   const score = scoreOpportunity(opportunity, profile);
-  const [activeTab, setActiveTab] = useState<'overview' | 'risks' | 'finance'>('overview');
+  const searchString = useSearch();
+  const [activeTab, setActiveTab] = useState<'overview' | 'risks' | 'finance'>(() =>
+    new URLSearchParams(searchString).get('tab') === 'finance' ? 'finance' : 'overview',
+  );
   const applicationsQuery = useGetDealPilotApplications();
   const [, setLocation] = useLocation();
   const riskSource = riskContext ?? { kind: 'demo' as const };
@@ -161,9 +164,15 @@ export function OpportunityDetails({ opportunity, profile, state, onClose, onCha
       window.alert('Не удалось передать данные закупки. Попробуйте открыть «Мои заявки» и создать запись вручную.');
     }
   };
-  return <div className="drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }} data-testid="opportunity-detail-overlay">
+  const closeDetails = () => {
+    if (new URLSearchParams(searchString).has('tab')) {
+      setLocation(window.location.pathname);
+    }
+    onClose();
+  };
+  return <div className="drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDetails(); }} data-testid="opportunity-detail-overlay">
     <section className="detail-drawer page-enter" role="dialog" aria-modal="true" aria-labelledby="detail-title">
-      <div className="drawer-top"><div className="drawer-eyebrow"><span className="eyebrow-dot" /> КАРТОЧКА ВОЗМОЖНОСТИ</div><button className="icon-button" onClick={onClose} aria-label="Закрыть карточку" data-testid="button-close-details"><X size={19} /></button></div>
+       <div className="drawer-top"><div className="drawer-eyebrow"><span className="eyebrow-dot" /> КАРТОЧКА ВОЗМОЖНОСТИ</div><button className="icon-button" onClick={closeDetails} aria-label="Закрыть карточку" data-testid="button-close-details"><X size={19} /></button></div>
       <div className="detail-content">
         <div className="detail-meta"><span>{opportunity.industry}</span><span className="meta-divider" /><span><MapPin size={12} />{opportunity.region}</span></div>
         <h2 id="detail-title" className="detail-title font-display">{opportunity.title}</h2>

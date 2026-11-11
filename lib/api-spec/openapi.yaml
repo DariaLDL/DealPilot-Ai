@@ -1123,7 +1123,7 @@ components:
       enum: [Найдено, Отправлено, Ожидаю ответа, В работе, Успешно, Отказ]
     DealPilotApplicationInput:
       type: object
-      required: [title, category, organization, link, status, sentDate, lastContactDate, deadlineDate, nextActionText, nextActionDate, reminderSnoozedUntil, reminderCompletedDate, orderAmount, paidAmount, responseDate, responseResult, completionDate, comment, procurementNumber, procurementAmount, procurementCurrency, procurementDeadline, linkedProcurementSource, linkedProcurementId]
+      required: [title, category, organization, link, status, sentDate, lastContactDate, deadlineDate, nextActionText, nextActionDate, reminderSnoozedUntil, reminderCompletedDate, orderAmount, paidAmount, responseDate, responseResult, completionDate, comment, procurementNumber, procurementAmount, procurementCurrency, procurementDeadline, linkedProcurementSource, linkedProcurementId, preparationChecklist, participationDecision, participationReason]
       properties:
         title: { type: string, minLength: 1, maxLength: 300 }
         category: { $ref: "#/components/schemas/DealPilotApplicationCategory" }
@@ -1153,6 +1153,23 @@ components:
           type: [string, "null"]
           enum: [demo, imported, null]
         linkedProcurementId: { type: [string, "null"], maxLength: 100 }
+        preparationChecklist:
+          type: array
+          maxItems: 30
+          items: { $ref: "#/components/schemas/DealPilotApplicationChecklistItem" }
+        participationDecision:
+          type: [string, "null"]
+          enum: [Участвуем, Нужно уточнить, Пропускаем, null]
+        participationReason: { type: string, maxLength: 2000 }
+    DealPilotApplicationChecklistItem:
+      type: object
+      additionalProperties: false
+      required: [id, text, completed, comment]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 80 }
+        text: { type: string, maxLength: 300 }
+        completed: { type: boolean }
+        comment: { type: string, maxLength: 1000 }
     DealPilotApplication:
       allOf:
         - $ref: "#/components/schemas/DealPilotApplicationInput"

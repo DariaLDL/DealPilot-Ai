@@ -5,8 +5,10 @@ import {
   useCreateDealPilotApplication,
   useDeleteDealPilotApplication,
   useGetDealPilotApplications,
+  useGetDealPilotFinancialAssessment,
   useUpdateDealPilotApplication,
   getGetDealPilotApplicationsQueryKey,
+  getGetDealPilotFinancialAssessmentQueryKey,
   type DealPilotApplication,
   type DealPilotApplicationInput,
 } from '@workspace/api-client-react';
@@ -23,6 +25,11 @@ import {
   localToday,
 } from '../lib/my-applications';
 import { calculateApplicationAnalytics, type ApplicationAnalyticsPeriod } from '../lib/application-analytics';
+import {
+  initialApplicationChecklist,
+  newApplicationChecklistItem,
+} from '../lib/application-preparation';
+import { calculateFinancialAssessment } from '../lib/financial-assessment';
 import ApplicationAnalyticsTab from '../components/ApplicationAnalyticsTab';
 import { ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, CircleAlert, Clock3, ExternalLink, FilePlus2, FilterX, MessageCircle, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { PROCUREMENT_APPLICATION_DRAFT_KEY, procurementApplicationHref } from '../lib/procurement-application';
@@ -59,6 +66,9 @@ const blankForm = (): DealPilotApplicationInput => ({
   procurementDeadline: null,
   linkedProcurementSource: null,
   linkedProcurementId: null,
+  preparationChecklist: initialApplicationChecklist(),
+  participationDecision: null,
+  participationReason: '',
 });
 const formatDate = (value: string) => {
   const [year, month, day] = value.slice(0, 10).split('-').map(Number);
@@ -68,6 +78,8 @@ const formatDate = (value: string) => {
 const errorMessage = (error: unknown) => error instanceof Error
   ? error.message
   : 'Не удалось выполнить действие. Проверьте соединение и попробуйте ещё раз.';
+const rub = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 2 });
+const percentage = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
 const statusClass = (status: DealPilotApplication['status']) => ({
   'Найдено': 'found',
   'Отправлено': 'sent',
@@ -106,6 +118,22 @@ function ApplicationForm({
     procurementDeadline: calendarDateInputValue(initial.procurementDeadline),
   }));
   const [validationError, setValidationError] = useState('');
+  const [preparationChecklist, setPreparationChecklist] = useState(() =>
+    initialApplicationChecklist(initial.preparationChecklist),
+  );
+  const [participationDecision, setParticipationDecision] = useState(initial.participationDecision ?? null);
+  const [participationReason, setParticipationReason] = useState(initial.participationReason ?? '');
+  const financialQueryEnabled = Boolean(initial.linkedProcurementSource && initial.linkedProcurementId);
+  const financialQuery = useGetDealPilotFinancialAssessment(initial.linkedProcurementId ?? '', {
+    query: {
+      queryKey: getGetDealPilotFinancialAssessmentQueryKey(initial.linkedProcurementId ?? ''),
+      enabled: financialQueryEnabled,
+      staleTime: 30_000,
+      refetchOnWindowFocus: false,
+    },
+  });
+  const savedBaseScenario = financialQuery.data?.scenarios.find((scenario) => scenario.scenarioType === 'base');
+  const financialSummary = savedBaseScenario ? calculateFinancialAssessment(savedBaseScenario) : null;
   const setField = <K extends keyof DealPilotApplicationInput>(key: K, value: DealPilotApplicationInput[K]) => {
     const resetReminder = (key === 'lastContactDate' || key === 'nextActionDate')
       && form[key] !== value;
@@ -133,6 +161,10 @@ function ApplicationForm({
     const title = form.title.trim();
     if (!title) {
       setValidationError('Добавьте название — без него запись не сохранится.');
+      return;
+    }
+    if (preparationChecklist.some((item) => !item.text.trim())) {
+      setValidationError('Заполните или удалите пустые пункты чек-листа.');
       return;
     }
     const link = form.link.trim();
@@ -171,7 +203,17 @@ function ApplicationForm({
         : form.procurementDeadline || null,
       linkedProcurementSource: form.linkedProcurementSource,
       linkedProcurementId: form.linkedProcurementId,
+      preparationChecklist,
+      participationDecision,
+      participationReason: participationReason.trim(),
     });
+  };
+  const updateChecklistItem = (
+    id: string,
+    changes: Partial<DealPilotApplicationInput['preparationChecklist'][number]>,
+  ) => {
+    setPreparationChecklist((items) => items.map((item) => item.id === id ? { ...item, ...changes } : item));
+    setValidationError('');
   };
 
   return <div className="application-overlay" onMouseDown={(event) => {
@@ -261,6 +303,72 @@ function ApplicationForm({
             <input type="number" min="0" max="999999999999.99" step="0.01" inputMode="decimal" value={form.paidAmount ?? ''} onChange={(event) => setField('paidAmount', event.target.value === '' ? null : Number(event.target.value))} data-testid="input-application-paid-amount" />
           </label>
         </>}
+        <div className="application-field-section application-field-wide">
+          <strong>Подготовка заявки</strong>
+          <small>Отмечайте готовые шаги и оставляйте комментарии к каждому пункту.</small>
+        </div>
+        <div className="application-checklist application-field-wide" data-testid="application-preparation-checklist">
+          {preparationChecklist.map((item, index) => <div className="application-checklist-item" key={item.id} data-testid={`preparation-item-${item.id}`}>
+            <label className="application-checklist-row">
+              <input
+                type="checkbox"
+                checked={item.completed}
+                onChange={(event) => updateChecklistItem(item.id, { completed: event.target.checked })}
+                aria-label={`Отметить: ${item.text || `пункт ${index + 1}`}`}
+                data-testid={`preparation-check-${item.id}`}
+              />
+              <input
+                type="text"
+                value={item.text}
+                maxLength={300}
+                onChange={(event) => updateChecklistItem(item.id, { text: event.target.value })}
+                placeholder="Название пункта"
+                aria-label={`Название пункта ${index + 1}`}
+                data-testid={`preparation-text-${item.id}`}
+              />
+              <button type="button" className="application-checklist-remove" onClick={() => { setPreparationChecklist((items) => items.filter((current) => current.id !== item.id)); setValidationError(''); }} aria-label={`Удалить пункт ${index + 1}`} data-testid={`preparation-remove-${item.id}`}><Trash2 size={14} /></button>
+            </label>
+            <input
+              className="application-checklist-comment"
+              type="text"
+              value={item.comment}
+              maxLength={1000}
+              onChange={(event) => updateChecklistItem(item.id, { comment: event.target.value })}
+              placeholder="Комментарий к пункту (необязательно)"
+              aria-label={`Комментарий к пункту ${index + 1}`}
+              data-testid={`preparation-comment-${item.id}`}
+            />
+          </div>)}
+          <button type="button" className="app-button app-button-quiet application-checklist-add" onClick={() => { setPreparationChecklist((items) => [...items, newApplicationChecklistItem()]); setValidationError(''); }} disabled={preparationChecklist.length >= 30} data-testid="preparation-add-item"><Plus size={14} />Добавить пункт</button>
+        </div>
+        <div className="application-field-section application-field-wide">
+          <strong>Решение об участии</strong>
+          <small>Решение принимает пользователь; это поле не меняет оценку соответствия закупки.</small>
+        </div>
+        <label className="application-field application-field-wide"><span>Ваше решение</span>
+          <span className="application-select"><select value={participationDecision ?? ''} onChange={(event) => setParticipationDecision((event.target.value || null) as typeof participationDecision)} data-testid="select-participation-decision">
+            <option value="">Не принято</option><option value="Участвуем">Участвуем</option><option value="Нужно уточнить">Нужно уточнить</option><option value="Пропускаем">Пропускаем</option>
+          </select><ChevronDown size={15} /></span>
+        </label>
+        <label className="application-field application-field-wide"><span>Причина решения</span>
+          <textarea rows={2} maxLength={2000} value={participationReason} onChange={(event) => setParticipationReason(event.target.value)} placeholder="Укажите, почему принято это решение" data-testid="input-participation-reason" />
+        </label>
+        {financialQueryEnabled && <section className="application-linked-finance application-field-wide" aria-label="Финансовый расчёт закупки" data-testid="application-linked-finance">
+          <div className="application-linked-finance-heading">
+            <div><strong>Расчёт связанной закупки</strong><small>Базовый сценарий из финансового модуля</small></div>
+            <Link href={procurementApplicationHref(initial.linkedProcurementSource!, initial.linkedProcurementId!, 'finance')} data-testid="link-application-financial-calculation">Открыть расчёт <ArrowUpRight size={13} /></Link>
+          </div>
+          {financialQuery.isLoading
+            ? <p className="application-linked-finance-note">Загружаем сохранённый расчёт…</p>
+            : financialQuery.isError
+              ? <p className="application-linked-finance-note is-error">Не удалось загрузить расчёт связанной закупки.</p>
+              : !savedBaseScenario
+                ? <p className="application-linked-finance-note">Расчёт ещё не сохранён.</p>
+                : <div className="application-linked-finance-results">
+                  <div><span>Актуальная прибыль</span><strong className={financialSummary?.potentialProfit !== null && financialSummary?.potentialProfit !== undefined && financialSummary.potentialProfit < 0 ? 'is-loss' : ''}>{financialSummary?.potentialProfit === null || financialSummary?.potentialProfit === undefined ? 'Нет данных' : rub.format(financialSummary.potentialProfit)}</strong></div>
+                  <div><span>Рентабельность по выручке</span><strong>{financialSummary?.revenueMarginPercent === null || financialSummary?.revenueMarginPercent === undefined ? 'Нет данных' : `${percentage.format(financialSummary.revenueMarginPercent)}%`}</strong></div>
+                </div>}
+        </section>}
         <label className="application-field application-field-wide"><span>Заметка</span>
           <textarea rows={3} maxLength={4000} value={form.comment} onChange={(event) => setField('comment', event.target.value)} placeholder="Что важно помнить или сделать дальше" data-testid="input-application-comment" />
         </label>

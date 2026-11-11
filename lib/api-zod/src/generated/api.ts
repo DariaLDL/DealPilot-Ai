@@ -1498,6 +1498,16 @@ export const getDealPilotApplicationsResponseApplicationsItemOneProcurementCurre
 
 export const getDealPilotApplicationsResponseApplicationsItemOneLinkedProcurementIdMax = 100;
 
+export const getDealPilotApplicationsResponseApplicationsItemOnePreparationChecklistItemIdMax = 80;
+
+export const getDealPilotApplicationsResponseApplicationsItemOnePreparationChecklistItemTextMax = 300;
+
+export const getDealPilotApplicationsResponseApplicationsItemOnePreparationChecklistItemCommentMax = 1000;
+
+export const getDealPilotApplicationsResponseApplicationsItemOnePreparationChecklistMax = 30;
+
+export const getDealPilotApplicationsResponseApplicationsItemOneParticipationReasonMax = 2000;
+
 
 
 export const GetDealPilotApplicationsResponse = zod.object({
@@ -1525,7 +1535,15 @@ export const GetDealPilotApplicationsResponse = zod.object({
   "procurementCurrency": zod.string().max(getDealPilotApplicationsResponseApplicationsItemOneProcurementCurrencyMax).nullable(),
   "procurementDeadline": zod.coerce.date().nullable(),
   "linkedProcurementSource": zod.union([zod.literal('demo'),zod.literal('imported'),zod.literal(null)]).nullable(),
-  "linkedProcurementId": zod.string().max(getDealPilotApplicationsResponseApplicationsItemOneLinkedProcurementIdMax).nullable()
+  "linkedProcurementId": zod.string().max(getDealPilotApplicationsResponseApplicationsItemOneLinkedProcurementIdMax).nullable(),
+  "preparationChecklist": zod.array(zod.object({
+  "id": zod.string().min(1).max(getDealPilotApplicationsResponseApplicationsItemOnePreparationChecklistItemIdMax),
+  "text": zod.string().max(getDealPilotApplicationsResponseApplicationsItemOnePreparationChecklistItemTextMax),
+  "completed": zod.boolean(),
+  "comment": zod.string().max(getDealPilotApplicationsResponseApplicationsItemOnePreparationChecklistItemCommentMax)
+})).max(getDealPilotApplicationsResponseApplicationsItemOnePreparationChecklistMax),
+  "participationDecision": zod.union([zod.literal('Участвуем'),zod.literal('Нужно уточнить'),zod.literal('Пропускаем'),zod.literal(null)]).nullable(),
+  "participationReason": zod.string().max(getDealPilotApplicationsResponseApplicationsItemOneParticipationReasonMax)
 }).and(zod.object({
   "id": zod.string().uuid(),
   "addedAt": zod.coerce.date(),
@@ -1562,6 +1580,16 @@ export const createDealPilotApplicationBodyProcurementCurrencyMax = 12;
 
 export const createDealPilotApplicationBodyLinkedProcurementIdMax = 100;
 
+export const createDealPilotApplicationBodyPreparationChecklistItemIdMax = 80;
+
+export const createDealPilotApplicationBodyPreparationChecklistItemTextMax = 300;
+
+export const createDealPilotApplicationBodyPreparationChecklistItemCommentMax = 1000;
+
+export const createDealPilotApplicationBodyPreparationChecklistMax = 30;
+
+export const createDealPilotApplicationBodyParticipationReasonMax = 2000;
+
 
 
 export const CreateDealPilotApplicationBody = zod.object({
@@ -1588,7 +1616,15 @@ export const CreateDealPilotApplicationBody = zod.object({
   "procurementCurrency": zod.string().max(createDealPilotApplicationBodyProcurementCurrencyMax).nullable(),
   "procurementDeadline": zod.coerce.date().nullable(),
   "linkedProcurementSource": zod.union([zod.literal('demo'),zod.literal('imported'),zod.literal(null)]).nullable(),
-  "linkedProcurementId": zod.string().max(createDealPilotApplicationBodyLinkedProcurementIdMax).nullable()
+  "linkedProcurementId": zod.string().max(createDealPilotApplicationBodyLinkedProcurementIdMax).nullable(),
+  "preparationChecklist": zod.array(zod.object({
+  "id": zod.string().min(1).max(createDealPilotApplicationBodyPreparationChecklistItemIdMax),
+  "text": zod.string().max(createDealPilotApplicationBodyPreparationChecklistItemTextMax),
+  "completed": zod.boolean(),
+  "comment": zod.string().max(createDealPilotApplicationBodyPreparationChecklistItemCommentMax)
+})).max(createDealPilotApplicationBodyPreparationChecklistMax),
+  "participationDecision": zod.union([zod.literal('Участвуем'),zod.literal('Нужно уточнить'),zod.literal('Пропускаем'),zod.literal(null)]).nullable(),
+  "participationReason": zod.string().max(createDealPilotApplicationBodyParticipationReasonMax)
 })
 
 export const createDealPilotApplicationResponseOneTitleMax = 300;
@@ -1616,6 +1652,16 @@ export const createDealPilotApplicationResponseOneProcurementCurrencyMax = 12;
 
 export const createDealPilotApplicationResponseOneLinkedProcurementIdMax = 100;
 
+export const createDealPilotApplicationResponseOnePreparationChecklistItemIdMax = 80;
+
+export const createDealPilotApplicationResponseOnePreparationChecklistItemTextMax = 300;
+
+export const createDealPilotApplicationResponseOnePreparationChecklistItemCommentMax = 1000;
+
+export const createDealPilotApplicationResponseOnePreparationChecklistMax = 30;
+
+export const createDealPilotApplicationResponseOneParticipationReasonMax = 2000;
+
 
 
 export const CreateDealPilotApplicationResponse = zod.object({
@@ -1642,7 +1688,15 @@ export const CreateDealPilotApplicationResponse = zod.object({
   "procurementCurrency": zod.string().max(createDealPilotApplicationResponseOneProcurementCurrencyMax).nullable(),
   "procurementDeadline": zod.coerce.date().nullable(),
   "linkedProcurementSource": zod.union([zod.literal('demo'),zod.literal('imported'),zod.literal(null)]).nullable(),
-  "linkedProcurementId": zod.string().max(createDealPilotApplicationResponseOneLinkedProcurementIdMax).nullable()
+  "linkedProcurementId": zod.string().max(createDealPilotApplicationResponseOneLinkedProcurementIdMax).nullable(),
+  "preparationChecklist": zod.array(zod.object({
+  "id": zod.string().min(1).max(createDealPilotApplicationResponseOnePreparationChecklistItemIdMax),
+  "text": zod.string().max(createDealPilotApplicationResponseOnePreparationChecklistItemTextMax),
+  "completed": zod.boolean(),
+  "comment": zod.string().max(createDealPilotApplicationResponseOnePreparationChecklistItemCommentMax)
+})).max(createDealPilotApplicationResponseOnePreparationChecklistMax),
+  "participationDecision": zod.union([zod.literal('Участвуем'),zod.literal('Нужно уточнить'),zod.literal('Пропускаем'),zod.literal(null)]).nullable(),
+  "participationReason": zod.string().max(createDealPilotApplicationResponseOneParticipationReasonMax)
 }).and(zod.object({
   "id": zod.string().uuid(),
   "addedAt": zod.coerce.date(),
@@ -1679,6 +1733,16 @@ export const updateDealPilotApplicationBodyProcurementCurrencyMax = 12;
 
 export const updateDealPilotApplicationBodyLinkedProcurementIdMax = 100;
 
+export const updateDealPilotApplicationBodyPreparationChecklistItemIdMax = 80;
+
+export const updateDealPilotApplicationBodyPreparationChecklistItemTextMax = 300;
+
+export const updateDealPilotApplicationBodyPreparationChecklistItemCommentMax = 1000;
+
+export const updateDealPilotApplicationBodyPreparationChecklistMax = 30;
+
+export const updateDealPilotApplicationBodyParticipationReasonMax = 2000;
+
 
 
 export const UpdateDealPilotApplicationBody = zod.object({
@@ -1705,7 +1769,15 @@ export const UpdateDealPilotApplicationBody = zod.object({
   "procurementCurrency": zod.string().max(updateDealPilotApplicationBodyProcurementCurrencyMax).nullable(),
   "procurementDeadline": zod.coerce.date().nullable(),
   "linkedProcurementSource": zod.union([zod.literal('demo'),zod.literal('imported'),zod.literal(null)]).nullable(),
-  "linkedProcurementId": zod.string().max(updateDealPilotApplicationBodyLinkedProcurementIdMax).nullable()
+  "linkedProcurementId": zod.string().max(updateDealPilotApplicationBodyLinkedProcurementIdMax).nullable(),
+  "preparationChecklist": zod.array(zod.object({
+  "id": zod.string().min(1).max(updateDealPilotApplicationBodyPreparationChecklistItemIdMax),
+  "text": zod.string().max(updateDealPilotApplicationBodyPreparationChecklistItemTextMax),
+  "completed": zod.boolean(),
+  "comment": zod.string().max(updateDealPilotApplicationBodyPreparationChecklistItemCommentMax)
+})).max(updateDealPilotApplicationBodyPreparationChecklistMax),
+  "participationDecision": zod.union([zod.literal('Участвуем'),zod.literal('Нужно уточнить'),zod.literal('Пропускаем'),zod.literal(null)]).nullable(),
+  "participationReason": zod.string().max(updateDealPilotApplicationBodyParticipationReasonMax)
 })
 
 export const updateDealPilotApplicationResponseOneTitleMax = 300;
@@ -1733,6 +1805,16 @@ export const updateDealPilotApplicationResponseOneProcurementCurrencyMax = 12;
 
 export const updateDealPilotApplicationResponseOneLinkedProcurementIdMax = 100;
 
+export const updateDealPilotApplicationResponseOnePreparationChecklistItemIdMax = 80;
+
+export const updateDealPilotApplicationResponseOnePreparationChecklistItemTextMax = 300;
+
+export const updateDealPilotApplicationResponseOnePreparationChecklistItemCommentMax = 1000;
+
+export const updateDealPilotApplicationResponseOnePreparationChecklistMax = 30;
+
+export const updateDealPilotApplicationResponseOneParticipationReasonMax = 2000;
+
 
 
 export const UpdateDealPilotApplicationResponse = zod.object({
@@ -1759,7 +1841,15 @@ export const UpdateDealPilotApplicationResponse = zod.object({
   "procurementCurrency": zod.string().max(updateDealPilotApplicationResponseOneProcurementCurrencyMax).nullable(),
   "procurementDeadline": zod.coerce.date().nullable(),
   "linkedProcurementSource": zod.union([zod.literal('demo'),zod.literal('imported'),zod.literal(null)]).nullable(),
-  "linkedProcurementId": zod.string().max(updateDealPilotApplicationResponseOneLinkedProcurementIdMax).nullable()
+  "linkedProcurementId": zod.string().max(updateDealPilotApplicationResponseOneLinkedProcurementIdMax).nullable(),
+  "preparationChecklist": zod.array(zod.object({
+  "id": zod.string().min(1).max(updateDealPilotApplicationResponseOnePreparationChecklistItemIdMax),
+  "text": zod.string().max(updateDealPilotApplicationResponseOnePreparationChecklistItemTextMax),
+  "completed": zod.boolean(),
+  "comment": zod.string().max(updateDealPilotApplicationResponseOnePreparationChecklistItemCommentMax)
+})).max(updateDealPilotApplicationResponseOnePreparationChecklistMax),
+  "participationDecision": zod.union([zod.literal('Участвуем'),zod.literal('Нужно уточнить'),zod.literal('Пропускаем'),zod.literal(null)]).nullable(),
+  "participationReason": zod.string().max(updateDealPilotApplicationResponseOneParticipationReasonMax)
 }).and(zod.object({
   "id": zod.string().uuid(),
   "addedAt": zod.coerce.date(),

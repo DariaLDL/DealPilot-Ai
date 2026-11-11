@@ -1,4 +1,5 @@
 import type { DealPilotApplicationInput } from "@workspace/api-client-react";
+import { initialApplicationChecklist } from "./application-preparation.ts";
 
 export type ProcurementSource = "demo" | "imported";
 
@@ -42,14 +43,18 @@ export function procurementApplicationInput(
     procurementDeadline: seed.deadline?.slice(0, 10) ?? null,
     linkedProcurementSource: seed.source,
     linkedProcurementId: seed.id,
+    preparationChecklist: initialApplicationChecklist(),
+    participationDecision: null,
+    participationReason: "",
   };
 }
 
 export function procurementApplicationHref(
   source: ProcurementSource,
   id: string,
+  tab?: "finance",
 ): string {
-  const params = new URLSearchParams({ open: id });
+  const params = new URLSearchParams({ open: id, ...(tab ? { tab } : {}) });
   return source === "imported" ? `/real?${params}` : `/?${params}`;
 }
 
